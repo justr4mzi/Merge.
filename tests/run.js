@@ -719,10 +719,19 @@ async function profRiche(browser) {
   ok(!/\\n/.test(t), tag + " : aucun « \\n » affiché", t.slice(0, 120));
   ok(await page.evaluate(() => { const m = [...document.querySelectorAll(".exmsg.ai")].pop(); return !!(m.querySelector("h2") && m.querySelector("ol li") && m.querySelector(".mdnote") && m.querySelector(".mdtable table") && m.querySelector(".mdmath")); }), tag + " : titres, liste numérotée, encadré, tableau, formule");
   ok(await page.locator(".psug [data-sug]").count() === 3, tag + " : réponses proposées + « Autre… »");
+  ok(await page.locator(".fwidget").count() === 1, tag + " : formule interactive");
+  await page.click('.fwidget [data-fv="d"]'); ok(await page.locator('.fwidget [data-fdef="d"]').isVisible(), tag + " : toucher une lettre montre ce qu'elle veut dire");
+  await page.click(".fwcalc summary"); await page.fill('[data-fin="t"]', "10");
+  ok((await page.locator("[data-fout]").innerText()).trim() === "10", tag + " : calcul en direct avec ses valeurs");
+  ok(await page.evaluate(() => { const s = document.querySelector(".psvg svg"); return !!s && !s.querySelector("script") && !s.querySelector("[onclick]"); }), tag + " : schéma dessiné, nettoyé (pas de script)");
+  ok(await page.locator(".pplan .pstep").count() === 2, tag + " : barre de progression du chapitre");
+  ok(await page.evaluate(() => localStorage.getItem("merge.profmem") === "Confond mitose et méiose."), tag + " : notes sur l'élève gardées pour les prochaines discussions");
+  ok(await page.locator("[data-copy]").count() >= 1 && await page.locator("[data-regen]").count() === 1 && await page.locator("[data-edit]").count() === 1, tag + " : copier, régénérer, modifier");
   ok(await page.locator(".pfields input, .pfields textarea, [data-fbox] input, [data-fbox] textarea").count() >= 0, tag + " : exercice d'application");
-  if (process.env.PSHOT) { await page.evaluate(() => { const t = document.getElementById("exth"); t.scrollTop = 0; }); await page.screenshot({ path: process.env.PSHOT + "/profriche.png" }); await page.evaluate(() => { const t = document.getElementById("exth"); t.scrollTop = t.scrollHeight; }); await page.screenshot({ path: process.env.PSHOT + "/profriche2.png" }); }
+  if (process.env.PSHOT) { await page.evaluate(() => { const t = document.getElementById("exth"); t.scrollTop = 0; }); await page.screenshot({ path: process.env.PSHOT + "/profriche.png" }); await page.evaluate(() => { const t = document.getElementById("exth"); t.scrollTop = t.scrollHeight; }); await page.screenshot({ path: process.env.PSHOT + "/profriche2.png" }); await page.evaluate(() => document.querySelector(".fwidget").scrollIntoView()); await page.click('.fwidget [data-fv="t"]'); await page.click(".fwcalc summary"); await page.screenshot({ path: process.env.PSHOT + "/profriche3.png" }); await page.click(".fwcalc summary"); await page.click('.fwidget [data-fv="t"]'); }
   await page.click('.psug [data-sug="Je bloque, un indice"]'); await page.waitForTimeout(900);
   ok(await page.evaluate(() => String(window.__fake.exo.messages.slice(-1)[0].t) === "Je bloque, un indice"), tag + " : un appui envoie la réponse proposée");
+  ok(await page.evaluate(() => window.__fake.exo.memo === "Confond mitose et méiose." && window.__fake.exo.plan && window.__fake.exo.plan.etapes.length === 2), tag + " : les notes et le plan sont renvoyés au prof");
   await page.close();
 }
 // Boutique : prix −30 %, et la roue (mise de pièces, 5 tours par jour, résultat enregistré et compté dans le solde).
@@ -1385,7 +1394,7 @@ async function boutique(browser) {
     const gaps = await page.evaluate(() => { const b = [...document.querySelectorAll(".shoptabs button")].map(x => x.getBoundingClientRect()); return b.slice(1).map((r, i) => Math.round(r.left - b[i].right)); });
     ok(gaps.length >= 5 && Math.min(...gaps) >= 16, tag + " : rayons de la boutique bien espacés", JSON.stringify(gaps));
     await page.click('[data-st="fond"]'); await page.click('[data-buy="f-neige"]'); await page.waitForTimeout(200);
-    ok(await page.evaluate(() => document.body.dataset.bg) === "neige" && await page.evaluate(() => parseInt(document.querySelector(".coinhero b.big").textContent, 10)) === bal0 - 360, tag + " : fond acheté (360 pièces, prix +1/3) et équipé");
+    ok(await page.evaluate(() => document.body.dataset.bg) === "neige" && await page.evaluate(() => parseInt(document.querySelector(".coinhero b.big").textContent, 10)) === bal0 - 250, tag + " : fond acheté (250 pièces, prix −30 %) et équipé");
     await page.click('[data-st="mascotte"]'); await page.click('[data-buy="m-casque"]'); await page.waitForTimeout(150);
     await page.click('[data-st="carte"]'); await page.click('[data-buy="d-neon"]'); await page.waitForTimeout(150);
     await page.click('[data-st="flamme"]'); await page.click('[data-buy="l-arc"]'); await page.waitForTimeout(150);

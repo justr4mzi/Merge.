@@ -54,6 +54,64 @@
     }
     return out;
   }
+  // ---------- Prof « ultime » (2 déc.) ----------
+  // Situation de révision envoyée au prof : contrôles à venir sur les cours liés, cartes les plus ratées, maîtrise par chapitre.
+  function profContext(ctx) {
+    const ids = ctxChapters(ctx); if (!ids.length) return undefined;
+    const set = new Set(ids), subj = new Set(ctx.s.concat(ids.map(id => (state.chapters.find(c => c.id === id) || {}).subject_id)));
+    let cl = []; try { cl = ctrls(); } catch (e) { cl = []; }
+    const today = localDay(), name = id => (state.chapters.find(c => c.id === id) || {}).name || "";
+    const controles = cl.filter(c => c.d >= today && subj.has(c.s) && (!Array.isArray(c.ch) || c.ch.some(x => set.has(x)))).slice(0, 4)
+      .map(c => ({ date: c.d, dans_jours: Math.round((dayOf(c.d) - dayOf(today)) / 86400000), matiere: (state.subjects.find(x => x.id === c.s) || {}).name || "", chapitres: Array.isArray(c.ch) ? c.ch.map(name).filter(Boolean).slice(0, 8) : "toute la matière" }));
+    const rates = state.cards.filter(c => set.has(c.chapter_id) && (c.wrong_count || 0) > 0).sort((a, b) => (b.wrong_count || 0) - (a.wrong_count || 0)).slice(0, 8)
+      .map(c => ({ question: String(c.front || "").slice(0, 140), reponse: String(c.back || "").slice(0, 140), ratee: c.wrong_count || 0, reussie: c.right_count || 0 }));
+    const maitrise = ids.slice(0, 12).map(id => { const cs = cardsOf(id); return { chapitre: name(id), maitrise_pct: cs.length ? mastery(cs) : null, cartes: cs.length }; });
+    return { aujourd_hui: today, controles, cartes_souvent_ratees: rates, maitrise };
+  }
+  // Texte de la réponse pendant qu'elle s'écrit : on lit le champ "texte" du JSON encore incomplet.
+  function partialTexte(raw) {
+    const m = /"texte"\s*:\s*"/.exec(raw); if (!m) return "";
+    let out = "", i = m.index + m[0].length;
+    for (; i < raw.length; i++) {
+      const ch = raw[i];
+      if (ch === '"') break;
+      if (ch !== "\\") { out += ch; continue; }
+      const nx = raw[i + 1]; if (nx == null) break;
+      if (nx === "u") { const h = raw.slice(i + 2, i + 6); if (h.length < 4) break; out += String.fromCharCode(parseInt(h, 16) || 32); i += 5; continue; }
+      out += nx === "n" ? "\n" : nx === "t" ? " " : nx === "r" ? "" : nx; i++;
+    }
+    return out;
+  }
+  // Appel au prof avec la réponse écrite au fur et à mesure (comme Gemini ou ChatGPT). Sans flux possible : appel normal.
+  async function profAsk(body, onText) {
+    if (window.__fake || !window.ReadableStream || !window.TextDecoder) return ai(body, "studio");
+    const { data: ses } = await sb.auth.getSession(); const tok = ses && ses.session && ses.session.access_token;
+    if (!tok) return ai(body, "studio");
+    const res = await fetch(C.SUPABASE_URL + "/functions/v1/studio", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok, apikey: C.SUPABASE_PUBLISHABLE_KEY }, body: JSON.stringify(Object.assign({ stream: true }, body)) });
+    const ctype = res.headers.get("content-type") || "";
+    if (!res.ok || ctype.includes("application/json")) {
+      let j = null; try { j = await res.json(); } catch (e) {}
+      if (j && !j.error && res.ok) return j;
+      const code = j && j.error, e = new Error(code === "quota" ? QUOTA_MSG : code === "requete" ? j.detail : code === "ia_indisponible" ? "L'IA est coupée pour l'instant. Tes révisions continuent de marcher." : "L'IA n'a pas répondu. Réessaie dans un instant."); e.code = code; throw e;
+    }
+    const rd = res.body.getReader(), dec = new TextDecoder(); let raw = "", last = 0;
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break;
+      raw += dec.decode(value, { stream: true });
+      const k = raw.indexOf("\u0001"); if (k < 0 && Date.now() - last > 80) { last = Date.now(); try { onText(partialTexte(raw)); } catch (e) {} }
+    }
+    const k = raw.indexOf("\u0001"); if (k < 0) throw new Error("La réponse a été coupée. Réessaie.");
+    const j = JSON.parse(raw.slice(k + 1));
+    if (j.error) { const e = new Error(j.error === "quota" ? QUOTA_MSG : "L'IA n'a pas répondu" + (j.detail ? " : " + j.detail : ". Réessaie.")); e.code = j.error; throw e; }
+    return j;
+  }
+  // Barre de progression du chapitre (explication étape par étape) : étapes validées, étape en cours, examen final.
+  function planHtml(pl) {
+    if (!pl || !Array.isArray(pl.etapes) || !pl.etapes.length) return "";
+    const v = new Set(pl.validees || []), n = pl.etapes.length, pct = Math.round(v.size / n * 100);
+    return `<div class="pplan"><div class="row between"><b class="small">${esc(pl.titre || "Progression")}</b><span class="small muted">${v.size}/${n} validées</span></div><div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="pplsteps">${pl.etapes.map((e, k) => `<button type="button" class="pstep${v.has(k) ? " ok" : ""}${k === pl.courante ? " cur" : ""}" data-step="${k}" title="${esc(e)}"><span class="pstn">${v.has(k) ? I.check : k + 1}</span><span class="pstt">${esc(e)}</span></button>`).join("")}${v.size === n ? `<button type="button" class="pstep exam" data-step="exam"><span class="pstn">${I.spark}</span><span class="pstt">Examen final</span></button>` : ""}</div></div>`;
+  }
   function profMd(text) {
     const parts = fixNl(text).split(/\[\[\s*schema\s*:\s*([^\]]+?)\s*\]\]/gi), shown = [];
     let html = "";
@@ -99,7 +157,8 @@
     // Sur grand écran (PC) : historique toujours visible à gauche, conversation sur tout le reste.
     app.innerHTML = `<aside class="pside" aria-label="Mes discussions"><button class="btn" id="psnew">${I.plus}Nouvelle discussion</button><div class="pdlist">${histRows(p)}</div></aside><div class="pmain"><div class="row profhead"><button class="iconbtn flat" id="phist" aria-label="Mes discussions" title="Mes discussions">${I.menu}</button><h1 class="grow ptitle">${esc(conv.t || "Prof")}</h1><button class="iconbtn flat" id="pnew" aria-label="Nouvelle discussion" title="Nouvelle discussion">${I.edit}</button></div>
       <div class="pctx">${ctxChips(conv.ctx)}<button class="pchip add" id="pctx">${I.book}${linked ? "Modifier" : "Lier un cours"}</button></div>
-      <div class="exthread" id="exth">${msgs.length ? msgs.map((m, i) => `<div class="exmsg ${m.r === "u" ? "me" : "ai"}">${m.r === "u" ? esc(m.t).replace(/\n/g, "<br>") + (m.img ? '<span class="small muted"> · photo envoyée</span>' : "") + (m.doc ? `<span class="small muted"> · ${esc(m.doc)}</span>` : "") : profMd(m.t) + qcmHtml(m, i) + fieldsHtml(m, i) + (i === msgs.length - 1 ? sugHtml(m) : "")}</div>`).join("") : `<div class="pempty"><span class="pico">${I.prof}</span><b>Pose-moi n'importe quelle question</b><p class="small muted">${linked ? "Je m'appuie sur tes cours liés." : "Un exercice, une explication ou un fichier joint avec +."}</p>${showTip ? `<div class="ptip" id="ptip"><span class="small grow">Lie un chapitre pour que le prof s'appuie sur ton cours.</span><button class="btn sm" id="ptipgo">Lier un cours</button><button class="iconbtn flat" id="ptipx" aria-label="Fermer">${I.x}</button></div>` : ""}${linked ? "" : recentChips()}</div>`}</div>
+      ${planHtml(conv.plan)}
+      <div class="exthread" id="exth">${msgs.length ? msgs.map((m, i) => `<div class="exmsg ${m.r === "u" ? "me" : "ai"}" data-mi="${i}">${m.r === "u" ? esc(m.t).replace(/\n/g, "<br>") + (m.img ? '<span class="small muted"> · photo envoyée</span>' : "") + (m.doc ? `<span class="small muted"> · ${esc(m.doc)}</span>` : "") : profMd(m.t) + qcmHtml(m, i) + fieldsHtml(m, i) + (i === msgs.length - 1 ? sugHtml(m) : "")}${msgActs(m, i, msgs)}</div>`).join("") : `<div class="pempty"><span class="pico">${I.prof}</span><b>Pose-moi n'importe quelle question</b><p class="small muted">${linked ? "Je m'appuie sur tes cours liés." : "Un exercice, une explication ou un fichier joint avec +."}</p>${showTip ? `<div class="ptip" id="ptip"><span class="small grow">Lie un chapitre pour que le prof s'appuie sur ton cours.</span><button class="btn sm" id="ptipgo">Lier un cours</button><button class="iconbtn flat" id="ptipx" aria-label="Fermer">${I.x}</button></div>` : ""}${linked ? "" : recentChips()}</div>`}</div>
       <div class="pcomp"><div id="eximg" class="pimg" hidden></div><div class="pbar"><button class="iconbtn flat" id="pplus" aria-label="Ajouter une photo, un cours ou une demande rapide">${I.plus}</button><textarea id="exq" rows="1" maxlength="8000" placeholder="Écris ton message…"></textarea>${canDictate() ? `<button class="iconbtn flat" id="exmic" aria-label="Dicter">${I.mic}</button>` : ""}<button class="iconbtn psend" id="exsend" aria-label="Envoyer">${I.send}</button></div>
       <input id="exphoto" type="file" accept="image/*" capture="environment" hidden><input id="exfile" type="file" accept="${FILE_ACCEPT}" multiple hidden></div></div>`;
     const save = () => { conv.at = Date.now(); profSave(p); };
@@ -175,6 +234,11 @@
     $("exsend").onclick = () => send();
     // Réponses proposées sous le dernier message du prof (comme les suggestions des applis de chat) : un appui l'envoie.
     app.querySelectorAll("[data-sug]").forEach(b => b.onclick = () => { if (b.dataset.sug === "*") { q.focus(); return; } q.value = b.dataset.sug; grow(); send(); });
+    app.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => { const m = msgs[+b.dataset.copy]; if (!m) return; try { await navigator.clipboard.writeText(fixNl(m.t).replace(/\[\[\s*schema\s*:[^\]]*\]\]/gi, "").trim()); toast("Copié."); } catch (e) { toast("Impossible de copier ici."); } });
+    app.querySelectorAll("[data-regen]").forEach(b => b.onclick = () => { const i = +b.dataset.regen; if (i !== msgs.length - 1 || msgs[i].r !== "a") return; const u = msgs[i - 1]; msgs.splice(i - 1, 2); save(); q.value = u ? u.t : ""; screenExos(); const q2 = $("exq"); if (q2) { q2.value = u ? u.t : ""; $("exsend").click(); } });
+    app.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { const i = +b.dataset.edit, u = msgs[i]; if (!u || u.r !== "u") return; msgs.splice(i); save(); screenExos(); const q2 = $("exq"); if (q2) { q2.value = u.t; q2.focus(); q2.dispatchEvent(new Event("input")); } });
+    app.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { const k = b.dataset.step, pl = conv.plan; if (!pl) return; q.value = k === "exam" ? "Examen final du chapitre" : `Passons à l'étape ${+k + 1} : ${pl.etapes[+k]}`; grow(); send(); });
+    wireInteractive(app);
     async function send() {
       const t = q.value.trim(); if (!t && !img && !(conv.doc && conv.doc.fresh)) return toast("Écris ton message.");
       if (state.offline) return toast("Il faut être connecté à Internet pour l'IA.");
@@ -182,12 +246,18 @@
       $("exsend").disabled = true; q.value = ""; grow();
       const pe = th.querySelector(".pempty"); if (pe) pe.remove();
       th.insertAdjacentHTML("beforeend", `<div class="exmsg me">${esc(mine.t).replace(/\n/g, "<br>")}${img ? '<span class="small muted"> · photo envoyée</span>' : ""}</div><div class="exmsg ai wait"><span class="spin" aria-hidden="true"></span> Je réfléchis…</div>`); th.scrollTop = th.scrollHeight;
+      // Réponse écrite au fur et à mesure dans la bulle ; on suit le bas tant que l'élève ne remonte pas lire.
+      let follow = true; th.onscroll = () => { follow = th.scrollHeight - th.scrollTop - th.clientHeight < 80; };
+      const onText = t => { const w = th.querySelector(".exmsg.ai.wait"); if (!w || !t) return; w.classList.add("live"); w.innerHTML = profMd(t); renderMath(w); if (follow) th.scrollTop = th.scrollHeight; };
       const photo = img; img = null; showImg();
       try {
         const subjNames = conv.ctx.s.map(id => (state.subjects.find(x => x.id === id) || {}).name).filter(Boolean);
-        const r = await ai({ action: "exochat", want_title: !conv.named, chapter_ids: ctxChapters(conv.ctx), matieres: subjNames, schemas: ctxSchemas(conv.ctx), messages: msgs.slice(-12).map(m => ({ r: m.r, t: m.t })), image: photo, doc: conv.doc ? { name: conv.doc.name, text: conv.doc.text, images: docImgs } : undefined }, "studio");
+        let memo = ""; try { memo = safeGet("merge.profmem") || ""; } catch (e) {}
+        const r = await profAsk({ action: "exochat", memo, contexte: profContext(conv.ctx), plan: conv.plan || undefined, want_title: !conv.named, chapter_ids: ctxChapters(conv.ctx), matieres: subjNames, schemas: ctxSchemas(conv.ctx), messages: msgs.slice(-12).map(m => ({ r: m.r, t: m.t })), image: photo, doc: conv.doc ? { name: conv.doc.name, text: conv.doc.text, images: docImgs } : undefined }, onText);
         if (conv.doc && conv.doc.fresh) { delete conv.doc.fresh; docImgs = []; save(); showDoc(); }
         if (!conv.named && r.title) { conv.t = String(r.title).slice(0, 60); conv.named = true; }
+        if (r.plan && Array.isArray(r.plan.etapes) && r.plan.etapes.length) conv.plan = r.plan;
+        if (typeof r.memo === "string" && r.memo.trim()) safeSet("merge.profmem", r.memo.slice(0, 2500));
         const qcm = cleanQcm(r.qcm);
         const sug = (Array.isArray(r.suites) ? r.suites : []).map(x => String(x).slice(0, 60)).filter(Boolean).slice(0, 3);
         msgs.push(Object.assign({ r: "a", t: String(r.answer || "").slice(0, 16000) }, sug.length ? { s: sug } : {}, qcm.length ? { q: qcm } : Array.isArray(r.fields) && r.fields.length ? { f: r.fields.map(x => String(x).slice(0, 120)).slice(0, 6) } : {})); save();
@@ -271,6 +341,12 @@
     if (!Array.isArray(m.q) || !m.q.length) return "";
     const done = m.q.filter(o => o.a != null), ok = done.filter(o => o.a === o.b).length;
     return `<div class="pqcm" data-qbox="${i}">${m.q.map((o, k) => `<div class="pq${o.a != null ? (o.a === o.b ? " ok" : " ko") : ""}"><b>${k + 1}. ${mx(o.q)}</b><div class="pqc">${o.c.map((c, j) => `<button class="pqo${o.a != null && j === o.b ? " good" : ""}${o.a === j && j !== o.b ? " bad" : ""}" data-qa="${i}-${k}-${j}"${o.a != null ? " disabled" : ""}>${mx(c)}</button>`).join("")}</div>${o.a != null && o.e ? `<p class="small pqe">${mx(o.e)}</p>` : ""}</div>`).join("")}${done.length === m.q.length ? `<p class="pqscore"><b>${ok} / ${m.q.length}</b> ${ok === m.q.length ? "Parfait !" : ok >= m.q.length / 2 ? "Bien joué." : "Relis les explications, puis demande-moi un autre quiz."}</p>` : ""}</div>`;
+  }
+  // Sous les messages : copier (prof), régénérer (dernière réponse), modifier (ta dernière question).
+  function msgActs(m, i, msgs) {
+    const last = i === msgs.length - 1, lastMe = m.r === "u" && (i === msgs.length - 1 || i === msgs.length - 2);
+    if (m.r === "a") return `<div class="macts"><button type="button" class="mact" data-copy="${i}" aria-label="Copier">${I.copy}<span>Copier</span></button>${last ? `<button type="button" class="mact" data-regen="${i}" aria-label="Régénérer">${I.refresh}<span>Régénérer</span></button>` : ""}</div>`;
+    return lastMe ? `<div class="macts me"><button type="button" class="mact" data-edit="${i}" aria-label="Modifier">${I.edit}<span>Modifier</span></button></div>` : "";
   }
   function sugHtml(m) {
     const l = Array.isArray(m.s) ? m.s.filter(Boolean).slice(0, 3) : [];

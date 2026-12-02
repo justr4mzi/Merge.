@@ -696,3 +696,10 @@ Ramzi a choisi les propositions A pour les trois écrans.
   - Consignes : paragraphes courts, ligne vide entre chaque bloc, mots-clés en gras, formules expliquées lettre par lettre ; longueur adaptée (jusqu'à 900 mots pour une fiche ou une correction).
   - **Explication pas à pas** d'un cours ou d'un document : plan de tout le chapitre, puis UNE étape par message, chacune suivie de 1 ou 2 **exercices d'application** (cases de réponse) pour valider la notion avant de passer à la suivante ; corrigé, et réexpliqué autrement si c'est faux.
   - **Réponses proposées** sous le dernier message (`suites`, ex. « Étape suivante », « Réexplique autrement », « Je bloque, un indice ») + « Autre… » ; un appui envoie.
+- **Prof « ultime » (2 déc.)** :
+  - **Réponse écrite au fur et à mesure** : `exochat` avec `stream: true` renvoie le texte de Gemini en direct (`streamGenerateContent`), puis une ligne `\u0001` + la réponse finale (JSON). L'appli lit le champ "texte" du JSON encore incomplet et l'affiche pendant qu'il s'écrit. Tests (faux backend) : appel normal.
+  - **Mémoire entre les discussions** : le prof renvoie `memo` (ses notes sur l'élève : ce qu'il maîtrise, ses erreurs fréquentes, ce qui l'aide ; jamais d'infos personnelles), gardé dans `merge.profmem` (synchronisé) et renvoyé à chaque message.
+  - **Situation de révision** envoyée au prof (`contexte`) : contrôles à venir sur les cours liés (date, dans combien de jours), cartes les plus ratées, maîtrise par chapitre ; il adapte le rythme et insiste sur ce qui est raté.
+  - **Barre de progression du chapitre** (`plan` : étapes, étape en cours, étapes validées) en haut de la discussion ; un appui sur une étape y va ; **Examen final du chapitre** (6 questions, note sur 20) quand tout est validé.
+  - **Formules interactives** (bloc ```formule) : on touche une lettre pour voir ce qu'elle veut dire et son unité, et on calcule avec ses propres valeurs (petit calculateur sûr, sans eval). **Schémas dessinés par le prof** (bloc ```svg, nettoyé : formes et texte seulement).
+  - **Copier, Régénérer (dernière réponse), Modifier (ta dernière question)** sous les messages.

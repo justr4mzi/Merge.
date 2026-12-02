@@ -10,7 +10,7 @@
   function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   // Ces clés sont gardées sur l'appareil ET dans le compte (table user_kv) : on retrouve la même chose sur téléphone et sur PC.
   // Restent sur l'appareil seulement : kvts (horodatages), file (révisions en attente d'envoi), cache.* et gen.* (copies de la base), erreurs.* (copie de secours de la table mistakes). Le thème est dans le profil.
-  const SYNC = /^merge\.(paris|jeux|fav|typed|resume|pomomute|pomocfg|badges|level|voice|rate|lofivol|lofi|cmore|noinstall|tuto|profTip|note\..+|hl\..+|occl\..+|hist\..+|time\..+|libre\..+|examch\..+|mixsel|controles|boostnext|boostj|journee|exo\..+|prof|boss\..+|mnemo\..+|rewards|wallet|edt|vengine|redresse|methode\..+|bac\..+|sumv\..+|ecoute\..+|flash\..+|jobseen\..+)$/;
+  const SYNC = /^merge\.(paris|jeux|profmem|fav|typed|resume|pomomute|pomocfg|badges|level|voice|rate|lofivol|lofi|cmore|noinstall|tuto|profTip|note\..+|hl\..+|occl\..+|hist\..+|time\..+|libre\..+|examch\..+|mixsel|controles|boostnext|boostj|journee|exo\..+|prof|boss\..+|mnemo\..+|rewards|wallet|edt|vengine|redresse|methode\..+|bac\..+|sumv\..+|ecoute\..+|flash\..+|jobseen\..+)$/;
   let kvTs = {}, kvQueue = {}, kvTimer = null, kvOff = false, kvAt = 0;
   try { kvTs = JSON.parse(localStorage.getItem("merge.kvts") || "{}") || {}; } catch (e) { kvTs = {}; }
   const kvSaveTs = () => { try { localStorage.setItem("merge.kvts", JSON.stringify(kvTs)); } catch (e) { /* rien */ } };
@@ -126,6 +126,16 @@
     const close = () => { if (list) { out.push(`</${list}>`); list = null; } if (quote.length) { out.push(`<div class="mdnote">${quote.map(q => `<p>${inline(q)}</p>`).join("")}</div>`); quote = []; } };
     for (let i = 0; i < lines.length; i++) {
       const t = lines[i].trim();
+      // Blocs ``` : formule interactive, schéma SVG dessiné par le prof, ou code. Bloc pas encore fermé (réponse en cours) : en attente.
+      const fm = t.match(/^```\s*([a-z]*)/i);
+      if (fm) {
+        close(); const kind = fm[1].toLowerCase(), buf = []; let j = i + 1;
+        while (j < lines.length && !/^```/.test(lines[j].trim())) { buf.push(lines[j]); j++; }
+        const closed = j < lines.length; i = j;
+        if (!closed) { out.push(`<div class="mdwait small muted">${kind === "svg" ? "Je dessine le schéma…" : kind === "formule" ? "J'écris la formule…" : "…"}</div>`); continue; }
+        out.push(kind === "formule" ? formulaHtml(buf.join("\n")) : kind === "svg" ? svgHtml(buf.join("\n")) : `<pre class="mdcode"><code>${esc(buf.join("\n"))}</code></pre>`);
+        continue;
+      }
       if (/^>\s?/.test(t)) { if (list) { out.push(`</${list}>`); list = null; } quote.push(t.replace(/^>\s?/, "")); continue; }
       if (quote.length && t) { close(); }
       if (/^\|.*\|$/.test(t) && i + 1 < lines.length && /^\|?\s*:?-{2,}/.test(lines[i + 1].trim())) {
@@ -148,6 +158,58 @@
     }
     close();
     return out.join("");
+  }
+  // ---------- formule interactive (bloc ```formule) ----------
+  // {"titre","tex","res":{k,s,n,u},"vars":[{k,s,n,u,v}],"calc":"expression"} : on touche chaque lettre pour voir ce qu'elle
+  // veut dire, et on calcule avec ses propres valeurs (petit calculateur sûr : nombres, + - * / ^, parenthèses, fonctions usuelles).
+  function formulaHtml(src) {
+    let f; try { f = JSON.parse(String(src).trim()); } catch (e) { try { f = JSON.parse(String(src).trim().replace(/\\(?!["\\/bfnrtu])/g, "\\\\")); } catch (e2) { return `<div class="mdmath">${mathify("$$" + String(src).replace(/[{}]/g, " ") + "$$", true)}</div>`; } }
+    const vars = (Array.isArray(f.vars) ? f.vars : []).filter(v => v && /^[A-Za-z_][A-Za-z0-9_]{0,20}$/.test(String(v.k || ""))).slice(0, 8), res = f.res && /^[A-Za-z_][A-Za-z0-9_]{0,20}$/.test(String(f.res.k || "")) ? f.res : null;
+    const sym = v => mathify("$" + String(v.s || v.k) + "$", true), all = (res ? [res] : []).concat(vars);
+    const calc = String(f.calc || "").slice(0, 300), canCalc = !!(calc && res && vars.length && evalExpr(calc, Object.fromEntries(vars.map(v => [v.k, +v.v || 1]))) != null);
+    const id = "fx" + Math.random().toString(36).slice(2, 8);
+    return `<div class="fwidget" id="${id}" data-calc="${esc(calc)}" data-res="${esc(res ? res.k : "")}">${f.titre ? `<b class="fwt">${esc(String(f.titre).slice(0, 80))}</b>` : ""}
+      <div class="fwf">${mathify("$$" + String(f.tex || "") + "$$", true)}</div>
+      <div class="fwvars">${all.map(v => `<button type="button" class="fwv" data-fv="${esc(v.k)}"><span class="fws">${sym(v)}</span></button>`).join("")}</div>
+      <div class="fwinfo small muted">Touche une lettre pour savoir ce qu'elle veut dire.</div>
+      <div class="fwdefs" hidden>${all.map(v => `<div data-fdef="${esc(v.k)}" hidden><span class="fws">${sym(v)}</span> : ${esc(String(v.n || ""))}${v.u ? ` <span class="muted">(en ${esc(String(v.u))})</span>` : ""}</div>`).join("")}</div>
+      ${canCalc ? `<details class="fwcalc"><summary>Calculer avec mes valeurs</summary><div class="fwin">${vars.map(v => `<label><span class="fws">${sym(v)}</span><input type="number" step="any" inputmode="decimal" data-fin="${esc(v.k)}" value="${esc(String(v.v ?? ""))}"><span class="small muted">${esc(String(v.u || ""))}</span></label>`).join("")}</div><div class="fwout"><span class="fws">${sym(res)}</span> = <b data-fout></b> <span class="small muted">${esc(String(res.u || ""))}</span></div></details>` : ""}</div>`;
+  }
+  function evalExpr(src, vars) {
+    const s = String(src), F = { sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan, ln: Math.log, log: Math.log10, exp: Math.exp, abs: Math.abs };
+    let i = 0; const ws = () => { while (s[i] === " ") i++; };
+    const num = () => { ws(); const m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(s.slice(i)); if (m) { i += m[0].length; return +m[0]; } const w = /^[A-Za-z_][A-Za-z0-9_]*/.exec(s.slice(i)); if (w) { i += w[0].length; const n = w[0]; ws(); if (s[i] === "(") { i++; const a = add(); ws(); if (s[i] !== ")") throw 0; i++; if (!F[n]) throw 0; return F[n](a); } if (n === "pi") return Math.PI; if (n in vars) return +vars[n]; throw 0; } if (s[i] === "(") { i++; const a = add(); ws(); if (s[i] !== ")") throw 0; i++; return a; } if (s[i] === "-") { i++; return -pow(); } throw 0; };
+    const pow = () => { const b = num(); ws(); if (s[i] === "^") { i++; return Math.pow(b, pow()); } return b; };
+    const mul = () => { let a = pow(); for (;;) { ws(); if (s[i] === "*") { i++; a *= pow(); } else if (s[i] === "/") { i++; a /= pow(); } else return a; } };
+    const add = () => { let a = mul(); for (;;) { ws(); if (s[i] === "+") { i++; a += mul(); } else if (s[i] === "-") { i++; a -= mul(); } else return a; } };
+    try { const r = add(); ws(); return i === s.length && isFinite(r) ? r : null; } catch (e) { return null; }
+  }
+  const fmtNum = x => { if (x == null || !isFinite(x)) return "—"; const a = Math.abs(x); return a !== 0 && (a < 1e-3 || a >= 1e5) ? x.toExponential(3).replace("e", " × 10^").replace(/\^\+?/, "^") : String(+x.toPrecision(4)).replace(".", ","); };
+  // ---------- schéma SVG dessiné par le prof (bloc ```svg), nettoyé : seulement des formes et du texte ----------
+  function svgHtml(src) {
+    try {
+      const doc = new DOMParser().parseFromString(String(src).slice(0, 8000), "image/svg+xml"), root = doc.documentElement;
+      if (!root || root.nodeName.toLowerCase() !== "svg" || doc.querySelector("parsererror")) return "";
+      const OK_T = /^(svg|g|line|rect|circle|ellipse|path|polyline|polygon|text|tspan|defs|marker|title|lineargradient|stop)$/i;
+      const OK_A = /^(viewbox|xmlns|x|y|x1|y1|x2|y2|cx|cy|r|rx|ry|width|height|d|points|fill|stroke|stroke-width|stroke-dasharray|stroke-linecap|stroke-linejoin|opacity|fill-opacity|stroke-opacity|font-size|font-weight|font-style|text-anchor|dominant-baseline|transform|id|marker-end|marker-start|markerwidth|markerheight|refx|refy|orient|offset|stop-color|gradientunits|x1|x2)$/i;
+      const walk = el => { [...el.children].forEach(c => { if (!OK_T.test(c.nodeName)) { c.remove(); return; } [...c.attributes].forEach(a => { if (!OK_A.test(a.name) || /url\((?!#)/i.test(a.value) || /javascript:/i.test(a.value)) c.removeAttribute(a.name); }); walk(c); }); };
+      [...root.attributes].forEach(a => { if (!OK_A.test(a.name)) root.removeAttribute(a.name); });
+      walk(root); root.removeAttribute("width"); root.removeAttribute("height"); root.setAttribute("role", "img");
+      return `<figure class="psvg">${new XMLSerializer().serializeToString(root)}</figure>`;
+    } catch (e) { return ""; }
+  }
+  // Interactions des formules (un seul branchement par écran) : définition d'une lettre, calcul en direct.
+  function wireInteractive(root) {
+    root.querySelectorAll(".fwidget").forEach(w => {
+      if (w.dataset.wired) return; w.dataset.wired = "1";
+      w.querySelectorAll("[data-fv]").forEach(b => b.onclick = () => {
+        const on = !b.classList.contains("on"); w.querySelectorAll("[data-fv]").forEach(x => x.classList.remove("on")); const defs = w.querySelector(".fwdefs");
+        defs.querySelectorAll("[data-fdef]").forEach(d => d.hidden = !(on && d.dataset.fdef === b.dataset.fv)); defs.hidden = !on; w.querySelector(".fwinfo").hidden = on; if (on) b.classList.add("on");
+      });
+      const out = w.querySelector("[data-fout]"); if (!out) return;
+      const upd = () => { const v = {}; w.querySelectorAll("[data-fin]").forEach(x => v[x.dataset.fin] = parseFloat(String(x.value).replace(",", "."))); const r = Object.values(v).every(isFinite) ? evalExpr(w.dataset.calc, v) : null; out.textContent = fmtNum(r); };
+      w.querySelectorAll("[data-fin]").forEach(x => x.oninput = upd); upd();
+    });
   }
   // L'IA double parfois les barres obliques (« \\n » au lieu d'un vrai retour à la ligne) : on remet de vrais retours,
   // sans toucher aux commandes LaTeX qui commencent par n (\nu, \neq, \nabla, \neg, \not, \newline).

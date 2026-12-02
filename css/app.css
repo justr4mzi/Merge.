@@ -2000,3 +2000,41 @@ mark.hl.user.ub,.ub{font-weight:900}
 .psug{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .psugc{min-height:44px;white-space:normal;text-align:left;border-color:color-mix(in srgb,#9483ff 45%,transparent);color:var(--fg);cursor:pointer}
 .psugc.ghost{border-style:dashed;color:var(--muted)}
+/* Prof « ultime » (2 déc.) : formules interactives, schémas dessinés, barre de progression du chapitre, actions des messages. */
+.fwidget{border:1px solid color-mix(in srgb,#9483ff 40%,var(--line));border-radius:16px;padding:12px 14px;margin:0 0 12px;background:color-mix(in srgb,#9483ff 6%,transparent);display:flex;flex-direction:column;gap:8px}
+.fwt{font-size:.92rem;color:#b9adff}
+.fwf{text-align:center;overflow-x:auto;font-size:1.15rem;padding:4px 0}
+.fwvars{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.fwv{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;padding:4px 10px}
+.fwv.on{border-color:#9483ff;background:color-mix(in srgb,#9483ff 22%,transparent)}
+.fwdefs{text-align:center;padding:6px 8px;border-radius:10px;background:color-mix(in srgb,var(--fg) 5%,transparent)}
+.fwinfo{text-align:center}
+.fwcalc summary{cursor:pointer;font-weight:800;font-size:.9rem;min-height:44px;display:flex;align-items:center}
+.fwin{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.fwin label{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:8px}
+.fwin input{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 10px;font:inherit;width:100%}
+.fwout{font-size:1.05rem;text-align:center;padding:6px;border-radius:10px;background:color-mix(in srgb,#f0b429 12%,transparent)}
+.fwout b{color:#f0b429}
+.psvg{margin:0 0 12px;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--fg) 4%,transparent);color:var(--fg)}
+.psvg svg{width:100%;max-width:460px;height:auto;display:block;margin:0 auto}
+.mdcode{background:color-mix(in srgb,var(--fg) 6%,transparent);border-radius:12px;padding:10px 12px;overflow-x:auto;font-size:.85rem;margin:0 0 12px}
+.mdwait{margin:0 0 12px}
+.exmsg.ai.live{min-height:0}
+.macts{display:flex;gap:4px;margin-top:10px;opacity:.75}
+.macts.me{justify-content:flex-end;margin-top:6px}
+.mact{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:10px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}
+@media (hover:hover){.mact:hover{background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--fg)}}
+.mact svg{width:16px;height:16px}
+.exmsg.me .macts{opacity:.9}
+.exmsg.me .mact{color:inherit}
+.pplan{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin:0 0 8px}
+.pplsteps{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.pstep{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:200px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;font-size:.8rem;cursor:pointer}
+.pstep .pstt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pstn{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:.72rem;background:color-mix(in srgb,var(--fg) 10%,transparent);flex:none}
+.pstn svg{width:12px;height:12px}
+.pstep.ok .pstn{background:#1d9e75;color:#fff}
+.pstep.cur{border-color:#9483ff;background:color-mix(in srgb,#9483ff 16%,transparent)}
+.pstep.exam{border-color:#f0b429}
+.pstep.exam .pstn{background:#f0b429;color:#1a1a1a}
+@media (min-width:1100px){.pplsteps{flex-wrap:wrap}}
