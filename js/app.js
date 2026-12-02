@@ -245,9 +245,10 @@
     const cancel = () => { if (t) { clearTimeout(t); t = null; } el.classList.remove("pressing"); };
     el.addEventListener("contextmenu", e => { e.preventDefault(); if (!fired) open(); });
     el.addEventListener("touchstart", e => { const q = e.touches[0]; sx = q.clientX; sy = q.clientY; fired = false; el.classList.add("pressing");
-      t = setTimeout(() => { t = null; fired = true; el.classList.remove("pressing"); haptic(); open(); }, 450); }, { passive: true });
+      t = setTimeout(() => { t = null; fired = true; el.classList.remove("pressing"); if (navigator.vibrate) haptic(); open(); }, 450); }, { passive: true });
     el.addEventListener("touchmove", e => { const q = e.touches[0]; if (t && Math.hypot(q.clientX - sx, q.clientY - sy) > 10) cancel(); }, { passive: true });
-    el.addEventListener("touchend", e => { if (fired) { e.preventDefault(); fired = false; } cancel(); });
+    // iPhone : pas de vibration possible au moment où le menu s'ouvre (pas de geste en cours) ; on vibre quand le doigt se relève.
+    el.addEventListener("touchend", e => { if (fired) { e.preventDefault(); fired = false; if (!navigator.vibrate) haptic(); } cancel(); });
     el.addEventListener("touchcancel", cancel);
     el.addEventListener("click", e => { if (el._pmJustFired) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   }
