@@ -2096,3 +2096,45 @@ details.pplan[open] .pplsteps{padding:0 12px 10px}
 /* Formule interactive : moins de vide autour de la formule. */
 .fwidget .katex-display{margin:.15em 0}
 .fwidget{gap:6px;padding:10px 12px}
+/* ===== Prof, refonte « comme les applis d'IA » (2 déc.) =====
+   - Réponses du prof sans cadre, en pleine largeur (comme ChatGPT, Gemini, Claude) ; tes messages restent en bulle à droite.
+   - En-tête sur une seule ligne : titre + cours liés (+ bouton) ; plus de ligne « Lier un cours » à part.
+   - Téléphone : les cours liés passent sous le titre seulement s'il y en a ; sinon « Lier un cours » est dans le + et l'écran vide.
+   - PC : colonne de lecture un peu plus large, bouton Modifier de ta question visible au survol. */
+.exmsg.ai{background:none;border:0;border-radius:0;padding:2px 2px;max-width:100%;align-self:stretch}
+.exmsg.ai .exform{background:var(--card)}
+.exthread{gap:18px}
+.exthread > .macts{margin-top:-10px}
+.app.profmode .profhead{flex-wrap:wrap;row-gap:6px;align-items:center}
+.app.profmode .profhead .pctx{order:10;flex-basis:100%;min-width:0}
+/* Téléphone sans cours lié : juste une icône livre dans l'en-tête, à côté du crayon. */
+.app.profmode .profhead .pctx.none{order:0;flex-basis:auto;flex:none}
+.app.profmode .profhead .pctx.none .pchip.add{width:44px;height:44px;min-height:44px;padding:0;justify-content:center;border-radius:50%;border-style:solid}
+.app.profmode .profhead .pctx.none .pctxl{display:none}
+@media (min-width:900px){
+  .app.profmode .pmain>*{max-width:820px}
+  .app.profmode .profhead{flex-wrap:nowrap;min-height:48px;gap:12px}
+  .app.profmode .profhead .ptitle{text-align:left;font-size:1.05rem;flex:1 1 auto}
+  .app.profmode .profhead .pctx,.app.profmode .profhead .pctx.none{display:flex;order:0;flex:0 1 auto;flex-basis:auto;max-width:60%;justify-content:flex-end}
+  .app.profmode .profhead .pctx .pchip:not(.add){max-width:260px}
+  .app.profmode .profhead .pctx.none .pchip.add{width:auto;border-radius:999px;padding:0 14px;border-style:dashed}
+  .app.profmode .profhead .pctx.none .pctxl{display:inline}
+}
+@media (min-width:1200px){
+  .app.profmode .profhead #phist,.app.profmode .profhead #pnew{display:none}
+}
+@media (hover:hover) and (pointer:fine){
+  .exthread > .macts.me{opacity:0;transition:opacity .15s}
+  .exthread > .exmsg.me:hover + .macts.me,.exthread > .macts.me:hover,.exthread > .macts.me:focus-within{opacity:1}
+}
+/* Ta question : le bouton Modifier est à gauche de la bulle, sur la même ligne (plus de grand vide sous ta question). */
+.urow{display:flex;justify-content:flex-end;align-items:flex-end;gap:6px;min-width:0}
+.urow .exmsg.me{align-self:auto;min-width:0}
+.urow .macts.me{margin:0;flex:none}
+@media (hover:hover) and (pointer:fine){
+  .urow .macts.me{opacity:0;transition:opacity .15s}
+  .urow:hover .macts.me,.urow .macts.me:focus-within{opacity:1}
+}
+/* Colonne des discussions (PC) : « Nouvelle discussion » discret, comme dans les applis d'IA. */
+.pside #psnew{background:var(--card);color:var(--fg);border:1px solid var(--line);box-shadow:none}
+@media (hover:hover){.pside #psnew:hover{border-color:#9483ff}}

@@ -1670,7 +1670,7 @@ async function profPc(browser) {
     ok(m.app >= m.free - 2, tag + " : l'écran Prof prend toute la largeur libre", JSON.stringify(m));
     ok(m.side >= 240 && m.hist === "hidden" && await page.locator(".pside [data-conv]").count() >= 1, tag + " : historique affiché en colonne à gauche", JSON.stringify(m));
     const ctr = await page.evaluate(() => { const a = document.querySelector(".pmain").getBoundingClientRect(), c = document.querySelector(".pcomp").getBoundingClientRect(); return Math.abs((a.left + a.right) / 2 - (c.left + c.right) / 2); });
-    ok(m.main >= m.free - m.side - 90 && m.cp <= 772 && m.cp >= 740 && ctr < 3, tag + " : conversation en colonne centrée de ≈ 770 px, comme Claude", JSON.stringify(m) + " écart " + ctr);
+    ok(m.main >= m.free - m.side - 90 && m.cp <= 822 && m.cp >= 790 && ctr < 3, tag + " : conversation en colonne centrée de ≈ 820 px, comme Claude", JSON.stringify(m) + " écart " + ctr);
     ok(m.ai >= 600 && m.cpBottom > m.H - 60, tag + " : réponses lisibles et barre de message en bas", JSON.stringify(m));
     await page.click("#psnew"); await page.waitForTimeout(150); ok(await page.locator(".exmsg").count() === 0, tag + " : nouvelle discussion depuis la colonne");
     await page.click(".pside [data-conv]"); await page.waitForTimeout(150); ok(await page.locator(".exmsg").count() >= 1, tag + " : rouvrir une discussion depuis la colonne");

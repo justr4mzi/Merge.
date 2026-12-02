@@ -713,3 +713,4 @@ Le créateur a choisi les propositions A pour les trois écrans.
 - **Progrès** : tuiles toutes pareilles (titre sur une ligne, « Récompenses » n'est plus coupé), chiffres plus compacts.
 - **Chapitre > Gérer > Fichiers importés** : nombre de fichiers et nom de chacun (noms gardés jusqu'à 2 000 caractères).
 - **Plan du Prof replié (2 déc.)** : une seule ligne (étape en cours, compteur, barre), les étapes en dépliant ; avant, la liste prenait un tiers de la hauteur sur un PC portable. Formule interactive : moins de vide autour.
+- **Prof, refonte « comme les applis d'IA » (2 déc.)** : réponses du prof sans cadre en pleine largeur ; en-tête sur une ligne (titre + cours liés ; sur téléphone sans cours lié, une icône livre) ; bouton Modifier à gauche de ta bulle (visible au survol sur PC) ; colonne de 820 px sur PC ; « Nouvelle discussion » discret.
