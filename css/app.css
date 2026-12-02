@@ -2180,3 +2180,23 @@ body.pomo .topfill{display:none}
 .cmi.danger{color:#ff6b6b}
 @media (hover:hover){.cmi:hover{background:var(--card2,rgba(255,255,255,.04))}}
 .pdpanel{overflow:hidden}
+/* Menu « appui long » façon Claude (2 déc.). */
+.pressing{transform:scale(.97);transition:transform .35s ease}
+.exmsg.me,.pdconv{transition:transform .2s ease}
+.pmwrap{position:fixed;inset:0;z-index:120;background:rgba(4,5,10,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0);transition:background .16s ease,backdrop-filter .16s ease,-webkit-backdrop-filter .16s ease;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pmwrap.open{background:rgba(4,5,10,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pmclone{position:fixed!important;margin:0!important;box-sizing:border-box;z-index:1;transform:scale(1);transition:transform .18s cubic-bezier(.2,.9,.3,1.3);pointer-events:none;overflow:hidden;max-height:60vh;border-radius:18px}
+.pmwrap.open .pmclone{transform:scale(1.03)}
+.pmenu{position:fixed;z-index:2;display:flex;flex-direction:column;padding:6px;border-radius:18px;background:color-mix(in srgb,var(--card) 92%,#fff 8%);border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.45);opacity:0;transform:scale(.9);transition:opacity .16s ease,transform .18s cubic-bezier(.2,.9,.3,1.2)}
+.pmwrap.open .pmenu{opacity:1;transform:scale(1)}
+.pmi{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:48px;padding:0 14px;border:0;border-radius:12px;background:transparent;color:var(--fg);font:inherit;font-size:1rem;font-weight:600;text-align:left;cursor:pointer}
+.pmi svg{width:20px;height:20px;flex:none}
+.pmi.danger{color:#ff6b6b}
+.pmi + .pmi{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:0}
+@media (hover:hover){.pmi:hover{background:rgba(255,255,255,.05)}}
+@media (prefers-reduced-motion:reduce){.pmwrap,.pmclone,.pmenu,.pressing{transition:none}}
+/* Lignes de l'historique : icône à gauche, titre juste après (avant, centré sur iPhone). */
+.pdconv{justify-content:flex-start!important;text-align:left;width:100%}
+.pdconv b{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exthread .exmsg.me,.pdconv,.pmwrap *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media (hover:hover) and (pointer:fine){.exthread .exmsg.me{-webkit-user-select:text;user-select:text}}

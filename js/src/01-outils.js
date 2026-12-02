@@ -5,6 +5,48 @@
   const needPdf = () => needLib("vendor/pdf.min.js", () => !!window.pdfjsLib), needZip = () => needLib("vendor/jszip.min.js", () => !!window.JSZip);
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   let toastT;
+  // ---------- Menu « appui long », comme dans l'appli Claude (2 déc.) ----------
+  // L'élément touché se soulève (léger agrandissement), le reste de l'écran s'assombrit et se floute, et un petit menu
+  // apparaît juste en dessous (ou au-dessus s'il n'y a pas la place). items : [{ icon, label, danger, run }].
+  function haptic() {
+    try { if (navigator.vibrate) { navigator.vibrate(8); return; } } catch (e) { /* rien */ }
+    // iPhone (Safari 18+) : basculer un interrupteur <input switch> donne un petit retour haptique.
+    try { let l = document.getElementById("hapticlbl"); if (!l) { l = document.createElement("label"); l.id = "hapticlbl"; l.style.cssText = "position:fixed;left:-99px;top:0;opacity:0;pointer-events:none"; l.innerHTML = '<input type="checkbox" switch>'; document.body.appendChild(l); } l.click(); } catch (e) { /* rien */ }
+  }
+  function pressMenu(target, items, opts) {
+    opts = opts || {};
+    const old = document.getElementById("pmwrap"); if (old) old.remove();
+    const r = target.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    const wrap = document.createElement("div"); wrap.id = "pmwrap"; wrap.className = "pmwrap";
+    const clone = target.cloneNode(true); clone.removeAttribute("id"); clone.classList.add("pmclone"); clone.classList.remove("pressing");
+    clone.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;` + (opts.cloneBg ? `background:${opts.cloneBg};` : "");
+    const menu = document.createElement("div"); menu.className = "pmenu"; menu.setAttribute("role", "menu");
+    menu.innerHTML = items.map((it, k) => `<button type="button" role="menuitem" class="pmi${it.danger ? " danger" : ""}" data-pmi="${k}"><span>${esc(it.label)}</span>${it.icon || ""}</button>`).join("");
+    wrap.appendChild(clone); wrap.appendChild(menu); document.body.appendChild(wrap);
+    const mw = Math.min(260, W - 24), mh = menu.offsetHeight || items.length * 50;
+    let left = opts.alignRight ? r.right - mw : r.left; left = Math.max(12, Math.min(W - mw - 12, left));
+    let top = r.bottom + 10; if (top + mh > H - 16) top = Math.max(16, r.top - mh - 10);
+    // Élément très grand (long message) : le menu reste visible en bas de l'écran.
+    if (top < 16 || top + mh > H - 16) top = H - mh - 24;
+    menu.style.cssText = `left:${left}px;top:${top}px;width:${mw}px;transform-origin:${opts.alignRight ? "top right" : "top left"}`;
+    requestAnimationFrame(() => wrap.classList.add("open"));
+    const close = () => { wrap.classList.remove("open"); setTimeout(() => wrap.remove(), 160); };
+    wrap.addEventListener("click", e => { if (!e.target.closest(".pmenu")) close(); });
+    menu.querySelectorAll("[data-pmi]").forEach(b => b.onclick = () => { close(); const it = items[+b.dataset.pmi]; if (it && it.run) setTimeout(it.run, 120); });
+    try { window.getSelection().removeAllRanges(); } catch (e) { /* rien */ }
+  }
+  // Branche l'appui long (téléphone) et le clic droit (PC) sur un élément. Pendant l'appui, l'élément rétrécit un peu.
+  function onLongPress(el, open) {
+    let t = null, sx = 0, sy = 0, fired = false;
+    const cancel = () => { if (t) { clearTimeout(t); t = null; } el.classList.remove("pressing"); };
+    el.addEventListener("contextmenu", e => { e.preventDefault(); if (!fired) open(); });
+    el.addEventListener("touchstart", e => { const q = e.touches[0]; sx = q.clientX; sy = q.clientY; fired = false; el.classList.add("pressing");
+      t = setTimeout(() => { t = null; fired = true; el.classList.remove("pressing"); haptic(); open(); }, 450); }, { passive: true });
+    el.addEventListener("touchmove", e => { const q = e.touches[0]; if (t && Math.hypot(q.clientX - sx, q.clientY - sy) > 10) cancel(); }, { passive: true });
+    el.addEventListener("touchend", e => { if (fired) { e.preventDefault(); fired = false; } cancel(); });
+    el.addEventListener("touchcancel", cancel);
+    el.addEventListener("click", e => { if (el._pmJustFired) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  }
   function toast(m) { toastEl.textContent = m; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (toastEl.hidden = true), 3200); }
   function $(id) { return document.getElementById(id); }
   function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }

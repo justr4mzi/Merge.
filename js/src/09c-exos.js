@@ -252,18 +252,13 @@
       b.classList.add("on"); b.innerHTML = I.pause; b.setAttribute("aria-label", "Arrêter la lecture");
       speakText(plain(m.t), "fr-FR", () => { b.classList.remove("on"); b.innerHTML = I.listen; b.setAttribute("aria-label", "Écouter"); });
     });
-    // Appui long sur ta question (téléphone) ou clic droit : Copier / Modifier, comme dans les applis de chat.
-    const msgMenu = i => { const u = msgs[i]; if (!u || u.r !== "u") return; const canEdit = i === msgs.length - 1 || i === msgs.length - 2;
-      sheet(`<div class="stack"><button class="btn ghost" id="mmcopy">${I.copy}Copier</button>${canEdit ? `<button class="btn ghost" id="mmedit">${I.edit}Modifier</button>` : ""}</div>`, el => {
-        el.querySelector("#mmcopy").onclick = async () => { closeSheet(); try { await navigator.clipboard.writeText(u.t); toast("Copié."); } catch (e) { toast("Impossible de copier ici."); } };
-        const ed = el.querySelector("#mmedit"); if (ed) ed.onclick = () => { closeSheet(); const b = app.querySelector(`[data-edit="${i}"]`); if (b) b.click(); };
-      }); };
+    // Appui long sur ta question (téléphone) ou clic droit (PC) : Copier / Modifier, comme dans l'appli Claude.
     app.querySelectorAll(".exmsg.me[data-mi]").forEach(el => {
-      const i = +el.dataset.mi; let t = null, sx = 0, sy = 0;
-      el.addEventListener("contextmenu", e => { e.preventDefault(); msgMenu(i); });
-      el.addEventListener("touchstart", e => { const p = e.touches[0]; sx = p.clientX; sy = p.clientY; t = setTimeout(() => { t = null; try { navigator.vibrate && navigator.vibrate(10); } catch (er) {} msgMenu(i); }, 480); }, { passive: true });
-      el.addEventListener("touchmove", e => { const p = e.touches[0]; if (t && Math.hypot(p.clientX - sx, p.clientY - sy) > 10) { clearTimeout(t); t = null; } }, { passive: true });
-      el.addEventListener("touchend", () => { if (t) { clearTimeout(t); t = null; } });
+      const i = +el.dataset.mi;
+      onLongPress(el, () => { const u = msgs[i]; if (!u || u.r !== "u") return; const canEdit = i === msgs.length - 1 || i === msgs.length - 2;
+        pressMenu(el, [{ label: "Copier", icon: I.copy, run: async () => { try { await navigator.clipboard.writeText(u.t); toast("Copié."); } catch (e) { toast("Impossible de copier ici."); } } }]
+          .concat(canEdit ? [{ label: "Modifier", icon: I.edit, run: () => { const b = app.querySelector(`[data-edit="${i}"]`); if (b) b.click(); } }] : []), { alignRight: true });
+      });
     });
     app.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { const i = +b.dataset.edit, u = msgs[i]; if (!u || u.r !== "u") return; msgs.splice(i); save(); screenExos(); const q2 = $("exq"); if (q2) { q2.value = u.t; q2.focus(); q2.dispatchEvent(new Event("input")); } });
     { const pp = app.querySelector(".pplan"); if (pp) pp.addEventListener("toggle", () => { profPlanOpen = pp.open; }); }
@@ -367,36 +362,28 @@
     return rows || '<p class="muted small">Aucune discussion pour l\'instant.</p>';
   }
   function histBind(el, p, after) {
-    let held = false;
-    const menu = id => {
+    const rename = c => sheet(`<h1>Renommer</h1><div class="stack"><div class="field"><label for="cmname">Nom de la discussion</label><input id="cmname" type="text" maxlength="60" value="${esc(c.t || "")}"></div><button class="btn" id="cmok">Enregistrer</button></div>`, s2 => {
+      const inp = s2.querySelector("#cmname"); setTimeout(() => { inp.focus(); inp.select(); }, 50);
+      const ok = () => { const v = inp.value.trim(); if (!v) return toast("Le nom ne peut pas être vide."); c.t = v.slice(0, 60); c.named = true; profSave(p); closeSheet(); after("edit"); };
+      s2.querySelector("#cmok").onclick = ok; inp.onkeydown = e => { if (e.key === "Enter") ok(); };
+    });
+    const menu = (id, anchor) => {
       const c = p.convs.find(x => x.id === id); if (!c) return;
-      sheet(`<h1 class="cmt">${esc(c.t || "Discussion")}</h1><div class="cmenu"><button class="cmi" id="cmpin">${I.pin}<span>${c.pin ? "Ne plus épingler" : "Épingler"}</span></button><button class="cmi" id="cmren">${I.edit}<span>Renommer</span></button><button class="cmi danger" id="cmdel">${I.trash}<span>Supprimer</span></button></div>`, sh => {
-        sh.querySelector("#cmpin").onclick = () => { c.pin = !c.pin; profSave(p); closeSheet(); after("edit"); };
-        sh.querySelector("#cmren").onclick = () => {
-          closeSheet();
-          sheet(`<h1>Renommer</h1><div class="stack"><div class="field"><label for="cmname">Nom de la discussion</label><input id="cmname" type="text" maxlength="60" value="${esc(c.t || "")}"></div><button class="btn" id="cmok">Enregistrer</button></div>`, s2 => {
-            const inp = s2.querySelector("#cmname"); setTimeout(() => { inp.focus(); inp.select(); }, 50);
-            const ok = () => { const v = inp.value.trim(); if (!v) return toast("Le nom ne peut pas être vide."); c.t = v.slice(0, 60); c.named = true; profSave(p); closeSheet(); after("edit"); };
-            s2.querySelector("#cmok").onclick = ok; inp.onkeydown = e => { if (e.key === "Enter") ok(); };
-          });
-        };
-        sh.querySelector("#cmdel").onclick = async () => {
-          closeSheet();
+      pressMenu(anchor, [
+        { label: c.pin ? "Ne plus épingler" : "Épingler", icon: I.pin, run: () => { c.pin = !c.pin; profSave(p); after("edit"); } },
+        { label: "Renommer", icon: I.edit, run: () => rename(c) },
+        { label: "Supprimer", icon: I.trash, danger: true, run: async () => {
           if (!(await askConfirm("Supprimer cette discussion ?", "« " + (c.t || "Discussion") + " » sera effacée. Tu ne pourras pas la récupérer."))) return;
           const wasCur = p.cur === c.id; p.convs = p.convs.filter(x => x.id !== c.id); if (wasCur) p.cur = null; profSave(p);
           after("del", wasCur); toast("Discussion supprimée.");
-        };
-      });
+        } },
+      ], { cloneBg: "var(--card)" });
     };
     el.querySelectorAll("[data-conv]").forEach(b => {
-      b.onclick = () => { if (held) { held = false; return; } p.cur = b.dataset.conv; profSave(p); after("open"); screenExos(); };
-      b.addEventListener("contextmenu", e => { e.preventDefault(); menu(b.dataset.conv); });
-      let t = null, sx = 0, sy = 0;
-      b.addEventListener("touchstart", e => { const q = e.touches[0]; sx = q.clientX; sy = q.clientY; held = false; t = setTimeout(() => { t = null; held = true; try { navigator.vibrate && navigator.vibrate(10); } catch (er) {} menu(b.dataset.conv); }, 480); }, { passive: true });
-      b.addEventListener("touchmove", e => { const q = e.touches[0]; if (t && Math.hypot(q.clientX - sx, q.clientY - sy) > 10) { clearTimeout(t); t = null; } }, { passive: true });
-      b.addEventListener("touchend", () => { if (t) { clearTimeout(t); t = null; } });
+      b.onclick = () => { p.cur = b.dataset.conv; profSave(p); after("open"); screenExos(); };
+      onLongPress(b, () => menu(b.dataset.conv, b));
     });
-    el.querySelectorAll("[data-cmenu]").forEach(b => b.onclick = e => { e.stopPropagation(); menu(b.dataset.cmenu); });
+    el.querySelectorAll("[data-cmenu]").forEach(b => b.onclick = e => { e.stopPropagation(); menu(b.dataset.cmenu, b.closest(".pdrow") || b); });
   }
   function histDrawer(p) {
     const old = document.getElementById("pdrawer"); if (old) old.remove();

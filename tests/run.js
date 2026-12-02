@@ -730,7 +730,9 @@ async function profRiche(browser) {
   ok(await page.locator("[data-copy]").count() >= 1 && await page.locator("[data-regen]").count() === 1 && await page.locator("[data-edit]").count() === 1, tag + " : copier, régénérer, modifier");
   ok(await page.locator("[data-read]").count() >= 1, tag + " : bouton écouter sous la réponse");
   await page.locator(".exmsg.me").last().dispatchEvent("contextmenu"); await page.waitForTimeout(200);
-  ok(await page.locator("#sheet #mmcopy").count() === 1 && await page.locator("#sheet #mmedit").count() === 1, tag + " : appui long sur ta question → Copier / Modifier");
+  ok(await page.locator("#pmwrap .pmi").count() === 2 && (await page.locator("#pmwrap .pmenu").innerText()).includes("Modifier"), tag + " : appui long sur ta question → menu Copier / Modifier sous la bulle");
+  if (process.env.PSHOT) { await page.waitForTimeout(250); await page.screenshot({ path: process.env.PSHOT + "/pressmenu.png" }); }
+  await page.mouse.click(5, 5); await page.waitForTimeout(250);
   await page.keyboard.press("Escape"); await page.waitForTimeout(150);
   ok(await page.locator(".pfields input, .pfields textarea, [data-fbox] input, [data-fbox] textarea").count() >= 0, tag + " : exercice d'application");
   if (process.env.PSHOT) { await page.evaluate(() => { const t = document.getElementById("exth"); t.scrollTop = 0; }); await page.screenshot({ path: process.env.PSHOT + "/profriche.png" }); await page.evaluate(() => { const t = document.getElementById("exth"); t.scrollTop = t.scrollHeight; }); await page.screenshot({ path: process.env.PSHOT + "/profriche2.png" }); await page.evaluate(() => document.querySelector(".fwidget").scrollIntoView()); await page.click('.fwidget [data-fv="t"]'); await page.click(".fwcalc summary"); await page.screenshot({ path: process.env.PSHOT + "/profriche3.png" }); await page.click(".fwcalc summary"); await page.click('.fwidget [data-fv="t"]'); }
@@ -1678,7 +1680,7 @@ async function profPc(browser) {
     ok(m.ai >= 600 && m.cpBottom > m.H - 60, tag + " : réponses lisibles et barre de message en bas", JSON.stringify(m));
     await page.click("#psnew"); await page.waitForTimeout(150); ok(await page.locator(".exmsg").count() === 0, tag + " : nouvelle discussion depuis la colonne");
     await page.click(".pside [data-conv]"); await page.waitForTimeout(150); ok(await page.locator(".exmsg").count() >= 1, tag + " : rouvrir une discussion depuis la colonne");
-    await page.click(".pside [data-cmenu]"); await page.waitForTimeout(150); ok(await page.locator("#sheet #cmpin").count() === 1 && await page.locator("#sheet #cmren").count() === 1, tag + " : menu … de la discussion (épingler, renommer, supprimer)"); await page.click("#sheet #cmdel"); await page.waitForTimeout(150); ok(await page.locator("#confirm").count() === 1, tag + " : suppression demande confirmation");
+    await page.click(".pside [data-cmenu]"); await page.waitForTimeout(150); ok(await page.locator("#pmwrap .pmi").count() === 3, tag + " : menu … de la discussion (épingler, renommer, supprimer)"); await page.click("#pmwrap .pmi.danger"); await page.waitForTimeout(150); ok(await page.locator("#confirm").count() === 1, tag + " : suppression demande confirmation");
     await page.click('#confirm [data-c="0"]').catch(() => page.keyboard.press("Escape")); await page.waitForTimeout(200);
     await page.click(".pside [data-conv]"); await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(SHOTS, "prof-pc-" + w + ".png") });
@@ -1982,16 +1984,17 @@ async function exos(browser) {
     // Supprimer une discussion : confirmation, et on reste dans l'historique.
     ok(await page.locator("#pdrawer [data-cdel]").count() === 0, tag + " : pas de croix sur les discussions (comme Claude)");
     await page.locator("#pdrawer .pdrow:not(.on) [data-conv]").dispatchEvent("contextmenu"); await page.waitForTimeout(150);
-    ok(await page.locator("#sheet #cmren").count() === 1, tag + " : appui long → Épingler, Renommer, Supprimer");
-    await page.click("#sheet #cmdel"); await page.waitForTimeout(150);
+    ok(await page.locator("#pmwrap .pmi").count() === 3, tag + " : appui long → Épingler, Renommer, Supprimer");
+    if (process.env.PSHOT) { await page.waitForTimeout(250); await page.screenshot({ path: process.env.PSHOT + "/pmhist.png" }); }
+    await page.click("#pmwrap .pmi.danger"); await page.waitForTimeout(150);
     ok(await page.locator("#confirm").count() === 1 && await page.locator("#pdrawer [data-conv]").count() === 2, tag + " : supprimer demande confirmation, rien n'est supprimé avant");
     await page.click('#confirm [data-c="0"]'); await page.waitForTimeout(150); ok(await page.locator("#confirm").count() === 0 && await page.locator("#pdrawer [data-conv]").count() === 2, tag + " : Annuler ne supprime rien");
     // Renommer et épingler par le menu.
     await page.locator("#pdrawer .pdrow:not(.on) [data-conv]").dispatchEvent("contextmenu"); await page.waitForTimeout(150);
-    await page.click("#sheet #cmren"); await page.waitForTimeout(150); await page.fill("#cmname", "Méthode de révision"); await page.click("#cmok"); await page.waitForTimeout(250);
+    await page.click("#pmwrap .pmi >> nth=1"); await page.waitForTimeout(300); await page.fill("#cmname", "Méthode de révision"); await page.click("#cmok"); await page.waitForTimeout(250);
     ok((await page.locator("#pdrawer").innerText()).includes("Méthode de révision"), tag + " : discussion renommée");
     await page.locator("#pdrawer .pdrow:not(.on) [data-conv]").dispatchEvent("contextmenu"); await page.waitForTimeout(150);
-    await page.click("#sheet #cmpin"); await page.waitForTimeout(250);
+    await page.click("#pmwrap .pmi >> nth=0"); await page.waitForTimeout(350);
     ok((await page.locator("#pdrawer").innerText()).includes("Épinglées"), tag + " : discussion épinglée en haut");
     if (process.env.PSHOT) await page.screenshot({ path: process.env.PSHOT + "/drawer.png" });
     await page.click("#pdrawer .pdrow:not(.on) [data-conv]"); await page.waitForTimeout(150); ok((await txt(page)).includes("Comment bien réviser ?"), tag + " : reprendre une ancienne discussion");
