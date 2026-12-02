@@ -712,3 +712,4 @@ Le créateur a choisi les propositions A pour les trois écrans.
 - **Dictée sur iPhone** : retour à « tout à la fin » (l'essai par morceaux de 20 s perdait la fin) ; le direct reste sur Chrome/Edge/Android.
 - **Progrès** : tuiles toutes pareilles (titre sur une ligne, « Récompenses » n'est plus coupé), chiffres plus compacts.
 - **Chapitre > Gérer > Fichiers importés** : nombre de fichiers et nom de chacun (noms gardés jusqu'à 2 000 caractères).
+- **Plan du Prof replié (2 déc.)** : une seule ligne (étape en cours, compteur, barre), les étapes en dépliant ; avant, la liste prenait un tiers de la hauteur sur un PC portable. Formule interactive : moins de vide autour.

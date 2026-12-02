@@ -2082,3 +2082,17 @@ mark.hl.user.ub,.ub{font-weight:900}
 .impn{display:flex;align-items:flex-start;gap:8px;font-weight:600;font-size:.92em;overflow-wrap:anywhere}
 .impn svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--accent,#9483ff)}
 .impfiles{text-align:left}
+/* Plan du Prof replié (2 déc.) : une ligne (étape en cours, compteur, barre) ; les étapes s'affichent en dépliant. */
+details.pplan{gap:0;padding:0}
+details.pplan > summary{list-style:none;display:flex;flex-direction:column;gap:6px;padding:8px 12px;min-height:44px;justify-content:center;cursor:pointer}
+details.pplan > summary::-webkit-details-marker{display:none}
+.pplh{display:flex;align-items:center;gap:10px;min-width:0}
+.pplt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ppln{flex:none}
+.pplc{flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+details.pplan[open] .pplc{transform:rotate(-135deg) translateY(-2px)}
+details.pplan .bar{display:block}
+details.pplan[open] .pplsteps{padding:0 12px 10px}
+/* Formule interactive : moins de vide autour de la formule. */
+.fwidget .katex-display{margin:.15em 0}
+.fwidget{gap:6px;padding:10px 12px}

@@ -4074,11 +4074,15 @@
     return j;
   }
   // Barre de progression du chapitre (explication étape par étape) : étapes validées, étape en cours, examen final.
+  let profPlanOpen = false;
   function planHtml(pl) {
     if (!pl || !Array.isArray(pl.etapes) || !pl.etapes.length) return "";
     const v = new Set(pl.validees || []), n = pl.etapes.length, pct = Math.round(v.size / n * 100);
-    return `<div class="pplan"><div class="row between"><b class="small">${esc(pl.titre || "Progression")}</b><span class="small muted">${v.size}/${n} validées</span></div><div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="pplsteps">${pl.etapes.map((e, k) => `<button type="button" class="pstep${v.has(k) ? " ok" : ""}${k === pl.courante ? " cur" : ""}" data-step="${k}" title="${esc(e)}"><span class="pstn">${v.has(k) ? I.check : k + 1}</span><span class="pstt">${esc(e)}</span></button>`).join("")}${v.size === n ? `<button type="button" class="pstep exam" data-step="exam"><span class="pstn">${I.spark}</span><span class="pstt">Examen final</span></button>` : ""}</div></div>`;
+    // Repliée par défaut (2 déc.) : sur un écran d'ordinateur portable, la liste des étapes prenait un tiers de la hauteur.
+    // Une seule ligne : étape en cours, compteur, barre ; un appui déplie toutes les étapes.
+    const cur = Math.max(0, Math.min(n - 1, Number(pl.courante) || 0));
+    return `<details class="pplan"${profPlanOpen ? " open" : ""}><summary><span class="pplh"><b class="small pplt">${v.size === n ? "Toutes les étapes validées" : `Étape ${cur + 1}/${n} : ${esc(pl.etapes[cur])}`}</b><span class="small muted ppln">${v.size}/${n}</span><span class="pplc" aria-hidden="true"></span></span><span class="bar"><i style="width:${pct}%"></i></span></summary>
+      <div class="pplsteps">${pl.etapes.map((e, k) => `<button type="button" class="pstep${v.has(k) ? " ok" : ""}${k === pl.courante ? " cur" : ""}" data-step="${k}" title="${esc(e)}"><span class="pstn">${v.has(k) ? I.check : k + 1}</span><span class="pstt">${esc(e)}</span></button>`).join("")}${v.size === n ? `<button type="button" class="pstep exam" data-step="exam"><span class="pstn">${I.spark}</span><span class="pstt">Examen final</span></button>` : ""}</div></details>`;
   }
   function profMd(text) {
     const parts = fixNl(text).split(/\[\[\s*schema\s*:\s*([^\]]+?)\s*\]\]/gi), shown = [];
@@ -4205,6 +4209,7 @@
     app.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => { const m = msgs[+b.dataset.copy]; if (!m) return; try { await navigator.clipboard.writeText(fixNl(m.t).replace(/\[\[\s*schema\s*:[^\]]*\]\]/gi, "").trim()); toast("Copié."); } catch (e) { toast("Impossible de copier ici."); } });
     app.querySelectorAll("[data-regen]").forEach(b => b.onclick = () => { const i = +b.dataset.regen; if (i !== msgs.length - 1 || msgs[i].r !== "a") return; const u = msgs[i - 1]; msgs.splice(i - 1, 2); save(); q.value = u ? u.t : ""; screenExos(); const q2 = $("exq"); if (q2) { q2.value = u ? u.t : ""; $("exsend").click(); } });
     app.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { const i = +b.dataset.edit, u = msgs[i]; if (!u || u.r !== "u") return; msgs.splice(i); save(); screenExos(); const q2 = $("exq"); if (q2) { q2.value = u.t; q2.focus(); q2.dispatchEvent(new Event("input")); } });
+    { const pp = app.querySelector(".pplan"); if (pp) pp.addEventListener("toggle", () => { profPlanOpen = pp.open; }); }
     app.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { const k = b.dataset.step, pl = conv.plan; if (!pl) return; q.value = k === "exam" ? "Examen final du chapitre" : `Passons à l'étape ${+k + 1} : ${pl.etapes[+k]}`; grow(); send(); });
     wireInteractive(app);
     async function send() {

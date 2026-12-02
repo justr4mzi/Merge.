@@ -724,7 +724,8 @@ async function profRiche(browser) {
   await page.click(".fwcalc summary"); await page.fill('[data-fin="t"]', "10");
   ok((await page.locator("[data-fout]").innerText()).trim() === "10", tag + " : calcul en direct avec ses valeurs");
   ok(await page.evaluate(() => { const s = document.querySelector(".psvg svg"); return !!s && !s.querySelector("script") && !s.querySelector("[onclick]"); }), tag + " : schéma dessiné, nettoyé (pas de script)");
-  ok(await page.locator(".pplan .pstep").count() === 2, tag + " : barre de progression du chapitre");
+  ok(await page.locator(".pplan .pstep").count() === 2 && await page.locator(".pplan[open]").count() === 0, tag + " : barre de progression du chapitre, repliée");
+  await page.click(".pplan > summary"); await page.waitForTimeout(100); ok(await page.locator(".pplan .pstep >> visible=true").count() === 2, tag + " : étapes visibles en dépliant");
   ok(await page.evaluate(() => localStorage.getItem("merge.profmem") === "Confond mitose et méiose."), tag + " : notes sur l'élève gardées pour les prochaines discussions");
   ok(await page.locator("[data-copy]").count() >= 1 && await page.locator("[data-regen]").count() === 1 && await page.locator("[data-edit]").count() === 1, tag + " : copier, régénérer, modifier");
   ok(await page.locator(".pfields input, .pfields textarea, [data-fbox] input, [data-fbox] textarea").count() >= 0, tag + " : exercice d'application");
