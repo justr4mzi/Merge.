@@ -251,13 +251,34 @@
       // dans l'ordre ; jusqu'à 20 min. Son compressé (voix) pour que chaque morceau reste léger.
       let queue = Promise.resolve(), pending = 0, total = 0, heard = false;
       const ph = field.placeholder;
+      // Transcription en direct (2 déc., comme dans Claude) : sur Chrome/Edge/Android, la reconnaissance du navigateur écrit
+      // dans le champ PENDANT qu'on parle ; à la fin, le texte de Gemini (plus juste) le remplace. Sur iPhone (pas de
+      // reconnaissance fiable en même temps que l'enregistrement), les morceaux font 20 s : le texte arrive au fur et à mesure.
+      const SRc = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const useLive = !!(SRc && window.chrome && !apple), SEG = useLive ? 120 : 20;
+      const base0 = field.value.trim(), gem = []; let live = null, liveDone = "", liveNow = "", liveOff = false;
+      const showLive = () => { if (!useLive || st !== "rec") return; field.value = (base0 ? base0 + " " : "") + (liveDone + liveNow).trim(); if (after) after(); field.scrollTop = field.scrollHeight; field.dispatchEvent(new Event("input")); };
+      const startLive = () => {
+        if (!useLive || liveOff) return;
+        try {
+          live = new SRc(); live.lang = "fr-FR"; live.continuous = true; live.interimResults = true;
+          live.onresult = e => { let now = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) liveDone += r[0].transcript.trim() + " "; else now += r[0].transcript; } liveNow = now; showLive(); };
+          live.onerror = e => { if (!/no-speech|aborted/.test(e.error || "")) liveOff = true; };
+          live.onend = () => { liveDone += liveNow ? liveNow.trim() + " " : ""; liveNow = ""; live = null; if (st === "rec" && !liveOff) setTimeout(startLive, 150); };
+          live.start();
+        } catch (e) { live = null; liveOff = true; }
+      };
+      const stopLive = () => { liveOff = true; if (live) { try { live.stop(); } catch (e) {} } };
+      // Fin : le texte de Gemini remplace l'aperçu en direct (s'il n'a rien donné, l'aperçu reste).
+      const finalize = () => { if (useLive && gem.length) { field.value = (base0 ? base0 + " " : "") + gem.join(" "); if (after) after(); field.dispatchEvent(new Event("input")); } };
       const send = (blob, type) => { pending++; queue = queue.then(async () => {
         try {
           const data = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = ko; r.readAsDataURL(blob); });
           const r = await Promise.race([ai({ action: "transcrire", audio: { mime: type.split(";")[0], data } }, "studio"), new Promise((_, ko) => setTimeout(() => ko(new Error("La dictée a mis trop de temps. Réessaie.")), 120000))]);
-          if (r && r.text) { heard = true; put(String(r.text).slice(0, 8000)); }
+          if (r && r.text) { heard = true; if (useLive) gem.push(String(r.text).slice(0, 8000).trim()); else put(String(r.text).slice(0, 8000)); }
         } catch (e) { toast(e.message || "Un morceau de la dictée n'a pas marché."); }
-        pending--; if (st === "busy" && !pending) { field.placeholder = ph; set("idle"); if (!heard) toast("Je n'ai rien compris, réessaie."); }
+        pending--; if (st === "busy" && !pending) { field.placeholder = ph; set("idle"); finalize(); if (!heard && !liveDone.trim()) toast("Je n'ai rien compris, réessaie."); }
       }); };
       const startSeg = () => {
         const chunks = []; let m;
@@ -267,16 +288,17 @@
           const type = m.mimeType || "audio/mp4", blob = new Blob(chunks, { type }), more = m._more;
           if (blob.size >= 1500) send(blob, type);
           if (more && st === "rec") { startSeg(); return; }
-          mr = null; release();
-          if (!pending) { set("idle"); if (!heard && blob.size < 1500) toast("Je n'ai rien entendu. Garde le doigt loin du micro et parle normalement."); }
+          mr = null; release(); stopLive();
+          if (!pending) { finalize(); set("idle"); if (!heard && blob.size < 1500) toast("Je n'ai rien entendu. Garde le doigt loin du micro et parle normalement."); }
           else { set("busy"); field.placeholder = "J'écris ce que tu as dit…"; }
         };
         m.start(250);
-        clearTimeout(stopT); stopT = setTimeout(() => { if (m.state === "inactive") return; total += 2; m._more = total < 20; if (!m._more) toast("20 minutes : j'écris ce que tu as dit."); m.stop(); }, 120000);
+        clearTimeout(stopT); stopT = setTimeout(() => { if (m.state === "inactive") return; total += SEG; m._more = total < 1200; if (!m._more) toast("20 minutes : j'écris ce que tu as dit."); m.stop(); }, SEG * 1000);
         return true;
       };
       if (!startSeg()) return;
-      toast("Je t'écoute… touche encore le micro quand tu as fini.");
+      startLive();
+      toast(useLive ? "Je t'écoute, le texte s'écrit en direct. Touche encore le micro quand tu as fini." : "Je t'écoute, le texte s'écrit au fur et à mesure. Touche encore le micro quand tu as fini.");
     };
   }
   function blockSheet(b, at) {

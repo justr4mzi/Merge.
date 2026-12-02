@@ -2035,6 +2035,27 @@ async function planningPlus(browser) {
   ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
 }
 
+// Transcription en direct (2 déc.) : sur Chrome, le texte s'écrit pendant qu'on parle, puis Gemini le remplace à la fin.
+async function dicteeDirect(browser) {
+  const page = await open(browser, { w: 390, h: 844, theme: "dark" }), tag = "dictée en direct";
+  await page.addInitScript(() => {
+    window.chrome = window.chrome || {};
+    class FakeSR { start() { this._t = [setTimeout(() => this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: "bonjour je" }], { isFinal: false })] }), 150),
+      setTimeout(() => this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: "bonjour je révise la mitose" }], { isFinal: true })] }), 400)]; }
+      stop() { this._t.forEach(clearTimeout); setTimeout(() => this.onend && this.onend(), 10); } }
+    window.webkitSpeechRecognition = FakeSR; window.SpeechRecognition = FakeSR;
+  });
+  await page.reload(); await page.waitForSelector("#app > *"); await go(page, "#exos", 500);
+  await page.click("#exmic"); await page.waitForTimeout(300);
+  ok((await page.inputValue("#exq")).includes("bonjour je") && await page.locator("#exmic.on").count() === 1, tag + " : le texte apparaît pendant qu'on parle", await page.inputValue("#exq"));
+  await page.waitForTimeout(500);
+  ok((await page.inputValue("#exq")).includes("bonjour je révise la mitose"), tag + " : la phrase se complète en direct");
+  await page.waitForTimeout(600); await page.click("#exmic");
+  await page.waitForFunction(() => !document.querySelector("#exmic.on, #exmic.busy"), null, { timeout: 8000 }).catch(() => {});
+  ok((await page.inputValue("#exq")).trim() === "Maths de 18 h à 19 h", tag + " : à la fin, le texte de l'IA remplace l'aperçu", await page.inputValue("#exq"));
+  ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
+}
+
 async function accueilV2(browser) {
   const page = await open(browser, { w: 390, h: 844, theme: "dark" }), tag = "accueil v2";
   // Une tâche en cours (commencée il y a 10 min, 30 min) et une suivante.
@@ -2183,7 +2204,7 @@ let BASE;
   try {
     const only = process.env.ONLY ? process.env.ONLY.split(",") : null, want = n => only ? only.includes(n) : n !== "chasse" && n !== "apercu";
     if (want("sweep")) await Promise.all([[390, 844, "light"], [390, 844, "dark"], [1280, 800, "light"], [1280, 800, "dark"]].map(([w, h, theme]) => sweep(browser, w, h, theme)));
-    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, accueilV2, icones, edtReprise, audit, chasse };
+    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, accueilV2, icones, edtReprise, audit, chasse };
     const todo = Object.entries(SUITES).filter(([n]) => want(n)), jobs = Math.max(1, +(process.env.JOBS || 4));
     let idx = 0;
     await Promise.all(Array.from({ length: Math.min(jobs, todo.length) }, async () => { while (idx < todo.length) { const [, f] = todo[idx++]; await f(browser); } }));
