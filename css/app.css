@@ -2138,3 +2138,6 @@ details.pplan[open] .pplsteps{padding:0 12px 10px}
 /* Colonne des discussions (PC) : « Nouvelle discussion » discret, comme dans les applis d'IA. */
 .pside #psnew{background:var(--card);color:var(--fg);border:1px solid var(--line);box-shadow:none}
 @media (hover:hover){.pside #psnew:hover{border-color:#9483ff}}
+/* Réponse en train de s'écrire : affichée comme une vraie réponse (avant, l'élément « Je réfléchis… » était une ligne flex,
+   donc chaque paragraphe devenait une colonne : texte découpé en morceaux et qui passait par-dessus ta bulle). */
+.exmsg.wait.live{display:block;color:var(--fg)}

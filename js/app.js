@@ -4052,7 +4052,11 @@
   }
   // Appel au prof avec la réponse écrite au fur et à mesure (comme Gemini ou ChatGPT). Sans flux possible : appel normal.
   async function profAsk(body, onText) {
-    if (window.__fake || !window.ReadableStream || !window.TextDecoder) return ai(body, "studio");
+    if (window.__fake) { // tests : morceaux de texte « en direct » simulés avant la réponse finale
+      if (onText && Array.isArray(window.__fake.liveText)) for (const t of window.__fake.liveText) { onText(t); await new Promise(r => setTimeout(r, 250)); }
+      return ai(body, "studio");
+    }
+    if (!window.ReadableStream || !window.TextDecoder) return ai(body, "studio");
     const { data: ses } = await sb.auth.getSession(); const tok = ses && ses.session && ses.session.access_token;
     if (!tok) return ai(body, "studio");
     const res = await fetch(C.SUPABASE_URL + "/functions/v1/studio", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok, apikey: C.SUPABASE_PUBLISHABLE_KEY }, body: JSON.stringify(Object.assign({ stream: true }, body)) });
@@ -4220,7 +4224,20 @@
       th.insertAdjacentHTML("beforeend", `<div class="exmsg me">${esc(mine.t).replace(/\n/g, "<br>")}${img ? '<span class="small muted"> · photo envoyée</span>' : ""}</div><div class="exmsg ai wait"><span class="spin" aria-hidden="true"></span> Je réfléchis…</div>`); th.scrollTop = th.scrollHeight;
       // Réponse écrite au fur et à mesure dans la bulle ; on suit le bas tant que l'élève ne remonte pas lire.
       let follow = true; th.onscroll = () => { follow = th.scrollHeight - th.scrollTop - th.clientHeight < 80; };
-      const onText = t => { const w = th.querySelector(".exmsg.ai.wait"); if (!w || !t) return; w.classList.add("live"); w.innerHTML = profMd(t); renderMath(w); if (follow) th.scrollTop = th.scrollHeight; };
+      // Écriture en direct (2 déc.) : Gemini envoie le texte par gros paquets ; on l'affiche petit à petit (quelques caractères
+      // par image, plus vite s'il y a du retard) pour que ça s'écrive de façon fluide au lieu d'apparaître d'un coup.
+      let liveTarget = "", liveShown = 0, liveRaf = 0;
+      const liveDraw = () => {
+        liveRaf = 0; const w = th.querySelector(".exmsg.ai.wait"); if (!w) return;
+        const left = liveTarget.length - liveShown; if (left <= 0) return;
+        liveShown += Math.max(3, Math.ceil(left / 14));
+        let cut = liveTarget.slice(0, liveShown);
+        // Bloc de formule ou de schéma pas encore fermé : on attend sa fin pour ne pas afficher du code brut.
+        for (const fence of ["```", "$$"]) if ((cut.split(fence).length - 1) % 2) cut = cut.slice(0, cut.lastIndexOf(fence));
+        w.classList.add("live"); w.innerHTML = profMd(cut); renderMath(w); if (follow) th.scrollTop = th.scrollHeight;
+        if (liveShown < liveTarget.length) liveRaf = requestAnimationFrame(liveDraw);
+      };
+      const onText = t => { if (!t) return; liveTarget = t; if (!liveRaf) liveRaf = requestAnimationFrame(liveDraw); };
       const photo = img; img = null; showImg();
       try {
         const subjNames = conv.ctx.s.map(id => (state.subjects.find(x => x.id === id) || {}).name).filter(Boolean);

@@ -2057,6 +2057,20 @@ async function dicteeDirect(browser) {
   ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
 }
 
+// Réponse du prof écrite en direct (2 déc.) : avant, les paragraphes s'affichaient en colonnes (élément « Je réfléchis… » en flex).
+async function profDirect(browser) {
+  const page = await open(browser, { w: 390, h: 844, theme: "dark" }), tag = "prof en direct";
+  await go(page, "#exos", 400);
+  await page.evaluate(() => { window.__fake.liveText = ["Bonjour !\n\nTu peux :\n\n- suivre ton chapitre\n- voir les schémas", "Bonjour !\n\nTu peux :\n\n- suivre ton chapitre\n- voir les schémas\n- faire des quiz\n\nQuelle matière veux-tu réviser aujourd'hui ? On peut commencer par les maths ou la physique."]; });
+  await page.fill("#exq", "Ah bon ?"); await page.click("#exsend"); await page.waitForTimeout(400);
+  const m = await page.evaluate(() => { const w = document.querySelector(".exmsg.ai.wait.live"); if (!w) return null; const th = document.getElementById("exth"); return { disp: getComputedStyle(w).display, w: Math.round(w.getBoundingClientRect().width), tw: Math.round(th.clientWidth), kids: [...w.children].map(c => Math.round(c.getBoundingClientRect().width)) }; });
+  ok(m && m.disp === "block" && m.kids.every(x => x >= m.tw * 0.6), tag + " : le texte s'écrit en pleine largeur (pas en colonnes)", JSON.stringify(m));
+  if (process.env.PSHOT) await page.screenshot({ path: process.env.PSHOT + "/profdirect.png" });
+  await page.waitForTimeout(1200);
+  ok(await page.locator(".exmsg.ai.wait").count() === 0 && await page.locator(".exmsg.ai").count() >= 1, tag + " : la réponse finale remplace l'écriture en direct");
+  ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
+}
+
 // Chapitre > Gérer le chapitre > Fichiers importés (2 déc.) : nombre de fichiers et nom de chacun.
 async function fichiersChap(browser) {
   const page = await open(browser, { w: 390, h: 844, theme: "dark" }), tag = "fichiers importés";
@@ -2219,7 +2233,7 @@ let BASE;
   try {
     const only = process.env.ONLY ? process.env.ONLY.split(",") : null, want = n => only ? only.includes(n) : n !== "chasse" && n !== "apercu";
     if (want("sweep")) await Promise.all([[390, 844, "light"], [390, 844, "dark"], [1280, 800, "light"], [1280, 800, "dark"]].map(([w, h, theme]) => sweep(browser, w, h, theme)));
-    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, fichiersChap, accueilV2, icones, edtReprise, audit, chasse };
+    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, fichiersChap, profDirect, accueilV2, icones, edtReprise, audit, chasse };
     const todo = Object.entries(SUITES).filter(([n]) => want(n)), jobs = Math.max(1, +(process.env.JOBS || 4));
     let idx = 0;
     await Promise.all(Array.from({ length: Math.min(jobs, todo.length) }, async () => { while (idx < todo.length) { const [, f] = todo[idx++]; await f(browser); } }));
