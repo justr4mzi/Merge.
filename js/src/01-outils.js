@@ -117,6 +117,42 @@
     return out.join("");
   }
 
+  // Markdown « riche » pour le Prof (2 déc.), comme dans les applis de chat : titres sur 2 niveaux, listes à puces et numérotées,
+  // encadrés (> …), séparateurs (---), formules seules sur leur ligne ($$…$$) et tableaux (| a | b |). Les lignes vides
+  // séparent les blocs : le texte respire au lieu de faire un gros bloc.
+  function mdRich(text) {
+    const out = [], inline = s => mathify(s, true), lines = String(text || "").split(/\r?\n/);
+    let list = null, quote = [];
+    const close = () => { if (list) { out.push(`</${list}>`); list = null; } if (quote.length) { out.push(`<div class="mdnote">${quote.map(q => `<p>${inline(q)}</p>`).join("")}</div>`); quote = []; } };
+    for (let i = 0; i < lines.length; i++) {
+      const t = lines[i].trim();
+      if (/^>\s?/.test(t)) { if (list) { out.push(`</${list}>`); list = null; } quote.push(t.replace(/^>\s?/, "")); continue; }
+      if (quote.length && t) { close(); }
+      if (/^\|.*\|$/.test(t) && i + 1 < lines.length && /^\|?\s*:?-{2,}/.test(lines[i + 1].trim())) {
+        close(); const row = r => r.trim().replace(/^\||\|$/g, "").split("|").map(x => x.trim());
+        const head = row(t); i += 2; const body = [];
+        while (i < lines.length && /^\|.*\|$/.test(lines[i].trim())) { body.push(row(lines[i])); i++; } i--;
+        out.push(`<div class="mdtable"><table><thead><tr>${head.map(h => `<th>${inline(h)}</th>`).join("")}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+        continue;
+      }
+      let m;
+      if ((m = t.match(/^[-*•]\s+(.*)/))) { if (list !== "ul") { close(); out.push("<ul>"); list = "ul"; } out.push("<li>" + inline(m[1]) + "</li>"); continue; }
+      if ((m = t.match(/^(\d{1,2})[.)]\s+(.*)/))) { if (list !== "ol") { close(); out.push(`<ol start="${m[1]}">`); list = "ol"; } out.push("<li>" + inline(m[2]) + "</li>"); continue; }
+      if (!t) { close(); continue; }
+      close();
+      if (/^-{3,}$|^\*{3,}$/.test(t)) out.push("<hr>");
+      else if ((m = t.match(/^(#{1,2})\s+(.*)/))) out.push("<h2>" + inline(m[2]) + "</h2>");
+      else if ((m = t.match(/^#{3,6}\s+(.*)/))) out.push("<h3>" + inline(m[1]) + "</h3>");
+      else if (/^\$\$[\s\S]*\$\$$/.test(t)) out.push(`<div class="mdmath">${inline(t)}</div>`);
+      else out.push("<p>" + inline(t) + "</p>");
+    }
+    close();
+    return out.join("");
+  }
+  // L'IA double parfois les barres obliques (« \\n » au lieu d'un vrai retour à la ligne) : on remet de vrais retours,
+  // sans toucher aux commandes LaTeX qui commencent par n (\nu, \neq, \nabla, \neg, \not, \newline).
+  const fixNl = t => String(t || "").replace(/\\n(?!(?:u|eq|abla|eg|ot|otin|ewline)(?![a-zA-Z]))/g, "\n").replace(/\\t(?![a-zA-Z])/g, " ");
+
   // ---------- FSRS ----------
   function toFsrs(row) {
     if (!row.last_review) return F.createEmptyCard(new Date());

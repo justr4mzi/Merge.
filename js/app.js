@@ -317,6 +317,42 @@
     return out.join("");
   }
 
+  // Markdown « riche » pour le Prof (2 déc.), comme dans les applis de chat : titres sur 2 niveaux, listes à puces et numérotées,
+  // encadrés (> …), séparateurs (---), formules seules sur leur ligne ($$…$$) et tableaux (| a | b |). Les lignes vides
+  // séparent les blocs : le texte respire au lieu de faire un gros bloc.
+  function mdRich(text) {
+    const out = [], inline = s => mathify(s, true), lines = String(text || "").split(/\r?\n/);
+    let list = null, quote = [];
+    const close = () => { if (list) { out.push(`</${list}>`); list = null; } if (quote.length) { out.push(`<div class="mdnote">${quote.map(q => `<p>${inline(q)}</p>`).join("")}</div>`); quote = []; } };
+    for (let i = 0; i < lines.length; i++) {
+      const t = lines[i].trim();
+      if (/^>\s?/.test(t)) { if (list) { out.push(`</${list}>`); list = null; } quote.push(t.replace(/^>\s?/, "")); continue; }
+      if (quote.length && t) { close(); }
+      if (/^\|.*\|$/.test(t) && i + 1 < lines.length && /^\|?\s*:?-{2,}/.test(lines[i + 1].trim())) {
+        close(); const row = r => r.trim().replace(/^\||\|$/g, "").split("|").map(x => x.trim());
+        const head = row(t); i += 2; const body = [];
+        while (i < lines.length && /^\|.*\|$/.test(lines[i].trim())) { body.push(row(lines[i])); i++; } i--;
+        out.push(`<div class="mdtable"><table><thead><tr>${head.map(h => `<th>${inline(h)}</th>`).join("")}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+        continue;
+      }
+      let m;
+      if ((m = t.match(/^[-*•]\s+(.*)/))) { if (list !== "ul") { close(); out.push("<ul>"); list = "ul"; } out.push("<li>" + inline(m[1]) + "</li>"); continue; }
+      if ((m = t.match(/^(\d{1,2})[.)]\s+(.*)/))) { if (list !== "ol") { close(); out.push(`<ol start="${m[1]}">`); list = "ol"; } out.push("<li>" + inline(m[2]) + "</li>"); continue; }
+      if (!t) { close(); continue; }
+      close();
+      if (/^-{3,}$|^\*{3,}$/.test(t)) out.push("<hr>");
+      else if ((m = t.match(/^(#{1,2})\s+(.*)/))) out.push("<h2>" + inline(m[2]) + "</h2>");
+      else if ((m = t.match(/^#{3,6}\s+(.*)/))) out.push("<h3>" + inline(m[1]) + "</h3>");
+      else if (/^\$\$[\s\S]*\$\$$/.test(t)) out.push(`<div class="mdmath">${inline(t)}</div>`);
+      else out.push("<p>" + inline(t) + "</p>");
+    }
+    close();
+    return out.join("");
+  }
+  // L'IA double parfois les barres obliques (« \\n » au lieu d'un vrai retour à la ligne) : on remet de vrais retours,
+  // sans toucher aux commandes LaTeX qui commencent par n (\nu, \neq, \nabla, \neg, \not, \newline).
+  const fixNl = t => String(t || "").replace(/\\n(?!(?:u|eq|abla|eg|ot|otin|ewline)(?![a-zA-Z]))/g, "\n").replace(/\\t(?![a-zA-Z])/g, " ");
+
   // ---------- FSRS ----------
   function toFsrs(row) {
     if (!row.last_review) return F.createEmptyCard(new Date());
@@ -3892,10 +3928,10 @@
     return out;
   }
   function profMd(text) {
-    const parts = String(text || "").split(/\[\[\s*schema\s*:\s*([^\]]+?)\s*\]\]/gi), shown = [];
+    const parts = fixNl(text).split(/\[\[\s*schema\s*:\s*([^\]]+?)\s*\]\]/gi), shown = [];
     let html = "";
     for (let i = 0; i < parts.length; i++) {
-      if (i % 2 === 0) { if (parts[i].trim()) html += md(parts[i]); continue; }
+      if (i % 2 === 0) { if (parts[i].trim()) html += mdRich(parts[i]); continue; }
       const sid = parts[i].trim(), c = (state.cards || []).find(x => String(x.id) === sid);
       if (!c || !schBox(c) || shown.some(x => sameSch(x, c))) continue;
       shown.push(c);
@@ -3936,7 +3972,7 @@
     // Sur grand écran (PC) : historique toujours visible à gauche, conversation sur tout le reste.
     app.innerHTML = `<aside class="pside" aria-label="Mes discussions"><button class="btn" id="psnew">${I.plus}Nouvelle discussion</button><div class="pdlist">${histRows(p)}</div></aside><div class="pmain"><div class="row profhead"><button class="iconbtn flat" id="phist" aria-label="Mes discussions" title="Mes discussions">${I.menu}</button><h1 class="grow ptitle">${esc(conv.t || "Prof")}</h1><button class="iconbtn flat" id="pnew" aria-label="Nouvelle discussion" title="Nouvelle discussion">${I.edit}</button></div>
       <div class="pctx">${ctxChips(conv.ctx)}<button class="pchip add" id="pctx">${I.book}${linked ? "Modifier" : "Lier un cours"}</button></div>
-      <div class="exthread" id="exth">${msgs.length ? msgs.map((m, i) => `<div class="exmsg ${m.r === "u" ? "me" : "ai"}">${m.r === "u" ? esc(m.t).replace(/\n/g, "<br>") + (m.img ? '<span class="small muted"> · photo envoyée</span>' : "") + (m.doc ? `<span class="small muted"> · ${esc(m.doc)}</span>` : "") : profMd(m.t) + qcmHtml(m, i) + fieldsHtml(m, i)}</div>`).join("") : `<div class="pempty"><span class="pico">${I.prof}</span><b>Pose-moi n'importe quelle question</b><p class="small muted">${linked ? "Je m'appuie sur tes cours liés." : "Un exercice, une explication ou un fichier joint avec +."}</p>${showTip ? `<div class="ptip" id="ptip"><span class="small grow">Lie un chapitre pour que le prof s'appuie sur ton cours.</span><button class="btn sm" id="ptipgo">Lier un cours</button><button class="iconbtn flat" id="ptipx" aria-label="Fermer">${I.x}</button></div>` : ""}${linked ? "" : recentChips()}</div>`}</div>
+      <div class="exthread" id="exth">${msgs.length ? msgs.map((m, i) => `<div class="exmsg ${m.r === "u" ? "me" : "ai"}">${m.r === "u" ? esc(m.t).replace(/\n/g, "<br>") + (m.img ? '<span class="small muted"> · photo envoyée</span>' : "") + (m.doc ? `<span class="small muted"> · ${esc(m.doc)}</span>` : "") : profMd(m.t) + qcmHtml(m, i) + fieldsHtml(m, i) + (i === msgs.length - 1 ? sugHtml(m) : "")}</div>`).join("") : `<div class="pempty"><span class="pico">${I.prof}</span><b>Pose-moi n'importe quelle question</b><p class="small muted">${linked ? "Je m'appuie sur tes cours liés." : "Un exercice, une explication ou un fichier joint avec +."}</p>${showTip ? `<div class="ptip" id="ptip"><span class="small grow">Lie un chapitre pour que le prof s'appuie sur ton cours.</span><button class="btn sm" id="ptipgo">Lier un cours</button><button class="iconbtn flat" id="ptipx" aria-label="Fermer">${I.x}</button></div>` : ""}${linked ? "" : recentChips()}</div>`}</div>
       <div class="pcomp"><div id="eximg" class="pimg" hidden></div><div class="pbar"><button class="iconbtn flat" id="pplus" aria-label="Ajouter une photo, un cours ou une demande rapide">${I.plus}</button><textarea id="exq" rows="1" maxlength="8000" placeholder="Écris ton message…"></textarea>${canDictate() ? `<button class="iconbtn flat" id="exmic" aria-label="Dicter">${I.mic}</button>` : ""}<button class="iconbtn psend" id="exsend" aria-label="Envoyer">${I.send}</button></div>
       <input id="exphoto" type="file" accept="image/*" capture="environment" hidden><input id="exfile" type="file" accept="${FILE_ACCEPT}" multiple hidden></div></div>`;
     const save = () => { conv.at = Date.now(); profSave(p); };
@@ -4010,6 +4046,8 @@
     if ($("exmic")) dictate($("exmic"), q, grow);
     app.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { const x = EXO_QUICK[+b.dataset.q]; if (!x[1]) { $("pplus").click(); return; } q.value = x[1]; send(); });
     $("exsend").onclick = () => send();
+    // Réponses proposées sous le dernier message du prof (comme les suggestions des applis de chat) : un appui l'envoie.
+    app.querySelectorAll("[data-sug]").forEach(b => b.onclick = () => { if (b.dataset.sug === "*") { q.focus(); return; } q.value = b.dataset.sug; grow(); send(); });
     async function send() {
       const t = q.value.trim(); if (!t && !img && !(conv.doc && conv.doc.fresh)) return toast("Écris ton message.");
       if (state.offline) return toast("Il faut être connecté à Internet pour l'IA.");
@@ -4024,7 +4062,8 @@
         if (conv.doc && conv.doc.fresh) { delete conv.doc.fresh; docImgs = []; save(); showDoc(); }
         if (!conv.named && r.title) { conv.t = String(r.title).slice(0, 60); conv.named = true; }
         const qcm = cleanQcm(r.qcm);
-        msgs.push(Object.assign({ r: "a", t: String(r.answer || "").slice(0, 8000) }, qcm.length ? { q: qcm } : Array.isArray(r.fields) && r.fields.length ? { f: r.fields.map(x => String(x).slice(0, 120)).slice(0, 6) } : {})); save();
+        const sug = (Array.isArray(r.suites) ? r.suites : []).map(x => String(x).slice(0, 60)).filter(Boolean).slice(0, 3);
+        msgs.push(Object.assign({ r: "a", t: String(r.answer || "").slice(0, 16000) }, sug.length ? { s: sug } : {}, qcm.length ? { q: qcm } : Array.isArray(r.fields) && r.fields.length ? { f: r.fields.map(x => String(x).slice(0, 120)).slice(0, 6) } : {})); save();
         profJustAnswered = true; if (location.hash.startsWith("#exos")) screenExos();
       } catch (e) { const w = th.querySelector(".wait"); if (w) { w.classList.remove("wait"); w.textContent = e.message || "L'IA n'a pas répondu. Réessaie."; } $("exsend").disabled = false; }
     }
@@ -4105,6 +4144,10 @@
     if (!Array.isArray(m.q) || !m.q.length) return "";
     const done = m.q.filter(o => o.a != null), ok = done.filter(o => o.a === o.b).length;
     return `<div class="pqcm" data-qbox="${i}">${m.q.map((o, k) => `<div class="pq${o.a != null ? (o.a === o.b ? " ok" : " ko") : ""}"><b>${k + 1}. ${mx(o.q)}</b><div class="pqc">${o.c.map((c, j) => `<button class="pqo${o.a != null && j === o.b ? " good" : ""}${o.a === j && j !== o.b ? " bad" : ""}" data-qa="${i}-${k}-${j}"${o.a != null ? " disabled" : ""}>${mx(c)}</button>`).join("")}</div>${o.a != null && o.e ? `<p class="small pqe">${mx(o.e)}</p>` : ""}</div>`).join("")}${done.length === m.q.length ? `<p class="pqscore"><b>${ok} / ${m.q.length}</b> ${ok === m.q.length ? "Parfait !" : ok >= m.q.length / 2 ? "Bien joué." : "Relis les explications, puis demande-moi un autre quiz."}</p>` : ""}</div>`;
+  }
+  function sugHtml(m) {
+    const l = Array.isArray(m.s) ? m.s.filter(Boolean).slice(0, 3) : [];
+    return l.length ? `<div class="psug">${l.map(x => `<button type="button" class="chip psugc" data-sug="${esc(x)}">${esc(x)}</button>`).join("")}<button type="button" class="chip psugc ghost" data-sug="*">Autre…</button></div>` : "";
   }
   function fieldsHtml(m, i) {
     if (!Array.isArray(m.f) || !m.f.length) return "";

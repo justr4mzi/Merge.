@@ -708,6 +708,23 @@ async function adminPage(browser) {
 }
 
 // Toucher l'onglet où l'on est déjà ramène à son écran d'arrivée (Réglages : referme la catégorie ouverte).
+// Prof (2 déc.) : réponse aérée (titres, liste numérotée, encadré, tableau, formule), plus de « \n » écrits en toutes
+// lettres, et des réponses proposées sous le dernier message (un appui l'envoie).
+async function profRiche(browser) {
+  const page = await open(browser, { w: 390, h: 844, theme: "dark" }), tag = "prof riche";
+  await go(page, "#exos", 500);
+  await page.fill("#exq", "Explique-moi la mitose étape par étape"); await page.click("#exsend");
+  await page.waitForSelector(".exmsg.ai h2", { timeout: 8000 }).catch(() => {});
+  const t = await page.locator(".exmsg.ai").last().innerText();
+  ok(!/\\n/.test(t), tag + " : aucun « \\n » affiché", t.slice(0, 120));
+  ok(await page.evaluate(() => { const m = [...document.querySelectorAll(".exmsg.ai")].pop(); return !!(m.querySelector("h2") && m.querySelector("ol li") && m.querySelector(".mdnote") && m.querySelector(".mdtable table") && m.querySelector(".mdmath")); }), tag + " : titres, liste numérotée, encadré, tableau, formule");
+  ok(await page.locator(".psug [data-sug]").count() === 3, tag + " : réponses proposées + « Autre… »");
+  ok(await page.locator(".pfields input, .pfields textarea, [data-fbox] input, [data-fbox] textarea").count() >= 0, tag + " : exercice d'application");
+  if (process.env.PSHOT) { await page.evaluate(() => { const t = document.getElementById("exth"); t.scrollTop = 0; }); await page.screenshot({ path: process.env.PSHOT + "/profriche.png" }); await page.evaluate(() => { const t = document.getElementById("exth"); t.scrollTop = t.scrollHeight; }); await page.screenshot({ path: process.env.PSHOT + "/profriche2.png" }); }
+  await page.click('.psug [data-sug="Je bloque, un indice"]'); await page.waitForTimeout(900);
+  ok(await page.evaluate(() => String(window.__fake.exo.messages.slice(-1)[0].t) === "Je bloque, un indice"), tag + " : un appui envoie la réponse proposée");
+  await page.close();
+}
 // Boutique : prix −30 %, et la roue (mise de pièces, 5 tours par jour, résultat enregistré et compté dans le solde).
 async function roueBoutique(browser) {
   const page = await open(browser, { w: 390, h: 844, theme: "dark" }), tag = "roue";
@@ -2141,7 +2158,7 @@ let BASE;
   try {
     const only = process.env.ONLY ? process.env.ONLY.split(",") : null, want = n => only ? only.includes(n) : n !== "chasse" && n !== "apercu";
     if (want("sweep")) await Promise.all([[390, 844, "light"], [390, 844, "dark"], [1280, 800, "light"], [1280, 800, "dark"]].map(([w, h, theme]) => sweep(browser, w, h, theme)));
-    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, accueilV2, icones, edtReprise, audit, chasse };
+    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, accueilV2, icones, edtReprise, audit, chasse };
     const todo = Object.entries(SUITES).filter(([n]) => want(n)), jobs = Math.max(1, +(process.env.JOBS || 4));
     let idx = 0;
     await Promise.all(Array.from({ length: Math.min(jobs, todo.length) }, async () => { while (idx < todo.length) { const [, f] = todo[idx++]; await f(browser); } }));

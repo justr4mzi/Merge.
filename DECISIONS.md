@@ -690,3 +690,9 @@ Ramzi a choisi les propositions A pour les trois écrans.
 - **Micro dans Feuille blanche, Méthode Feynman et l'audio « Sur mesure »** : même dictée que le Prof (bouton dans le champ). Côté serveur, la feuille blanche accepte 16 000 caractères et Feynman 12 000.
 - **Boutique −30 %** (2 déc.) sur tous les objets (pas les cadeaux en vrai). **Bonus de niveau** : 12 × niveau pièces au lieu de 10 × niveau.
 - **La roue** (boutique) : on mise 10 à 200 pièces (jamais plus du quart de son solde), 5 tours par jour. Perdu 62 %, remboursé 12 %, ×2 18 %, ×4 6 %, ×10 2 % (en moyenne on récupère ~92 % de sa mise : difficile, mais on peut gagner). Tours rangés dans `merge.jeux`, synchronisé, comptés dans le solde.
+- **Prof refait (2 déc.)** :
+  - Bug des « \n » écrits en toutes lettres (et des `*`) : depuis Hydrogen, l'IA doublait parfois les barres obliques dans son JSON ; le serveur et l'appli remettent de vrais retours à la ligne (sans toucher à \nu, \neq…).
+  - Mise en forme comme les applis de chat : rendu Markdown riche (`mdRich` : titres ##/###, listes à puces et numérotées, encadrés `>`, séparateurs, formules seules `$$…$$`, tableaux), texte aéré (paragraphes espacés, interligne 1,65).
+  - Consignes : paragraphes courts, ligne vide entre chaque bloc, mots-clés en gras, formules expliquées lettre par lettre ; longueur adaptée (jusqu'à 900 mots pour une fiche ou une correction).
+  - **Explication pas à pas** d'un cours ou d'un document : plan de tout le chapitre, puis UNE étape par message, chacune suivie de 1 ou 2 **exercices d'application** (cases de réponse) pour valider la notion avant de passer à la suivante ; corrigé, et réexpliqué autrement si c'est faux.
+  - **Réponses proposées** sous le dernier message (`suites`, ex. « Étape suivante », « Réexplique autrement », « Je bloque, un indice ») + « Autre… » ; un appui envoie.

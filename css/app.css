@@ -1978,3 +1978,25 @@ mark.hl.user.ub,.ub{font-weight:900}
 .wres{text-align:center;font-weight:900;font-size:1.25rem;margin:4px 0}
 .wres.win{color:#f0b429}.wres.lose{color:#f87171}.wres.eq{color:var(--muted)}
 .center{text-align:center}
+/* Prof (2 déc.) : réponses aérées comme dans les applis de chat (titres, paragraphes espacés, listes, encadrés, tableaux)
+   et réponses proposées sous le dernier message. */
+.exmsg.ai{line-height:1.65}
+.exmsg.ai > p,.exmsg.ai > ul,.exmsg.ai > ol,.exmsg.ai > .mdnote,.exmsg.ai > .mdtable,.exmsg.ai > .mdmath{margin:0 0 12px}
+.exmsg.ai > :last-child{margin-bottom:0}
+.exmsg.ai h2{font-size:1.15rem;margin:18px 0 8px;line-height:1.3}
+.exmsg.ai h3{font-size:1.02rem;margin:14px 0 6px;color:#b9adff;line-height:1.3}
+.exmsg.ai > h2:first-child,.exmsg.ai > h3:first-child{margin-top:0}
+.exmsg.ai ul,.exmsg.ai ol{padding-left:22px}
+.exmsg.ai li{margin:4px 0}
+.exmsg.ai li::marker{color:#9483ff;font-weight:800}
+.exmsg.ai hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.mdnote{border-left:3px solid #9483ff;background:color-mix(in srgb,#9483ff 10%,transparent);border-radius:0 12px 12px 0;padding:10px 14px}
+.mdnote p{margin:0}.mdnote p + p{margin-top:6px}
+.mdmath{text-align:center;overflow-x:auto;padding:6px 0}
+.mdtable{overflow-x:auto}
+.mdtable table{border-collapse:collapse;width:100%;font-size:.92rem}
+.mdtable th,.mdtable td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.mdtable th{background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.psug{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.psugc{min-height:44px;white-space:normal;text-align:left;border-color:color-mix(in srgb,#9483ff 45%,transparent);color:var(--fg);cursor:pointer}
+.psugc.ghost{border-style:dashed;color:var(--muted)}

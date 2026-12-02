@@ -125,6 +125,7 @@
     if (b.action === "exochat") {
       window.__fake.exo = Object.assign({ chapter_ids: [], matieres: [], schemas: [] }, b);
       const last = String((b.messages || []).slice(-1)[0] && b.messages.slice(-1)[0].t || "");
+      if (/étape par étape|etape par etape|Étape suivante/i.test(last)) { quotaLeft--; calls++; return { data: { title: b.want_title ? "La mitose pas à pas" : undefined, answer: "Super démarche !\\n\\n## Le plan\\n\\n1. La cellule\\n2. La mitose\\n\\n## Étape 1 : la cellule\\n\\nUne cellule a un **noyau**.\\n\\n> Astuce : retiens le noyau.\\n\\n| Notion | Rôle |\\n|---|---|\\n| Noyau | ADN |\\n\\n$$v = \\frac{d}{t}$$", suites: ["Je bloque, un indice", "Réexplique autrement"], fields: ["1. Où est l'ADN ?"], qcm: [], usage: { calls, quota: 40 } }, error: null }; }
       if (/quiz/i.test(last)) { quotaLeft--; calls++; return { data: { answer: "Voici ton quiz :", fields: [], qcm: [{ q: "Que donne la mitose ?", choix: ["Deux cellules identiques", "Quatre cellules haploïdes"], bonne: 0, explication: "La mitose copie la cellule." }, { q: "Combien de phases dans la mitose ?", choix: ["Deux", "Quatre", "Six"], bonne: 1, explication: "Prophase, métaphase, anaphase, télophase." }], usage: { calls, quota: calls + quotaLeft } }, error: null }; }
       if (/sch[ée]ma/i.test(last)) {
         quotaLeft--; calls++;
