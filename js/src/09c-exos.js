@@ -243,6 +243,28 @@
     app.querySelectorAll("[data-sug]").forEach(b => b.onclick = () => { if (b.dataset.sug === "*") { q.focus(); return; } q.value = b.dataset.sug; grow(); send(); });
     app.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => { const m = msgs[+b.dataset.copy]; if (!m) return; try { await navigator.clipboard.writeText(fixNl(m.t).replace(/\[\[\s*schema\s*:[^\]]*\]\]/gi, "").trim()); toast("Copié."); } catch (e) { toast("Impossible de copier ici."); } });
     app.querySelectorAll("[data-regen]").forEach(b => b.onclick = () => { const i = +b.dataset.regen; if (i !== msgs.length - 1 || msgs[i].r !== "a") return; const u = msgs[i - 1]; msgs.splice(i - 1, 2); save(); q.value = u ? u.t : ""; screenExos(); const q2 = $("exq"); if (q2) { q2.value = u ? u.t : ""; $("exsend").click(); } });
+    // Écouter une réponse (voix Merge, ou celle de l'appareil) ; un 2e appui arrête.
+    const plain = t => fixNl(t).replace(/\[\[\s*schema\s*:[^\]]*\]\]/gi, "").replace(/```[\s\S]*?```/g, " ").replace(/^#+\s*/gm, "").replace(/^\s*[-*>]\s+/gm, "").replace(/\|/g, " ").replace(/\*\*|__|`/g, "").trim();
+    app.querySelectorAll("[data-read]").forEach(b => b.onclick = () => {
+      const on = b.classList.contains("on"); app.querySelectorAll("[data-read].on").forEach(x => { x.classList.remove("on"); x.innerHTML = I.listen; });
+      stopSpeak(); if (on) return;
+      const m = msgs[+b.dataset.read]; if (!m) return;
+      b.classList.add("on"); b.innerHTML = I.pause; b.setAttribute("aria-label", "Arrêter la lecture");
+      speakText(plain(m.t), "fr-FR", () => { b.classList.remove("on"); b.innerHTML = I.listen; b.setAttribute("aria-label", "Écouter"); });
+    });
+    // Appui long sur ta question (téléphone) ou clic droit : Copier / Modifier, comme dans les applis de chat.
+    const msgMenu = i => { const u = msgs[i]; if (!u || u.r !== "u") return; const canEdit = i === msgs.length - 1 || i === msgs.length - 2;
+      sheet(`<div class="stack"><button class="btn ghost" id="mmcopy">${I.copy}Copier</button>${canEdit ? `<button class="btn ghost" id="mmedit">${I.edit}Modifier</button>` : ""}</div>`, el => {
+        el.querySelector("#mmcopy").onclick = async () => { closeSheet(); try { await navigator.clipboard.writeText(u.t); toast("Copié."); } catch (e) { toast("Impossible de copier ici."); } };
+        const ed = el.querySelector("#mmedit"); if (ed) ed.onclick = () => { closeSheet(); const b = app.querySelector(`[data-edit="${i}"]`); if (b) b.click(); };
+      }); };
+    app.querySelectorAll(".exmsg.me[data-mi]").forEach(el => {
+      const i = +el.dataset.mi; let t = null, sx = 0, sy = 0;
+      el.addEventListener("contextmenu", e => { e.preventDefault(); msgMenu(i); });
+      el.addEventListener("touchstart", e => { const p = e.touches[0]; sx = p.clientX; sy = p.clientY; t = setTimeout(() => { t = null; try { navigator.vibrate && navigator.vibrate(10); } catch (er) {} msgMenu(i); }, 480); }, { passive: true });
+      el.addEventListener("touchmove", e => { const p = e.touches[0]; if (t && Math.hypot(p.clientX - sx, p.clientY - sy) > 10) { clearTimeout(t); t = null; } }, { passive: true });
+      el.addEventListener("touchend", () => { if (t) { clearTimeout(t); t = null; } });
+    });
     app.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { const i = +b.dataset.edit, u = msgs[i]; if (!u || u.r !== "u") return; msgs.splice(i); save(); screenExos(); const q2 = $("exq"); if (q2) { q2.value = u.t; q2.focus(); q2.dispatchEvent(new Event("input")); } });
     { const pp = app.querySelector(".pplan"); if (pp) pp.addEventListener("toggle", () => { profPlanOpen = pp.open; }); }
     app.querySelectorAll("[data-step]").forEach(b => b.onclick = () => { const k = b.dataset.step, pl = conv.plan; if (!pl) return; q.value = k === "exam" ? "Examen final du chapitre" : `Passons à l'étape ${+k + 1} : ${pl.etapes[+k]}`; grow(); send(); });
@@ -380,8 +402,9 @@
   // Sous les messages : copier (prof), régénérer (dernière réponse), modifier (ta dernière question).
   function msgActs(m, i, msgs) {
     const last = i === msgs.length - 1, lastMe = m.r === "u" && (i === msgs.length - 1 || i === msgs.length - 2);
-    // Comme dans les applis de chat (2 déc.) : petites icônes entourées SOUS la bulle, pas dedans.
-    if (m.r === "a") return `<div class="macts"><button type="button" class="mact" data-copy="${i}" aria-label="Copier" title="Copier">${I.copy}</button>${last ? `<button type="button" class="mact" data-regen="${i}" aria-label="Régénérer" title="Régénérer">${I.refresh}</button>` : ""}</div>`;
+    // Comme dans l'appli Claude (2 déc.) : sous la réponse du prof, une rangée d'icônes discrètes sans cadre (Copier, Écouter,
+    // Régénérer). Ta question : rien d'affiché sur téléphone (appui long → Copier / Modifier) ; crayon au survol sur PC.
+    if (m.r === "a") return `<div class="macts"><button type="button" class="mact" data-copy="${i}" aria-label="Copier" title="Copier">${I.copy}</button><button type="button" class="mact" data-read="${i}" aria-label="Écouter" title="Écouter">${I.listen}</button>${last ? `<button type="button" class="mact" data-regen="${i}" aria-label="Régénérer" title="Régénérer">${I.refresh}</button>` : ""}</div>`;
     return lastMe ? `<div class="macts me"><button type="button" class="mact" data-edit="${i}" aria-label="Modifier" title="Modifier">${I.edit}</button></div>` : "";
   }
   function sugHtml(m) {

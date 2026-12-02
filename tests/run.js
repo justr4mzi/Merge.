@@ -728,6 +728,10 @@ async function profRiche(browser) {
   await page.click(".pplan > summary"); await page.waitForTimeout(100); ok(await page.locator(".pplan .pstep >> visible=true").count() === 2, tag + " : étapes visibles en dépliant");
   ok(await page.evaluate(() => localStorage.getItem("merge.profmem") === "Confond mitose et méiose."), tag + " : notes sur l'élève gardées pour les prochaines discussions");
   ok(await page.locator("[data-copy]").count() >= 1 && await page.locator("[data-regen]").count() === 1 && await page.locator("[data-edit]").count() === 1, tag + " : copier, régénérer, modifier");
+  ok(await page.locator("[data-read]").count() >= 1, tag + " : bouton écouter sous la réponse");
+  await page.locator(".exmsg.me").last().dispatchEvent("contextmenu"); await page.waitForTimeout(200);
+  ok(await page.locator("#sheet #mmcopy").count() === 1 && await page.locator("#sheet #mmedit").count() === 1, tag + " : appui long sur ta question → Copier / Modifier");
+  await page.keyboard.press("Escape"); await page.waitForTimeout(150);
   ok(await page.locator(".pfields input, .pfields textarea, [data-fbox] input, [data-fbox] textarea").count() >= 0, tag + " : exercice d'application");
   if (process.env.PSHOT) { await page.evaluate(() => { const t = document.getElementById("exth"); t.scrollTop = 0; }); await page.screenshot({ path: process.env.PSHOT + "/profriche.png" }); await page.evaluate(() => { const t = document.getElementById("exth"); t.scrollTop = t.scrollHeight; }); await page.screenshot({ path: process.env.PSHOT + "/profriche2.png" }); await page.evaluate(() => document.querySelector(".fwidget").scrollIntoView()); await page.click('.fwidget [data-fv="t"]'); await page.click(".fwcalc summary"); await page.screenshot({ path: process.env.PSHOT + "/profriche3.png" }); await page.click(".fwcalc summary"); await page.click('.fwidget [data-fv="t"]'); }
   await page.click('.psug [data-sug="Je bloque, un indice"]'); await page.waitForTimeout(900);

@@ -2141,3 +2141,13 @@ details.pplan[open] .pplsteps{padding:0 12px 10px}
 /* Réponse en train de s'écrire : affichée comme une vraie réponse (avant, l'élément « Je réfléchis… » était une ligne flex,
    donc chaque paragraphe devenait une colonne : texte découpé en morceaux et qui passait par-dessus ta bulle). */
 .exmsg.wait.live{display:block;color:var(--fg)}
+/* Actions des messages v3 (2 déc., comme l'appli Claude) : icônes sans cadre sous la réponse ; ta question sans bouton visible
+   sur téléphone (appui long → Copier / Modifier), crayon discret au survol sur PC. */
+.macts{gap:2px;margin:-6px 0 0 -10px}
+.mact{width:44px;height:44px;min-height:44px;border:0;background:transparent;color:var(--muted);border-radius:12px}
+.mact svg{width:19px;height:19px}
+.mact.on{color:#9483ff}
+@media (hover:hover){.mact:hover{background:var(--card);color:var(--fg)}}
+@media (hover:none),(pointer:coarse){.urow .macts.me{display:none}}
+.exmsg.me{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media (hover:hover) and (pointer:fine){.exmsg.me{-webkit-user-select:text;user-select:text}}
