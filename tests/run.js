@@ -708,6 +708,26 @@ async function adminPage(browser) {
 }
 
 // Toucher l'onglet où l'on est déjà ramène à son écran d'arrivée (Réglages : referme la catégorie ouverte).
+// Boutique : prix −30 %, et la roue (mise de pièces, 5 tours par jour, résultat enregistré et compté dans le solde).
+async function roueBoutique(browser) {
+  const page = await open(browser, { w: 390, h: 844, theme: "dark" }), tag = "roue";
+  await page.evaluate(() => localStorage.setItem("merge.rewards", JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("merge.rewards") || "{}"), { xp0: -40000 }))));
+  await go(page, "#reglages", 200);
+  await go(page, "#boutique", 700);
+  ok((await txt(page)).includes("La roue"), tag + " : la roue est dans la boutique");
+  const bal = () => page.evaluate(() => parseInt((document.querySelector(".coinhero b.big") || {}).textContent || "0", 10));
+  const before = await bal();
+  await page.click("#roue"); await page.waitForTimeout(300);
+  ok(await page.locator("#wgo").isVisible(), tag + " : on peut miser", "solde " + before);
+  await page.click("#wgo"); await page.waitForTimeout(2700);
+  if (process.env.PSHOT) await page.screenshot({ path: process.env.PSHOT + "/roue.png" });
+  const g = await page.evaluate(() => JSON.parse(localStorage.getItem("merge.jeux") || "[]"));
+  await page.click("#wbody ~ [data-close], .sheet [data-close]").catch(() => {}); await page.waitForTimeout(300);
+  const after = await bal();
+  ok(g.length === 1 && after === before - g[0].stake + g[0].back, tag + " : le tour est enregistré et compté dans le solde", JSON.stringify(g) + " " + before + "→" + after);
+  ok(g.length === 1 && [0, 1, 2, 4, 10].includes(g[0].m), tag + " : le résultat vient de la roue");
+  await page.close();
+}
 // Écouter > « Sur mesure » : l'élève écrit ce qu'il veut, le prof en fait un audio ; les parties ne dépassent plus à droite.
 async function ecouterPerso(browser) {
   for (const [w, h] of [[390, 844], [1440, 900]]) {
@@ -715,6 +735,8 @@ async function ecouterPerso(browser) {
     await go(page, "#ecouter-c1", 600);
     await page.click('[data-w="perso"]'); await page.waitForTimeout(200);
     ok(await page.locator("#pdem").isVisible(), tag + " : zone pour écrire sa demande");
+    ok(await page.locator(".micwrap .micbtn").first().isVisible(), tag + " : micro pour dicter sa demande");
+    if (w === 390) { await go(page, "#feynman-c1", 600); ok(await page.locator(".micwrap .micbtn").first().isVisible(), tag + " : micro dans la méthode Feynman"); await go(page, "#blurting-c1", 600); ok(await page.locator(".micwrap .micbtn").first().isVisible(), tag + " : micro dans la feuille blanche"); await go(page, "#ecouter-c1", 600); await page.click('[data-w="perso"]'); await page.waitForTimeout(200); }
     await page.fill("#pdem", "la différence entre mitose et méiose"); await page.click("#mkperso");
     await page.waitForSelector("#play", { timeout: 8000 }).catch(() => {});
     ok(await page.evaluate(() => window.__fake.demande === "la différence entre mitose et méiose"), tag + " : la demande est envoyée au prof");
@@ -2119,7 +2141,7 @@ let BASE;
   try {
     const only = process.env.ONLY ? process.env.ONLY.split(",") : null, want = n => only ? only.includes(n) : n !== "chasse" && n !== "apercu";
     if (want("sweep")) await Promise.all([[390, 844, "light"], [390, 844, "dark"], [1280, 800, "light"], [1280, 800, "dark"]].map(([w, h, theme]) => sweep(browser, w, h, theme)));
-    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, accueilV2, icones, edtReprise, audit, chasse };
+    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, accueilV2, icones, edtReprise, audit, chasse };
     const todo = Object.entries(SUITES).filter(([n]) => want(n)), jobs = Math.max(1, +(process.env.JOBS || 4));
     let idx = 0;
     await Promise.all(Array.from({ length: Math.min(jobs, todo.length) }, async () => { while (idx < todo.length) { const [, f] = todo[idx++]; await f(browser); } }));

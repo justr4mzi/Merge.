@@ -1958,3 +1958,23 @@ mark.hl.user.ub,.ub{font-weight:900}
 .persoq .linkbtn{align-self:flex-start;min-height:44px}
 #pdem{width:100%;min-height:120px;resize:vertical;font:inherit;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 .secchips .chip{white-space:normal!important;text-align:left;height:auto;min-height:44px;padding-top:8px;padding-bottom:8px;line-height:1.25;overflow:visible!important;text-overflow:clip!important}
+/* Micro dans un champ de texte (Feuille blanche, Feynman, audio sur mesure) : bouton rond en bas à droite du champ. */
+.micwrap{position:relative;width:100%}
+.micwrap textarea{width:100%;padding-right:60px}
+.micwrap .micbtn{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line)}
+.micwrap .micbtn.on{background:#e5484d;color:#fff;border-color:#e5484d}
+.micwrap .micbtn.busy{opacity:.6}
+/* La roue (boutique) : un disque à 5 parts proportionnelles aux chances, une flèche en haut, et le résultat en dessous. */
+.roueentry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--fg);cursor:pointer;min-height:64px}
+.roueentry .grow{display:flex;flex-direction:column}
+.roueentry .chev svg{transform:rotate(180deg)}
+.wheel{position:relative;width:220px;height:220px;margin:6px auto 0}
+.wdisc{width:100%;height:100%;border-radius:50%;border:4px solid var(--line);transition:transform 2.2s cubic-bezier(.15,.85,.25,1);
+  background:conic-gradient(#3a3f55 0 62%,#55657d 62% 74%,#4b39c8 74% 92%,#9483ff 92% 98%,#f0b429 98% 100%)}
+.wptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:22px solid var(--fg);z-index:1}
+.wsegs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.wseg{display:flex;flex-direction:column;align-items:center;padding:6px 10px;border-radius:12px;background:color-mix(in srgb,var(--fg) 6%,transparent);min-width:64px}
+.wseg:nth-child(1) b{color:#9aa3b5}.wseg:nth-child(2) b{color:#aab6c8}.wseg:nth-child(3) b{color:#9483ff}.wseg:nth-child(4) b{color:#b9adff}.wseg:nth-child(5) b{color:#f0b429}
+.wres{text-align:center;font-weight:900;font-size:1.25rem;margin:4px 0}
+.wres.win{color:#f0b429}.wres.lose{color:#f87171}.wres.eq{color:var(--muted)}
+.center{text-align:center}

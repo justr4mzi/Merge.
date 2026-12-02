@@ -218,6 +218,13 @@
   // Un appui = démarrer (bouton rouge), un appui = arrêter ; jamais bloqué : chaque étape a une limite de temps.
   // Si l'enregistrement n'existe pas sur l'appareil, on se rabat sur la dictée du navigateur.
   const canDictate = () => !!((navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) || window.SpeechRecognition || window.webkitSpeechRecognition);
+  // Bouton micro posé dans un champ de texte (Feuille blanche, Feynman, audio sur mesure…) : même dictée que le Prof.
+  function addMic(id) {
+    const f = document.getElementById(id); if (!f || f.dataset.mic || !canDictate()) return;
+    f.dataset.mic = "1"; const w = document.createElement("div"); w.className = "micwrap"; f.parentNode.insertBefore(w, f); w.appendChild(f);
+    const b = document.createElement("button"); b.type = "button"; b.className = "iconbtn micbtn"; b.setAttribute("aria-label", "Dicter"); b.innerHTML = I.mic; w.appendChild(b);
+    dictate(b, f);
+  }
   function dictate(btn, field, after) {
     let st = "idle", mr = null, stream = null, stopT = null, rec = null;
     const set = s2 => { st = s2; btn.classList.toggle("on", s2 === "rec"); btn.classList.toggle("busy", s2 === "busy"); btn.setAttribute("aria-label", s2 === "rec" ? "Arrêter et écrire" : "Dicter"); btn.setAttribute("aria-pressed", String(s2 === "rec")); };
@@ -239,21 +246,36 @@
       try { stream = await Promise.race([navigator.mediaDevices.getUserMedia({ audio: true }), new Promise((_, ko) => setTimeout(() => ko(new Error("t")), 10000))]); }
       catch (e) { release(); set("idle"); return toast("Autorise le micro pour dicter (Réglages du téléphone > Merge ou Safari > Micro)."); }
       if (st !== "rec") { release(); return; }
-      const chunks = [];
-      try { mr = new MediaRecorder(stream); } catch (e) { release(); set("idle"); return toast("Le micro ne marche pas ici."); }
-      mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-      mr.onstop = async () => {
-        const type = (mr && mr.mimeType) || "audio/mp4"; mr = null; release();
-        const blob = new Blob(chunks, { type }); if (blob.size < 1500) { set("idle"); return toast("Je n'ai rien entendu. Garde le doigt loin du micro et parle normalement."); }
-        set("busy"); const ph = field.placeholder; field.placeholder = "J'écris ce que tu as dit…";
+      // Vocaux longs (1er déc.) : avant, l'enregistrement s'arrêtait tout seul au bout d'1 min (et un vocal de 10 min était perdu).
+      // Maintenant on enregistre par morceaux de 2 min, envoyés à l'écriture pendant qu'on continue de parler, mis bout à bout
+      // dans l'ordre ; jusqu'à 20 min. Son compressé (voix) pour que chaque morceau reste léger.
+      let queue = Promise.resolve(), pending = 0, total = 0, heard = false;
+      const ph = field.placeholder;
+      const send = (blob, type) => { pending++; queue = queue.then(async () => {
         try {
           const data = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = ko; r.readAsDataURL(blob); });
-          const r = await Promise.race([ai({ action: "transcrire", audio: { mime: type.split(";")[0], data } }, "studio"), new Promise((_, ko) => setTimeout(() => ko(new Error("La dictée a mis trop de temps. Réessaie.")), 30000))]);
-          if (r && r.text) put(String(r.text).slice(0, 2000)); else toast("Je n'ai rien compris, réessaie.");
-        } catch (e) { toast(e.message || "La dictée n'a pas marché."); }
-        field.placeholder = ph; set("idle");
+          const r = await Promise.race([ai({ action: "transcrire", audio: { mime: type.split(";")[0], data } }, "studio"), new Promise((_, ko) => setTimeout(() => ko(new Error("La dictée a mis trop de temps. Réessaie.")), 120000))]);
+          if (r && r.text) { heard = true; put(String(r.text).slice(0, 8000)); }
+        } catch (e) { toast(e.message || "Un morceau de la dictée n'a pas marché."); }
+        pending--; if (st === "busy" && !pending) { field.placeholder = ph; set("idle"); if (!heard) toast("Je n'ai rien compris, réessaie."); }
+      }); };
+      const startSeg = () => {
+        const chunks = []; let m;
+        try { m = new MediaRecorder(stream, { audioBitsPerSecond: 32000 }); } catch (e) { try { m = new MediaRecorder(stream); } catch (e2) { release(); set("idle"); toast("Le micro ne marche pas ici."); return false; } }
+        mr = m; m.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+        m.onstop = () => {
+          const type = m.mimeType || "audio/mp4", blob = new Blob(chunks, { type }), more = m._more;
+          if (blob.size >= 1500) send(blob, type);
+          if (more && st === "rec") { startSeg(); return; }
+          mr = null; release();
+          if (!pending) { set("idle"); if (!heard && blob.size < 1500) toast("Je n'ai rien entendu. Garde le doigt loin du micro et parle normalement."); }
+          else { set("busy"); field.placeholder = "J'écris ce que tu as dit…"; }
+        };
+        m.start(250);
+        clearTimeout(stopT); stopT = setTimeout(() => { if (m.state === "inactive") return; total += 2; m._more = total < 20; if (!m._more) toast("20 minutes : j'écris ce que tu as dit."); m.stop(); }, 120000);
+        return true;
       };
-      mr.start(250); stopT = setTimeout(() => { if (mr && mr.state !== "inactive") mr.stop(); }, 60000);
+      if (!startSeg()) return;
       toast("Je t'écoute… touche encore le micro quand tu as fini.");
     };
   }

@@ -289,6 +289,7 @@
         wire();
         if ($("mkperso")) $("mkperso").onclick = () => { const q = $("pdem").value.trim(); if (q.length < 5) { toast("Écris ce que tu veux que le prof t'explique."); $("pdem").focus(); return; } G.err = null; makePerso(q); };
         if ($("pdem")) $("pdem").oninput = e => { persoDraft = e.target.value; };
+        addMic("pdem");
         if ($("backperso")) $("backperso").onclick = () => { persoForm = false; L.i = 0; draw(); };
         return;
       }
@@ -510,6 +511,7 @@
         <button class="btn" id="go">Corriger ma feuille</button><p class="note">1 appel IA par correction.</p><div id="msg"></div>
         ${last ? '<button class="linkbtn" id="lastb">Revoir ma dernière correction</button>' : ""}`;
       if ($("lastb")) $("lastb").onclick = () => result(last.recall, last.res);
+      addMic("bl");
       $("go").onclick = async () => {
         const recall = $("bl").value.trim(); if (recall.length < 20) return toast("Écris au moins quelques phrases.");
         $("go").disabled = true; $("msg").innerHTML = '<p class="muted" role="status">Merge compare ta feuille avec ton cours…</p>';
@@ -548,6 +550,7 @@
         <div class="field"><label for="fn">La notion à expliquer</label><input id="fn" type="text" maxlength="200" list="fnl" value="${esc(notion || "")}" placeholder="Ex. La mitose"><datalist id="fnl">${notions.map(n => `<option value="${esc(n)}"></option>`).join("")}</datalist></div>
         <div class="field"><label for="fe">Ton explication</label><textarea id="fe" style="min-height:32vh" placeholder="Imagine que…">${esc(expl || "")}</textarea></div>
         <button class="btn" id="go">Vérifier ma compréhension</button><p class="note">1 appel IA par vérification.</p><div id="msg"></div>`;
+      addMic("fe");
       $("go").onclick = async () => {
         const n = $("fn").value.trim(), e = $("fe").value.trim(); if (n.length < 2) return toast("Indique la notion."); if (e.length < 20) return toast("Écris ton explication.");
         $("go").disabled = true; $("msg").innerHTML = '<p class="muted" role="status">Merge relit ton explication…</p>';

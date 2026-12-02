@@ -84,6 +84,8 @@
   ];
   // Tous les prix de la boutique augmentés d'un tiers (15 nov.), arrondis à 10 pièces. Ce qui est déjà acheté reste acquis.
   SHOP.forEach(x => { if (x.price > 0) x.price = Math.round(x.price * 4 / 3 / 10) * 10; });
+  // Puis tous baissés de 30 % (2 déc.), arrondis à 5 pièces. Les cadeaux en vrai (GIFTS) ne changent pas.
+  SHOP.forEach(x => { if (x.price > 0) x.price = Math.max(5, Math.round(x.price * 0.7 / 5) * 5); });
   // Exclusivités de niveau : impossibles à acheter, offertes en atteignant le niveau (objectifs à long terme).
   const LEVEL_ITEMS = [
     { id: "t-affute", type: "titre", n: "Cerveau affûté", lv: 5 }, { id: "c-saphirroyal", type: "couleur", n: "Saphir royal", v: "#2337b8", lv: 8 },
@@ -147,9 +149,45 @@
   // Pièces (saison 2) : 1 pièce pour 25 points (≈ 1 pour 2 à 3 bonnes réponses, 4 par chapitre maîtrisé), plus 10 × niveau à chaque niveau passé ;
   // moins ce qui a été dépensé. Exemple : ~100 bonnes réponses par jour ≈ 40 pièces par jour, un bisou en une semaine, le cinéma en ~2 mois.
   const COIN_PTS = 25;
-  const levelBonus = L => { let t = 0; for (let l = 2; l <= L; l++) t += 10 * l; return t; };
+  // Bonus de niveau : 12 × niveau pièces à chaque niveau passé (2 déc., avant 10 × niveau ; un peu plus, sans déséquilibrer).
+  const LVL_COINS = 12;
+  const levelBonus = L => { let t = 0; for (let l = 2; l <= L; l++) t += LVL_COINS * l; return t; };
   // Pièces : gagnées (points, niveaux, paris gagnés) moins dépensées (boutique, mises des paris). « locked » = mises en attente d'une note.
-  function coinsInfo() { const x = xpInfo(), st = rwState(), bc = betCoins(), earned = Math.floor(x.xp / COIN_PTS) + levelBonus(x.level) + bc.back, spent = st.buys.reduce((a, b) => a + (+b.price || 0), 0) + bc.staked; return { earned, spent, balance: Math.max(0, earned - spent), locked: bc.locked }; }
+  // ---------- la Roue (2 déc.) : on mise des pièces, la roue tourne. Difficile : on perd plus souvent qu'on gagne
+  // (en moyenne on récupère ~92 % de ce qu'on mise), mais les gros gains existent (×4, ×10). 5 tours par jour, mise
+  // entre 10 et 200 pièces (et jamais plus du quart de son solde). Rangé dans merge.jeux (synchronisé entre appareils).
+  const WHEEL = [[0, 62, "Perdu"], [1, 12, "Remboursé"], [2, 18, "×2"], [4, 6, "×4"], [10, 2, "×10"]];
+  const games = () => (jget("merge.jeux", null) || []).filter(g => g && g.stake > 0 && g.back >= 0);
+  function gameCoins() { const l = games(); return { staked: l.reduce((a, g) => a + g.stake, 0), back: l.reduce((a, g) => a + g.back, 0) }; }
+  const gamesToday = () => games().filter(g => g.d === localDay()).length;
+  function spinWheel() { const r = new Uint32Array(1); crypto.getRandomValues(r); let x = r[0] % 100; for (const w of WHEEL) { if (x < w[1]) return w; x -= w[1]; } return WHEEL[0]; }
+  function wheelSheet(onDone) {
+    const draw = (el, res) => {
+      const bal = coinsInfo().balance, left = 5 - gamesToday(), max = Math.max(0, Math.min(200, Math.floor(bal / 4)));
+      let stake = Math.min(max, Math.max(10, +(el.dataset.stake || 20))); el.dataset.stake = stake;
+      const segs = WHEEL.map(w => `<span class="wseg"><b>${w[2]}</b><span class="small muted">${w[1]} %</span></span>`).join("");
+      el.querySelector("#wbody").innerHTML = `<div class="wheel${res ? " spun" : ""}" style="--rot:${el.dataset.rot || 0}deg"><i class="wptr"></i><div class="wdisc" style="transform:rotate(${el.dataset.rot || 0}deg)"></div></div>
+        ${res ? `<p class="wres ${res[0] > 1 ? "win" : res[0] === 1 ? "eq" : "lose"}">${res[0] === 0 ? `Perdu : ${res.stake} pièces` : res[0] === 1 ? "Remboursé" : `Gagné : ${res.stake * res[0]} pièces (${res[2]})`}</p>` : ""}
+        <div class="wsegs">${segs}</div>
+        ${left <= 0 ? `<p class="muted">Tu as fait tes 5 tours du jour. Reviens demain.</p>` : max < 10 ? `<p class="muted">Il faut au moins 40 pièces pour jouer (la mise ne dépasse jamais le quart de ton solde).</p>` :
+          `<div class="row between"><span>Mise</span><span class="row" style="gap:8px"><button class="iconbtn" id="wm" aria-label="Miser moins">−</button><b id="wst">${stake}</b><button class="iconbtn" id="wp" aria-label="Miser plus">+</button></span></div>
+          <button class="btn" id="wgo">${I.coin}Faire tourner (${stake} pièces)</button><p class="small muted center">${plural(left, "tour restant", "tours restants")} aujourd'hui · solde ${bal} pièces</p>`}`;
+      const step = d => { el.dataset.stake = Math.max(10, Math.min(max, stake + d)); draw(el, null); };
+      if (el.querySelector("#wm")) { el.querySelector("#wm").onclick = () => step(-10); el.querySelector("#wp").onclick = () => step(10); }
+      if (el.querySelector("#wgo")) el.querySelector("#wgo").onclick = () => {
+        if (gamesToday() >= 5 || stake > coinsInfo().balance) return;
+        const w = spinWheel(), idx = WHEEL.indexOf(w), l = games();
+        l.push({ id: Date.now().toString(36), d: localDay(), stake, back: Math.round(stake * w[0]), m: w[0] }); jset("merge.jeux", l.slice(-400));
+        el.querySelector("#wgo").disabled = true;
+        const base = WHEEL.slice(0, idx).reduce((a, x) => a + x[1], 0), mid = (base + w[1] / 2) / 100 * 360;
+        el.dataset.rot = String((+el.dataset.rot || 0) + 1440 + (360 - mid) - ((+el.dataset.rot || 0) % 360));
+        const disc = el.querySelector(".wdisc"); disc.style.transform = `rotate(${el.dataset.rot}deg)`;
+        setTimeout(() => { const r = w.slice(); r.stake = stake; draw(el, r); if (w[0] > 1) { try { confetti(); } catch (e) {} } if (onDone) onDone(); }, 2300);
+      };
+    };
+    sheet(`<h1>La roue</h1><p class="muted">Mise des pièces et fais tourner la roue. C'est difficile : tu perds plus souvent que tu ne gagnes, mais tu peux doubler, quadrupler, ou gagner ×10.</p><div id="wbody" class="stack"></div><button class="btn ghost" data-close>Fermer</button>`, el => { el.dataset.rot = "0"; draw(el, null); });
+  }
+  function coinsInfo() { const x = xpInfo(), st = rwState(), bc = betCoins(), gc = gameCoins(), earned = Math.floor(x.xp / COIN_PTS) + levelBonus(x.level) + bc.back + gc.back, spent = st.buys.reduce((a, b) => a + (+b.price || 0), 0) + bc.staked + gc.staked; return { earned, spent, balance: Math.max(0, earned - spent), locked: bc.locked }; }
   const rwSave = (st) => { jset("merge.rewards", st); walletSync(); };
   const rwOwned = (r, xp, st) => r.lv ? levelOfXp(xp) >= r.lv : r.price ? st.buys.some(b => b.id === r.id) || st.chest.includes(r.id) : r.chest ? st.chest.includes(r.id) : xp >= r.pts;
   // Valeurs des articles personnalisés (titre écrit, couleur choisie).
@@ -255,8 +293,9 @@
           : r.lv ? `<button class="btn sm ghost" disabled>${I.lock}Niveau ${r.lv}</button>` : locked ? `<button class="btn sm ghost" disabled>${I.lock}Niveau ${r.need}</button>` : `<button class="btn sm${can ? "" : " ghost"}" data-buy="${r.id}" ${can ? "" : "disabled"}>${I.coin}${r.price}</button>`;
         return `<div class="shopitem${own ? " own" : ""}${r.lv ? " excl" : ""}"><div class="sprev">${shopPreview(r)}</div><b>${esc(r.n)}</b>${r.lv && !own ? '<span class="small muted">Exclusif, offert au niveau ' + r.lv + "</span>" : locked ? `<span class="small muted">${r.price} pièces</span>` : ""}${act}</div>`; };
       app.innerHTML = `<div class="row"><a class="iconbtn" href="#recompenses" aria-label="Retour aux récompenses">${I.back}</a><h1 class="grow">Boutique</h1></div>
-        <div class="card pad stack coinhero"><div class="row"><span class="mico big">${I.coin}</span><div class="grow"><b class="big">${bal} pièces</b><p class="small muted">Gagnées en révisant : 1 pièce tous les ${COIN_PTS} points (environ 1 pour 2 ou 3 bonnes réponses), et ${10 * (lv + 1)} en bonus au niveau ${lv + 1}.</p></div></div>
+        <div class="card pad stack coinhero"><div class="row"><span class="mico big">${I.coin}</span><div class="grow"><b class="big">${bal} pièces</b><p class="small muted">Gagnées en révisant : 1 pièce tous les ${COIN_PTS} points (environ 1 pour 2 ou 3 bonnes réponses), et ${LVL_COINS * (lv + 1)} en bonus au niveau ${lv + 1}.</p></div></div>
           ${access && nextGift ? `<div class="stack"><div class="row between small"><span>Prochain cadeau : <b>${esc(nextGift.n)}</b></span><span class="muted">${bal} / ${nextGift.price}</span></div><div class="bar"><i style="width:${Math.min(100, bal / nextGift.price * 100)}%"></i></div></div>` : ""}</div>
+        <button class="card pad roueentry" id="roue"><span class="mico big">${I.coin}</span><span class="grow"><b>La roue</b><span class="small muted">Mise tes pièces et tente ta chance (×2, ×4, ×10). Difficile !</span></span><span class="chev">${I.back}</span></button>
         ${access ? `<div class="stack"><h2>${I.gift}Cadeaux en vrai</h2>
           ${claims.length ? `<div class="card pad stack"><h3>Mes bons</h3>${claims.map(c => { const g = GIFTS.find(x => x.id === c.gift) || { n: c.gift }; return `<button class="row between voucher" data-bon="${esc(c.id)}"><span><b>${esc(g.n)}</b><span class="small muted"> · ${esc(fmtDate(String(c.created_at).slice(0, 10)))}</span></span><span class="pill${c.given_at ? "" : " warn"}">${c.given_at ? "Offert" : "À envoyer à " + GIFT_GIVER}</span></button>`; }).join("")}</div>` : ""}
           ${GIFT_SHELVES.map(([title, lo, hi], si) => `<h3>${title}</h3><div class="giftgrid">${GIFTS.filter(g => g.price >= lo && g.price <= hi).map(g => { const can = bal >= g.price; return `<div class="giftcard s${si + 1}${can ? " ready" : ""}"><b>${esc(g.n)}</b><span class="small">${esc(g.d)}</span><div class="bar"><i style="width:${Math.min(100, bal / g.price * 100)}%"></i></div><button class="btn sm" data-gift="${g.id}" ${can ? "" : "disabled"}>${can ? "Échanger " + g.price + " pièces" : "Encore " + (g.price - bal) + " pièces"}</button></div>`; }).join("")}</div>`).join("")}</div>` : ""}
@@ -267,6 +306,7 @@
         <p class="note">Ce que tu achètes reste à toi, sur tous tes appareils. Plus tu révises, plus tu gagnes de pièces.</p>`;
       app.querySelectorAll("[data-st]").forEach(b => b.onclick = () => { shopTab = b.dataset.st; draw(); });
       app.querySelectorAll("[data-eq]").forEach(b => b.onclick = () => { const r = REWARDS.find(x => x.id === b.dataset.eq), s2 = rwState(); s2.equip[r.type] = r.id; rwSave(s2); applyRewards(); if (r.type === "confettis") confetti(r.v); toast(r.n + " équipé."); draw(); });
+      ($("roue") || {}).onclick = () => wheelSheet(() => { if (location.hash === here) draw(); });
       app.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
         const r = SHOP.find(x => x.id === b.dataset.buy), s2 = rwState(); if (!r || rwOwned(r, xpInfo().xp, s2)) return;
         if (coinsInfo().balance < r.price) return toast("Pas encore assez de pièces.");
@@ -317,7 +357,7 @@
     // un coffre tous les 5 niveaux et une exclusivité aux grands paliers. Ce qui a déjà été offert reste acquis.
     const out = { coins: 0, items: [], chests: 0, excl: [], from: st.lvl, to: lvl };
     for (let l = st.lvl + 1; l <= lvl; l++) {
-      out.coins += 10 * l;
+      out.coins += LVL_COINS * l;
       if (l % 3 === 0) {
         const lastCol = st.buys.filter(b => b.level).slice(-1).some(b => /^c-/.test(b.id));
         const pool = SHOP.filter(r => !r.perso && !rwOwned(r, Infinity, st) && r.price <= 100 + 40 * l && (!r.need || r.need <= l) && !(lastCol && r.type === "couleur"));

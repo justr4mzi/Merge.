@@ -606,7 +606,7 @@ Deno.serve(async (req) => {
     // lus ici côté serveur. Sans cours lié, il répond avec des connaissances de niveau lycée. 1 appel IA par message.
     if (body.action === "exochat") {
       const ids = [...new Set((Array.isArray(body.chapter_ids) ? body.chapter_ids : body.chapter_id ? [body.chapter_id] : []).map((x: Any) => String(x)))].slice(0, 20);
-      const msgs = (Array.isArray(body.messages) ? body.messages : []).slice(-12).map((m: Any) => (m?.r === "u" ? "Élève : " : "Toi : ") + clip(m?.t, 3000));
+      const msgs = (Array.isArray(body.messages) ? body.messages : []).slice(-12).map((m: Any) => (m?.r === "u" ? "Élève : " : "Toi : ") + clip(m?.t, m?.r === "u" ? 8000 : 3000));
       if (!msgs.length) return json({ error: "requete", detail: "Écris ton message." }, 400);
       const calls = await callsToday(uid);
       if (calls >= QUOTA) return json({ error: "quota", calls, quota: QUOTA }, 429);
@@ -675,9 +675,9 @@ Deno.serve(async (req) => {
     // Dictée (tous les appareils) : l'audio est transcrit par l'IA. Ne compte pas dans la limite du jour (c'est juste du texte tapé à la voix).
     if (body.action === "transcrire") {
       const au = body.audio;
-      if (!au || typeof au.data !== "string" || au.data.length > 3_000_000 || !/^audio\/[a-z0-9.+-]+$/i.test(String(au.mime))) return json({ error: "requete", detail: "Enregistrement trop long ou illisible." }, 400);
+      if (!au || typeof au.data !== "string" || au.data.length > 12_000_000 || !/^audio\/[a-z0-9.+-]+$/i.test(String(au.mime))) return json({ error: "requete", detail: "Enregistrement trop long ou illisible." }, 400);
       const r = await gemini(serviceAccount(), "Tu transcris des messages vocaux d'élèves français. Tu écris seulement ce qui est dit, sans rien ajouter ni répondre.", [{ text: "Transcris exactement ce que dit l'élève dans cet audio, en français correct avec la ponctuation. Écris les heures en chiffres (« 14 h 15 », « 18 h »), les durées en chiffres (« 30 min », « 1 h 30 »), les noms de matières avec une majuscule (Maths, SVT, Physique-chimie…). Réponds uniquement avec le texte transcrit, sans guillemets. Si on n'entend rien de clair, réponds par une chaîne vide." }, { inlineData: { mimeType: String(au.mime), data: au.data } }], false, 0, "medium");
-      return json({ text: clip(String(r.text).trim(), 2000) });
+      return json({ text: clip(String(r.text).trim(), 8000) });
     }
     // Onglet Journée : l'élève dit (ou écrit) ce qu'il veut faire, l'IA range ça dans ses créneaux libres (1 appel).
     if (body.action === "planjour") {
