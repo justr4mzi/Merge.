@@ -2048,3 +2048,7 @@ mark.hl.user.ub,.ub{font-weight:900}
 .exthread{display:flex;flex-direction:column}
 .exthread > .macts.me{align-self:flex-end}
 .exthread > .macts:not(.me){align-self:flex-start}
+/* Fichiers joints au Prof (2 déc.) : chaque nom sur sa ligne, en entier (retour à la ligne au lieu de couper). */
+.pdocn{display:flex;flex-direction:column;gap:2px;min-width:0;max-height:132px;overflow-y:auto}
+.pdocn b{overflow-wrap:anywhere;white-space:normal}
+.pupl{display:block;margin-top:6px;color:var(--muted)}

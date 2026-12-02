@@ -673,10 +673,21 @@ Deno.serve(async (req) => {
       // Fichier joint par l'élève (PDF, PowerPoint, Word, texte… lu sur son appareil) : son texte, et ses pages en image (scans, schémas).
       const doc = body.doc && typeof body.doc === "object" ? body.doc : null;
       if (doc) {
-        const dt = clip(doc.text, 120000);
-        parts[0] = { text: (parts[0] as { text: string }).text.replace("Conversation :\n", `Document joint par l'élève « ${clip(doc.name, 120)} »${dt.trim() ? "" : " (seulement des pages en image, jointes)"} :\n<<<\n${dt}\n>>>\nC'est le document dont il parle : appuie-toi dessus.\n\nConversation :\n`) };
+        const dt = clip(doc.text, 400000);
+        parts[0] = { text: (parts[0] as { text: string }).text.replace("Conversation :\n", `Document joint par l'élève « ${clip(doc.name, 2000)} »${dt.trim() ? "" : " (seulement des pages en image, jointes)"} :\n<<<\n${dt}\n>>>\nC'est le document dont il parle : appuie-toi dessus.\n\nConversation :\n`) };
+        // Pages en image déposées par l'appli dans cours/<élève>/prof/ (2 déc. : plein de PDF d'un coup, pas de petite limite).
+        // Lues ici puis effacées : l'appli les renvoie si la réponse échoue.
+        const paths = (Array.isArray(doc.paths) ? doc.paths : []).filter((x: Any) => typeof x === "string" && x.startsWith(uid + "/prof/") && !x.includes("..")).slice(0, 120);
+        if (paths.length) {
+          const got = await Promise.all(paths.map(async (pth: string) => { try { const dl = await admin.storage.from("cours").download(pth); return dl.data ? b64(new Uint8Array(await dl.data.arrayBuffer())) : null; } catch (_) { return null; } }));
+          // Requête Gemini gardée sous ~18 Mo d'images : au-delà, ces pages restent lues par leur texte.
+          let tot = 0;
+          for (const g of got) if (g && (tot += g.length) < 18_000_000) parts.push({ inlineData: { mimeType: "image/jpeg", data: g } });
+          try { await admin.storage.from("cours").remove(paths); } catch (_) { /* ménage plus tard */ }
+        }
         let size = 0;
-        for (const d of (Array.isArray(doc.images) ? doc.images : []).slice(0, 8)) if (typeof d === "string" && (size += d.length) < 9_000_000) parts.push({ inlineData: { mimeType: "image/jpeg", data: d } });
+        // Sans dépôt possible : jusqu'à 24 pages en image directement dans la requête, 20 Mo de base64 au plus.
+        for (const d of (Array.isArray(doc.images) ? doc.images : []).slice(0, 24)) if (typeof d === "string" && (size += d.length) < 20_000_000) parts.push({ inlineData: { mimeType: "image/jpeg", data: d } });
       }
       const finish = (g: Any) => {
       const fields = (Array.isArray(g.champs) ? g.champs : []).map((c: Any) => clip(c?.label ?? c, 120)).filter(Boolean).slice(0, 6);

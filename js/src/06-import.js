@@ -189,10 +189,13 @@
         const hasImg = ops.fnArray.some(f => f === O.paintImageXObject || f === O.paintInlineImageXObject || f === O.paintJpegXObject);
         const paths = ops.fnArray.filter(f => f === O.constructPath).length;
         // Page sans image ni dessin : son texte est complet, on le garde tel quel. Sinon la page entière part en image pour ne rien perdre.
-        if (!hasImg && paths < 60) { if (txt) segs.push({ text: txt }); continue; }
+        // Prof (budget.maxImg, 2 déc.) : seules les pages en image sont limitées ; au-delà, on garde quand même leur texte.
+        const imgFull = budget.maxImg != null && (budget.imgs || 0) >= budget.maxImg;
+        if ((!hasImg && paths < 60) || imgFull) { if (txt) segs.push({ text: txt }); if (imgFull && (hasImg || paths >= 60)) budget.cut = true; continue; }
         const vp0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(2, 1400 / vp0.width) }), cv = document.createElement("canvas");
         cv.width = vp.width; cv.height = vp.height; await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
         segs.push({ img: cv.toDataURL("image/jpeg", 0.8).split(",")[1] });
+        if (budget.maxImg != null) { budget.imgs = (budget.imgs || 0) + 1; if (txt) segs.push({ text: txt }); }
       }
     }
     // ----- documents bureautiques : tout est converti en texte sur l'appareil, les images intégrées partent à l'IA -----
@@ -207,8 +210,8 @@
     async function zipImages(zip, names, out, budget) {
       for (const n of names) {
         const f = zip.files[n]; if (!f || !IMG_EXT.test(n)) continue;
-        if (budget.pages >= (budget.max || C.PAGES_MAX_PAR_IMPORT)) { budget.cut = true; return; }
-        try { const blob = await f.async("blob"); if (blob.size < 20000) continue; const ext = n.split(".").pop().toLowerCase(); out.push({ img: await imageToJpeg(new File([blob], n.split("/").pop(), { type: "image/" + (ext === "jpg" ? "jpeg" : ext) })) }); budget.pages++; }
+        if (budget.maxImg != null ? (budget.imgs || 0) >= budget.maxImg : budget.pages >= (budget.max || C.PAGES_MAX_PAR_IMPORT)) { budget.cut = true; return; }
+        try { const blob = await f.async("blob"); if (blob.size < 20000) continue; const ext = n.split(".").pop().toLowerCase(); out.push({ img: await imageToJpeg(new File([blob], n.split("/").pop(), { type: "image/" + (ext === "jpg" ? "jpeg" : ext) })) }); budget.pages++; budget.imgs = (budget.imgs || 0) + 1; }
         catch (e) { /* image illisible : ignorée */ }
       }
     }

@@ -2222,10 +2222,13 @@
         const hasImg = ops.fnArray.some(f => f === O.paintImageXObject || f === O.paintInlineImageXObject || f === O.paintJpegXObject);
         const paths = ops.fnArray.filter(f => f === O.constructPath).length;
         // Page sans image ni dessin : son texte est complet, on le garde tel quel. Sinon la page entière part en image pour ne rien perdre.
-        if (!hasImg && paths < 60) { if (txt) segs.push({ text: txt }); continue; }
+        // Prof (budget.maxImg, 2 déc.) : seules les pages en image sont limitées ; au-delà, on garde quand même leur texte.
+        const imgFull = budget.maxImg != null && (budget.imgs || 0) >= budget.maxImg;
+        if ((!hasImg && paths < 60) || imgFull) { if (txt) segs.push({ text: txt }); if (imgFull && (hasImg || paths >= 60)) budget.cut = true; continue; }
         const vp0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(2, 1400 / vp0.width) }), cv = document.createElement("canvas");
         cv.width = vp.width; cv.height = vp.height; await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
         segs.push({ img: cv.toDataURL("image/jpeg", 0.8).split(",")[1] });
+        if (budget.maxImg != null) { budget.imgs = (budget.imgs || 0) + 1; if (txt) segs.push({ text: txt }); }
       }
     }
     // ----- documents bureautiques : tout est converti en texte sur l'appareil, les images intégrées partent à l'IA -----
@@ -2240,8 +2243,8 @@
     async function zipImages(zip, names, out, budget) {
       for (const n of names) {
         const f = zip.files[n]; if (!f || !IMG_EXT.test(n)) continue;
-        if (budget.pages >= (budget.max || C.PAGES_MAX_PAR_IMPORT)) { budget.cut = true; return; }
-        try { const blob = await f.async("blob"); if (blob.size < 20000) continue; const ext = n.split(".").pop().toLowerCase(); out.push({ img: await imageToJpeg(new File([blob], n.split("/").pop(), { type: "image/" + (ext === "jpg" ? "jpeg" : ext) })) }); budget.pages++; }
+        if (budget.maxImg != null ? (budget.imgs || 0) >= budget.maxImg : budget.pages >= (budget.max || C.PAGES_MAX_PAR_IMPORT)) { budget.cut = true; return; }
+        try { const blob = await f.async("blob"); if (blob.size < 20000) continue; const ext = n.split(".").pop().toLowerCase(); out.push({ img: await imageToJpeg(new File([blob], n.split("/").pop(), { type: "image/" + (ext === "jpg" ? "jpeg" : ext) })) }); budget.pages++; budget.imgs = (budget.imgs || 0) + 1; }
         catch (e) { /* image illisible : ignorée */ }
       }
     }
@@ -4143,17 +4146,17 @@
     // Fichiers joints (17 nov.) : tous les formats de l'import (PDF, PowerPoint, Word, LibreOffice, texte, photos), lus sur
     // l'appareil avec les mêmes lecteurs. Le texte est gardé dans la discussion (le prof s'en sert à chaque message) ;
     // les pages en image (scans, schémas) partent avec le message suivant. Une seule photo = comme avant (copie à corriger).
-    const showDoc = m => { const el = $("eximg"); el.hidden = !conv.doc && !m; el.innerHTML = m ? `<span class="spin" aria-hidden="true"></span><span class="small">${esc(m)}</span>` : conv.doc ? `<span class="mico">${I.book}</span><span class="small grow"><b>${esc(conv.doc.name)}</b><br>${docImgs.length ? plural(docImgs.length, "page en image", "pages en image") + " · " : ""}lu par le prof dans cette discussion</span><button class="iconbtn flat" id="pdocx" aria-label="Retirer le fichier">${I.x}</button>` : ""; if ($("pdocx")) $("pdocx").onclick = () => { delete conv.doc; docImgs = []; save(); showDoc(); }; };
+    const showDoc = m => { const el = $("eximg"); el.hidden = !conv.doc && !m; el.innerHTML = m ? `<span class="spin" aria-hidden="true"></span><span class="small">${esc(m)}</span>` : conv.doc ? `<span class="mico">${I.book}</span><span class="small grow pdocn">${(conv.doc.names || [conv.doc.name]).map(n => `<b>${esc(n)}</b>`).join("")}<span>${docImgs.length ? plural(docImgs.length, "page en image", "pages en image") + " · " : ""}lu par le prof dans cette discussion</span></span><button class="iconbtn flat" id="pdocx" aria-label="Retirer le fichier">${I.x}</button>` : ""; if ($("pdocx")) $("pdocx").onclick = () => { delete conv.doc; docImgs = []; save(); showDoc(); }; };
     const onFiles = async e => {
       const files = [...e.target.files]; e.target.value = ""; if (!files.length) return;
       if (files.length === 1 && (files[0].type.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif)$/i.test(files[0].name))) return onPhoto({ target: { files, value: "" } });
-      const fs = [], notes = [], budget = { pages: 0, max: 12, cut: false }, R = fileReaders({}, m => showDoc(m));
+      const fs = [], notes = [], budget = { pages: 0, maxImg: 120, imgs: 0, cut: false }, R = fileReaders({}, m => showDoc(m));
       try { for (const f of files) await R.readOne(f, fs, budget, notes, false); }
       catch (er) { showDoc(); return toast(er.message || "Fichier illisible."); }
-      const text = fs.filter(x => x.text).map(x => x.text).join("\n\n").slice(0, 60000), pend = fs.filter(x => x.img).map(x => x.img).slice(0, 8);
+      const text = fs.filter(x => x.text).map(x => x.text).join("\n\n").slice(0, 400000), pend = fs.filter(x => x.img).map(x => x.img).slice(0, 120); if (fs.filter(x => x.img).length > 120) budget.cut = true;
       if (!text.trim() && !pend.length) { showDoc(); return toast(notes[0] || "Je n'ai rien trouvé à lire dans ce fichier."); }
-      conv.doc = { name: files.map(f => f.name).join(", ").slice(0, 120), text, fresh: true }; docImgs = pend; save(); showDoc();
-      if (budget.cut || notes.length) toast(budget.cut ? "Seules les 12 premières pages en image sont envoyées." : notes[0]);
+      conv.doc = { name: files.map(f => f.name).join(", ").slice(0, 2000), names: files.map(f => f.name).slice(0, 60), text, fresh: true }; docImgs = pend; save(); showDoc();
+      if (budget.cut || notes.length) toast(budget.cut ? "Tout le texte est lu. Pour les schémas, seules les 120 premières pages sont envoyées en image." : notes[0]);
       if (!q.value.trim()) { q.value = "Voici mon document : "; grow(); q.focus(); }
     };
     $("exphoto").onchange = onPhoto; $("exfile").onchange = onFiles;
@@ -4188,7 +4191,21 @@
       try {
         const subjNames = conv.ctx.s.map(id => (state.subjects.find(x => x.id === id) || {}).name).filter(Boolean);
         let memo = ""; try { memo = safeGet("merge.profmem") || ""; } catch (e) {}
-        const r = await profAsk({ action: "exochat", memo, contexte: profContext(conv.ctx), plan: conv.plan || undefined, want_title: !conv.named, chapter_ids: ctxChapters(conv.ctx), matieres: subjNames, schemas: ctxSchemas(conv.ctx), messages: msgs.slice(-12).map(m => ({ r: m.r, t: m.t })), image: photo, doc: conv.doc ? { name: conv.doc.name, text: conv.doc.text, images: docImgs } : undefined }, onText);
+        // Pages en image du document : déposées dans le stockage (4 à la fois) plutôt que dans la requête, pour pouvoir en envoyer
+        // beaucoup (plusieurs PDF d'exercices). Si le dépôt échoue, les 24 premières partent dans la requête comme avant.
+        let docPaths = null;
+        if (conv.doc && docImgs.length) {
+          try {
+            const w = th.querySelector(".exmsg.ai.wait"); if (w && docImgs.length > 4) w.insertAdjacentHTML("beforeend", `<span class="small pupl">Envoi de ${docImgs.length} pages…</span>`);
+            const stamp = Date.now(), out = [];
+            for (let k = 0; k < docImgs.length; k += 4) await Promise.all(docImgs.slice(k, k + 4).map(async (b, j) => {
+              const pth = state.user.id + "/prof/" + stamp + "-" + (k + j) + ".jpg", arr = Uint8Array.from(atob(b), c => c.charCodeAt(0));
+              const up = await sb.storage.from("cours").upload(pth, new Blob([arr], { type: "image/jpeg" }), { contentType: "image/jpeg", upsert: true }); if (up.error) throw up.error; out[k + j] = pth;
+            }));
+            docPaths = out;
+          } catch (e) { docPaths = null; }
+        }
+        const r = await profAsk({ action: "exochat", memo, contexte: profContext(conv.ctx), plan: conv.plan || undefined, want_title: !conv.named, chapter_ids: ctxChapters(conv.ctx), matieres: subjNames, schemas: ctxSchemas(conv.ctx), messages: msgs.slice(-12).map(m => ({ r: m.r, t: m.t })), image: photo, doc: conv.doc ? { name: conv.doc.name, text: conv.doc.text, paths: docPaths || undefined, images: docPaths ? [] : docImgs.slice(0, 24) } : undefined }, onText);
         if (conv.doc && conv.doc.fresh) { delete conv.doc.fresh; docImgs = []; save(); showDoc(); }
         if (!conv.named && r.title) { conv.t = String(r.title).slice(0, 60); conv.named = true; }
         if (r.plan && Array.isArray(r.plan.etapes) && r.plan.etapes.length) conv.plan = r.plan;

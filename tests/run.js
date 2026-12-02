@@ -851,6 +851,22 @@ async function profFichier(browser) {
   const b = await page.evaluate(() => window.__fake.exo);
   ok(b && b.doc && b.doc.name === "cours-loi-ohm.txt" && b.doc.text.includes("loi d'Ohm"), "prof fichier : le texte du document part avec le message", JSON.stringify(b && b.doc).slice(0, 200));
   ok((await page.locator("#exth").innerText()).includes("cours-loi-ohm.txt"), "prof fichier : le message rappelle le fichier envoyé");
+  // Bug du 2 déc. : 3 PDF d'exercices avec schémas (30 pages) → avant, lecture arrêtée à 12 pages en tout, la fin perdue.
+  await go(page, "#exos", 400);
+  const pdfs = await page.evaluate(async () => {
+    await new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "vendor/jspdf.umd.min.js"; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+    const out = [];
+    for (let f = 1; f <= 3; f++) { const d = new window.jspdf.jsPDF(); for (let p = 1; p <= 10; p++) { if (p > 1) d.addPage(); d.text(`Fichier ${f} exercice ${p} : interferences`, 20, 20); for (let k = 0; k < 70; k++) d.line(20 + k * 2, 40, 30 + k * 2, 120); } out.push(btoa(d.output())); }
+    return out;
+  });
+  await page.setInputFiles("#exfile", pdfs.map((b, i) => ({ name: `exo-${i + 1}.pdf`, mimeType: "application/pdf", buffer: Buffer.from(b, "base64") })));
+  await page.waitForFunction(() => /pages? en image/.test(document.getElementById("eximg").innerText), null, { timeout: 30000 }).catch(() => {});
+  { const t = await page.locator("#eximg").innerText(); ok(["exo-1.pdf", "exo-2.pdf", "exo-3.pdf"].every(n => t.includes(n)), "prof 3 PDF : les 3 noms affichés en entier", t); }
+  if (process.env.PSHOT) await page.screenshot({ path: process.env.PSHOT + "/profpdf.png" });
+  await page.fill("#exq", "Corrige ces exercices"); await page.click("#exsend"); await page.waitForTimeout(800);
+  const b2 = await page.evaluate(() => window.__fake.exo);
+  ok(b2 && b2.doc && (b2.doc.paths || []).length === 30, "prof 3 PDF : les 30 pages en image déposées et envoyées", b2 && b2.doc && JSON.stringify(b2.doc.paths));
+  ok(b2 && b2.doc && b2.doc.text.includes("Fichier 3 exercice 10"), "prof 3 PDF : le texte de la dernière page du 3e PDF est lu", (b2 && b2.doc && b2.doc.text.slice(-120)));
   ok(!page.errors.length, "prof fichier : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
 }
 
