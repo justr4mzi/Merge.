@@ -178,7 +178,7 @@
     $("pnew").onclick = () => { if (!msgs.length && !linked) return toast("Tu es déjà dans une nouvelle discussion."); const c = newConv(); p.convs.unshift(c); p.cur = c.id; profSave(p); screenExos(); };
     $("phist").onclick = () => histDrawer(p);
     $("psnew").onclick = () => $("pnew").click();
-    histBind(app.querySelector(".pside"), p, what => { if (what === "del") screenExos(); });
+    histBind(app.querySelector(".pside"), p, what => { if (what === "del" || what === "edit") screenExos(); });
     // Quiz interactif dans la bulle : on touche une réponse, elle est corrigée tout de suite avec l'explication.
     // (on ne redessine que le quiz, pour ne pas faire sauter la conversation).
     const wireQcm = () => app.querySelectorAll("[data-qa]").forEach(b => b.onclick = () => {
@@ -356,36 +356,59 @@
     }, { passive: true });
   })();
   // Liste des discussions (panneau du téléphone et colonne fixe du PC).
+  // Historique comme dans l'appli Claude (2 déc.) : une ligne par discussion (icône + titre), sans croix.
+  // Appui long (téléphone), clic droit ou bouton « … » au survol (PC) → Épingler, Renommer, Supprimer.
   function histRows(p) {
     const list = p.convs.filter(c => c.m.length).sort((a, b) => b.at - a.at), today = localDay();
-    const when = c => { const d = localDay(new Date(c.at)); if (d === today) return "Aujourd'hui"; const y = new Date(); y.setDate(y.getDate() - 1); if (d === localDay(y)) return "Hier"; return Date.now() - c.at < 7 * 864e5 ? "7 derniers jours" : "Plus ancien"; };
-    const label = c => { const n = c.ctx.ch.length + c.ctx.s.length; return n ? plural(n, "cours lié", "cours liés") : "Discussion libre"; };
+    const when = c => { if (c.pin) return "Épinglées"; const d = localDay(new Date(c.at)); if (d === today) return "Aujourd'hui"; const y = new Date(); y.setDate(y.getDate() - 1); if (d === localDay(y)) return "Hier"; return Date.now() - c.at < 7 * 864e5 ? "7 derniers jours" : "Plus ancien"; };
+    const sorted = list.filter(c => c.pin).concat(list.filter(c => !c.pin));
     let last = "", rows = "";
-    list.forEach(c => { const g = when(c); if (g !== last) { rows += `<p class="label pdgrp">${g}</p>`; last = g; } rows += `<div class="pdrow${c.id === p.cur ? " on" : ""}"><button class="pdconv" data-conv="${c.id}"><b>${esc(c.t || "Discussion")}</b><span class="small muted">${label(c)}</span></button><button class="iconbtn flat" data-cdel="${c.id}" aria-label="Supprimer la discussion">${I.x}</button></div>`; });
+    sorted.forEach(c => { const g = when(c); if (g !== last) { rows += `<p class="label pdgrp">${g}</p>`; last = g; } rows += `<div class="pdrow${c.id === p.cur ? " on" : ""}"><button class="pdconv" data-conv="${c.id}">${c.pin ? I.pin : I.chat}<b>${esc(c.t || "Discussion")}</b></button><button class="iconbtn flat pdmore" data-cmenu="${c.id}" aria-label="Options de la discussion">${I.dots}</button></div>`; });
     return rows || '<p class="muted small">Aucune discussion pour l\'instant.</p>';
   }
-  // Ouvrir / supprimer une discussion. Supprimer : on demande confirmation, puis on reste dans l'historique
-  // (la discussion ouverte ne change que si c'est elle qu'on supprime).
   function histBind(el, p, after) {
-    el.querySelectorAll("[data-conv]").forEach(b => b.onclick = () => { p.cur = b.dataset.conv; profSave(p); after("open"); screenExos(); });
-    el.querySelectorAll("[data-cdel]").forEach(b => b.onclick = async () => {
-      const c = p.convs.find(x => x.id === b.dataset.cdel); if (!c) return;
-      if (!(await askConfirm("Supprimer cette discussion ?", "« " + (c.t || "Discussion") + " » sera effacée. Tu ne pourras pas la récupérer."))) return;
-      const wasCur = p.cur === c.id; p.convs = p.convs.filter(x => x.id !== c.id); if (wasCur) p.cur = null; profSave(p);
-      after("del", wasCur); toast("Discussion supprimée.");
+    let held = false;
+    const menu = id => {
+      const c = p.convs.find(x => x.id === id); if (!c) return;
+      sheet(`<h1 class="cmt">${esc(c.t || "Discussion")}</h1><div class="cmenu"><button class="cmi" id="cmpin">${I.pin}<span>${c.pin ? "Ne plus épingler" : "Épingler"}</span></button><button class="cmi" id="cmren">${I.edit}<span>Renommer</span></button><button class="cmi danger" id="cmdel">${I.trash}<span>Supprimer</span></button></div>`, sh => {
+        sh.querySelector("#cmpin").onclick = () => { c.pin = !c.pin; profSave(p); closeSheet(); after("edit"); };
+        sh.querySelector("#cmren").onclick = () => {
+          closeSheet();
+          sheet(`<h1>Renommer</h1><div class="stack"><div class="field"><label for="cmname">Nom de la discussion</label><input id="cmname" type="text" maxlength="60" value="${esc(c.t || "")}"></div><button class="btn" id="cmok">Enregistrer</button></div>`, s2 => {
+            const inp = s2.querySelector("#cmname"); setTimeout(() => { inp.focus(); inp.select(); }, 50);
+            const ok = () => { const v = inp.value.trim(); if (!v) return toast("Le nom ne peut pas être vide."); c.t = v.slice(0, 60); c.named = true; profSave(p); closeSheet(); after("edit"); };
+            s2.querySelector("#cmok").onclick = ok; inp.onkeydown = e => { if (e.key === "Enter") ok(); };
+          });
+        };
+        sh.querySelector("#cmdel").onclick = async () => {
+          closeSheet();
+          if (!(await askConfirm("Supprimer cette discussion ?", "« " + (c.t || "Discussion") + " » sera effacée. Tu ne pourras pas la récupérer."))) return;
+          const wasCur = p.cur === c.id; p.convs = p.convs.filter(x => x.id !== c.id); if (wasCur) p.cur = null; profSave(p);
+          after("del", wasCur); toast("Discussion supprimée.");
+        };
+      });
+    };
+    el.querySelectorAll("[data-conv]").forEach(b => {
+      b.onclick = () => { if (held) { held = false; return; } p.cur = b.dataset.conv; profSave(p); after("open"); screenExos(); };
+      b.addEventListener("contextmenu", e => { e.preventDefault(); menu(b.dataset.conv); });
+      let t = null, sx = 0, sy = 0;
+      b.addEventListener("touchstart", e => { const q = e.touches[0]; sx = q.clientX; sy = q.clientY; held = false; t = setTimeout(() => { t = null; held = true; try { navigator.vibrate && navigator.vibrate(10); } catch (er) {} menu(b.dataset.conv); }, 480); }, { passive: true });
+      b.addEventListener("touchmove", e => { const q = e.touches[0]; if (t && Math.hypot(q.clientX - sx, q.clientY - sy) > 10) { clearTimeout(t); t = null; } }, { passive: true });
+      b.addEventListener("touchend", () => { if (t) { clearTimeout(t); t = null; } });
     });
+    el.querySelectorAll("[data-cmenu]").forEach(b => b.onclick = e => { e.stopPropagation(); menu(b.dataset.cmenu); });
   }
   function histDrawer(p) {
     const old = document.getElementById("pdrawer"); if (old) old.remove();
     const el = document.createElement("div"); el.id = "pdrawer"; el.className = "pdwrap";
-    el.innerHTML = `<div class="pdshade" data-pdclose></div><aside class="pdpanel" role="dialog" aria-label="Mes discussions"><div class="row"><h2 class="grow" style="margin:0">Discussions</h2><button class="iconbtn flat" data-pdclose aria-label="Fermer">${I.x}</button></div><button class="btn" id="pdnew">${I.plus}Nouvelle discussion</button><div class="pdlist">${histRows(p)}</div></aside>`;
+    el.innerHTML = `<div class="pdshade" data-pdclose></div><aside class="pdpanel" role="dialog" aria-label="Mes discussions"><div class="row"><h2 class="grow" style="margin:0">Discussions</h2><button class="iconbtn flat" data-pdclose aria-label="Fermer">${I.x}</button></div><div class="pdlist">${histRows(p)}</div><button class="pdnewpill" id="pdnew">${I.plus}Nouvelle discussion</button></aside>`;
     document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("open"));
     const close = () => { el.classList.remove("open"); setTimeout(() => el.remove(), 200); };
     el.querySelectorAll("[data-pdclose]").forEach(b => b.onclick = close);
     el.querySelector("#pdnew").onclick = () => { el.remove(); $("pnew").click(); };
     histBind(el, p, (what, wasCur) => {
       if (what === "open") { el.remove(); return; }
-      if (wasCur) screenExos();
+      if (wasCur || what === "edit") screenExos();
       el.remove(); histDrawer(profGet()); const nd = document.getElementById("pdrawer"); if (nd) nd.classList.add("open");
     });
   }

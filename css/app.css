@@ -2157,3 +2157,26 @@ details.pplan[open] .pplsteps{padding:0 12px 10px}
 .topfill{position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 6px);background:var(--bg);pointer-events:none;z-index:26}
 body.pomo .topfill{display:none}
 @media (min-width:900px){.topfill{display:none}}
+/* Historique des discussions comme l'appli Claude (2 déc.) : icône + titre sur une ligne, pas de croix ; appui long / clic droit /
+   « … » au survol → menu Épingler, Renommer, Supprimer. Tiroir téléphone : « Nouvelle discussion » en pastille en bas. */
+.pdrow{gap:0;padding-right:0}
+.pdconv{flex-direction:row!important;align-items:center;gap:12px;min-height:48px;padding:8px 12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pdconv svg{width:19px;height:19px;flex:none;color:var(--muted)}
+.pdconv b{font-weight:600;min-width:0}
+.pdrow.on .pdconv svg{color:#b9adff}
+.pdmore{flex:none;width:44px;height:44px;color:var(--muted);opacity:0}
+.pdmore svg{width:18px;height:18px}
+@media (hover:hover) and (pointer:fine){.pdrow:hover .pdmore,.pdmore:focus-visible{opacity:1}}
+@media (hover:none),(pointer:coarse){.pdmore{display:none}}
+.pdpanel{gap:14px}
+.pdpanel .pdlist{flex:1;min-height:0;overflow-y:auto;padding-bottom:84px}
+.pdnewpill{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;border:0;background:var(--fg);color:var(--bg);font:inherit;font-weight:800;font-size:1rem;cursor:pointer;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.pdnewpill svg{width:18px;height:18px}
+.cmt{font-size:1.05rem;margin:0 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmenu{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.cmi{display:flex;align-items:center;gap:14px;min-height:54px;padding:0 18px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;font-size:1rem;font-weight:600;text-align:left;cursor:pointer}
+.cmi:last-child{border-bottom:0}
+.cmi svg{width:20px;height:20px;flex:none}
+.cmi.danger{color:#ff6b6b}
+@media (hover:hover){.cmi:hover{background:var(--card2,rgba(255,255,255,.04))}}
+.pdpanel{overflow:hidden}

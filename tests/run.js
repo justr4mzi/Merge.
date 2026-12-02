@@ -1678,7 +1678,7 @@ async function profPc(browser) {
     ok(m.ai >= 600 && m.cpBottom > m.H - 60, tag + " : réponses lisibles et barre de message en bas", JSON.stringify(m));
     await page.click("#psnew"); await page.waitForTimeout(150); ok(await page.locator(".exmsg").count() === 0, tag + " : nouvelle discussion depuis la colonne");
     await page.click(".pside [data-conv]"); await page.waitForTimeout(150); ok(await page.locator(".exmsg").count() >= 1, tag + " : rouvrir une discussion depuis la colonne");
-    await page.click(".pside [data-cdel]"); await page.waitForTimeout(150); ok(await page.locator("#confirm").count() === 1, tag + " : suppression demande confirmation");
+    await page.click(".pside [data-cmenu]"); await page.waitForTimeout(150); ok(await page.locator("#sheet #cmpin").count() === 1 && await page.locator("#sheet #cmren").count() === 1, tag + " : menu … de la discussion (épingler, renommer, supprimer)"); await page.click("#sheet #cmdel"); await page.waitForTimeout(150); ok(await page.locator("#confirm").count() === 1, tag + " : suppression demande confirmation");
     await page.click('#confirm [data-c="0"]').catch(() => page.keyboard.press("Escape")); await page.waitForTimeout(200);
     await page.click(".pside [data-conv]"); await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(SHOTS, "prof-pc-" + w + ".png") });
@@ -1980,9 +1980,20 @@ async function exos(browser) {
       await page.waitForTimeout(300); ok(await page.locator("#pdrawer.open").count() === 1, tag + " : glisser vers la droite ouvre l'historique");
     }
     // Supprimer une discussion : confirmation, et on reste dans l'historique.
-    await page.click("#pdrawer .pdrow:not(.on) [data-cdel]"); await page.waitForTimeout(150);
+    ok(await page.locator("#pdrawer [data-cdel]").count() === 0, tag + " : pas de croix sur les discussions (comme Claude)");
+    await page.locator("#pdrawer .pdrow:not(.on) [data-conv]").dispatchEvent("contextmenu"); await page.waitForTimeout(150);
+    ok(await page.locator("#sheet #cmren").count() === 1, tag + " : appui long → Épingler, Renommer, Supprimer");
+    await page.click("#sheet #cmdel"); await page.waitForTimeout(150);
     ok(await page.locator("#confirm").count() === 1 && await page.locator("#pdrawer [data-conv]").count() === 2, tag + " : supprimer demande confirmation, rien n'est supprimé avant");
     await page.click('#confirm [data-c="0"]'); await page.waitForTimeout(150); ok(await page.locator("#confirm").count() === 0 && await page.locator("#pdrawer [data-conv]").count() === 2, tag + " : Annuler ne supprime rien");
+    // Renommer et épingler par le menu.
+    await page.locator("#pdrawer .pdrow:not(.on) [data-conv]").dispatchEvent("contextmenu"); await page.waitForTimeout(150);
+    await page.click("#sheet #cmren"); await page.waitForTimeout(150); await page.fill("#cmname", "Méthode de révision"); await page.click("#cmok"); await page.waitForTimeout(250);
+    ok((await page.locator("#pdrawer").innerText()).includes("Méthode de révision"), tag + " : discussion renommée");
+    await page.locator("#pdrawer .pdrow:not(.on) [data-conv]").dispatchEvent("contextmenu"); await page.waitForTimeout(150);
+    await page.click("#sheet #cmpin"); await page.waitForTimeout(250);
+    ok((await page.locator("#pdrawer").innerText()).includes("Épinglées"), tag + " : discussion épinglée en haut");
+    if (process.env.PSHOT) await page.screenshot({ path: process.env.PSHOT + "/drawer.png" });
     await page.click("#pdrawer .pdrow:not(.on) [data-conv]"); await page.waitForTimeout(150); ok((await txt(page)).includes("Comment bien réviser ?"), tag + " : reprendre une ancienne discussion");
     // Depuis un chapitre : le chapitre est lié.
     if (w === 390) await page.screenshot({ path: path.join(SHOTS, "prof-conv-390.png") });
