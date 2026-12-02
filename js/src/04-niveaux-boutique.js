@@ -95,32 +95,15 @@
     { id: "d-diamant", type: "carte", n: "Cartes diamant", v: "diamant", lv: 40 }, { id: "t-legendevivante", type: "titre", n: "Légende vivante", lv: 50 },
   ];
   // Cadeaux en vrai (comptes activés dans /admin) : du petit plaisir au gros cadeau, 1 pièce ≈ 1 bonne réponse.
-  // À échanger avec Ramzi : le bon affiché sert de capture d'écran à lui envoyer, et la demande apparaît dans /admin.
-  const GIFT_GIVER = "Ramzi";
-  const GIFTS = [
-    { id: "bisou", n: "Un gros bisou", d: "Le plus doux des cadeaux. À réclamer quand tu veux.", price: 200 },
-    { id: "milkyway", n: "Un Milky Way", d: "Une petite pause sucrée bien méritée.", price: 350 },
-    { id: "kinder", n: "Des Kinder", d: "Un paquet de Kinder rien que pour toi.", price: 350 },
-    { id: "reeses", n: "Des Reese's", d: "Un paquet de Reese's, puisque je sais que t'aimes ça.", price: 350 },
-    { id: "icedtea", n: "Un Ice Tea", d: "Pour une pause rafraîchissante.", price: 350 },
-    { id: "cocazero", n: "Un Coca Zéro", d: "Bien frais.", price: 350 },
-    { id: "redbull", n: "Une Red Bull pêche", d: "(T'inquiète, ça fait du bien.)", price: 400 },
-    { id: "bretznature", n: "Des chips Bretz crêpe nature", d: "Le paquet de chips Bretz saveur crêpe nature.", price: 500 },
-    { id: "bretzpesto", n: "Des chips Bretz pesto mozzarella", d: "Le paquet de chips Bretz pesto mozzarella.", price: 500 },
-    { id: "crepes", n: "Des crêpes maison à l'El Mordjene", d: "Faites maison par Ramzi (ou Siryne), avec de l'El Mordjene.", price: 550 },
-    { id: "gout", n: "Ramzi goûte un truc qu'il n'aime pas", d: "Tu choisis le truc, je goûte. (S'il te plaît, pas un truc que je déteste.)", price: 650 },
-    { id: "massage", n: "Un massage", d: "Avec les finitions en option.", price: 650 },
-    { id: "tacoscoq", n: "Un tacos aux coquillettes", d: "Puisque je sais que t'adores ça.", price: 800 },
-    { id: "kazdal", n: "Un repas à la Kazdalerie", d: "(Je vais te le chercher, car tu ne peux pas aller à la Guillotière.)", price: 1000 },
-    { id: "tasty", n: "Un Tasty Crousty", d: "Sucré, bien sûr, car tu n'aimes pas le piquant.", price: 1000 },
-    { id: "pizza", n: "Une pizza lyonnaise à la Tasty Pizza", d: "Une bonne pizza de chez Tasty Pizza.", price: 1000 },
-    { id: "blackwhite", n: "Un Black and White", d: "Un repas au Black and White, offert.", price: 1350 },
-    { id: "cinema", n: "Une place de cinéma", d: "Le film de ton choix, sur grand écran. (Et on pourra bien se câliner.)", price: 1350 },
-    { id: "surprise", n: "La surprise", d: "Le plus gros palier. On ne dit rien : c'est une surprise.", price: 3350 },
-    { id: "balade", n: "Une balade en voiture", d: "(Quand j'aurai le permis.) Je t'emmène où tu veux.", price: 9999999 },
-  ];
-  // Prix des cadeaux en vrai augmentés d'un tiers (15 nov.), arrondis à 10 pièces.
-  GIFTS.forEach(x => { if (x.price > 0) x.price = Math.round(x.price * 4 / 3 / 10) * 10; });
+  // Le bon affiché sert de capture d'écran à envoyer à celui qui offre, et la demande apparaît dans /admin.
+  // La liste n'est plus dans le code (2 déc., dépôt public) : elle est dans la base (app_secrets « gifts »), lue par la
+  // fonction SQL my_gifts() seulement pour les comptes activés. Format : { giver: "Prénom", items: [{ id, n, d, price }] }.
+  let GIFT_GIVER = "le créateur", GIFTS = [];
+  async function loadGifts() {
+    try { const r = await sb.rpc("my_gifts"); const d = !r.error && r.data; if (!d || !Array.isArray(d.items)) return false;
+      GIFT_GIVER = String(d.giver || GIFT_GIVER); GIFTS = d.items.filter(x => x && x.id && x.n && x.price > 0).sort((x, y) => x.price - y.price); return GIFTS.length > 0; }
+    catch (e) { return false; }
+  }
   const GIFT_SHELVES = [["Petits plaisirs", 0, 649], ["Cadeaux", 650, 1349], ["Gros cadeaux", 1350, Infinity]];
   // Bon à envoyer en capture d'écran : nom du cadeau, prénom, date, numéro du bon.
   function voucherHtml(c, g) {
@@ -136,7 +119,7 @@
   const RTYPES = [["titre", "Titres"], ["couleur", "Couleurs"], ["fond", "Fonds animés"], ["mascotte", "Mascotte"], ["carte", "Style des flashcards"], ["flamme", "Flamme de série"], ["son", "Sons"], ["confettis", "Animations de réussite"]];
   const CHEST_EVERY = 3000;
   const rwState = () => { const d = jget("merge.rewards", null) || {}; return { equip: d.equip || {}, chest: d.chest || [], opened: d.opened || 0, buys: d.buys || [], lvl: d.lvl == null ? null : d.lvl, freeChests: d.freeChests || 0, custom: d.custom || {}, xp0: +d.xp0 || 0, season: d.season || 0 }; };
-  // Remise à zéro pour tout le monde (saison 2, 14 nov. 2026, demandée par Ramzi) : niveau, pièces, achats, couleurs, titres et coffres repartent de zéro.
+  // Remise à zéro pour tout le monde (saison 2, 14 nov. 2026, demandée par le créateur) : niveau, pièces, achats, couleurs, titres et coffres repartent de zéro.
   // Les cartes et leur progression ne changent pas ; seuls les points de jeu repartent de zéro (xp0). Les bons cadeaux déjà demandés restent dans « Mes bons ».
   const SEASON = 2;
   function seasonReset() {
@@ -280,6 +263,7 @@
     let access = false, claims = [];
     if (!state.offline) {
       try { const a = await sb.from("gift_access").select("user_id").maybeSingle(); access = !a.error && !!a.data; } catch (e) { access = false; }
+      if (access && !GIFTS.length) access = await loadGifts();
       if (access) { try { const c = await sb.from("gift_claims").select("*").order("created_at", { ascending: false }); claims = c.data || []; } catch (e) { claims = []; } }
     }
     if (location.hash !== here) return;

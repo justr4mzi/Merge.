@@ -10,4 +10,4 @@ Aucun code n'a été copié depuis Anki ni depuis Nibomo.
 La roue dentée de la barre du bas reprend le dessin « settings » de Lucide (https://lucide.dev), licence ISC : Copyright (c) Lucide Contributors. Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted.
 - html2canvas-pro 2.5.0, licence MIT (PDF des fiches sur iPhone, chargée seulement pour imprimer)
 - jsPDF 2.5.2, licence MIT (PDF des fiches sur iPhone, chargée seulement pour imprimer)
-- Images de la musique de fond (`images/lofi/lofi-etude.jpg`, `images/lofi/lofi-noel.jpg`) : fournies par Ramzi, illustrations de la chaîne Lofi Girl, recadrées et réduites à 960 px. Œuvres protégées : à remplacer ou à faire autoriser par Lofi Girl si Merge devient public.
+- Images de la musique de fond (`images/lofi/lofi-etude.jpg`, `images/lofi/lofi-noel.jpg`) : fournies par le créateur, illustrations de la chaîne Lofi Girl, recadrées et réduites à 960 px. Œuvres protégées : à remplacer ou à faire autoriser par Lofi Girl si Merge devient public.

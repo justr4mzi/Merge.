@@ -1,4 +1,4 @@
--- v16 (lancée par Ramzi dans l'éditeur SQL le 14 nov. 2026 au matin). Corbeille 30 jours.
+-- v16 (lancée par le créateur dans l'éditeur SQL le 14 nov. 2026 au matin). Corbeille 30 jours.
 -- La fonction purge_my_trash supprime seulement ce qui est dans la corbeille depuis plus de 30 jours.
 alter table public.subjects add column if not exists deleted_at timestamptz;
 alter table public.chapters add column if not exists deleted_at timestamptz;

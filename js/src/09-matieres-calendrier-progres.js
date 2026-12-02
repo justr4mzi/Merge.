@@ -2,7 +2,7 @@
   // « Gérer le chapitre » : menu déroulant avec seulement la gestion du chapitre. Les modes (cartes difficiles, examen blanc) sont dans la liste des modes ;
   // créer ou ajouter des cartes se fait dans la section des cartes.
   function chapterToolsHtml(id) {
-    return `<details class="card pad drop" id="tools"><summary><span class="mico">${I.gear}</span><b class="grow">Gérer le chapitre</b></summary><div class="stack"><div class="chips"><button class="chip" id="tNotes">Mes notes</button><button class="chip" id="tRename">Renommer</button><button class="chip" id="tColor">Couleur</button><button class="chip" id="tMove">Ranger dans un dossier</button><button class="chip" id="tShare">Partager</button><button class="chip" id="tExport">Exporter les cartes</button><button class="chip danger" id="tDel">Supprimer</button></div><div id="toolbox"></div></div></details>`;
+    return `<details class="card pad drop" id="tools"><summary><span class="mico">${I.gear}</span><b class="grow">Gérer le chapitre</b></summary><div class="stack"><div class="chips"><button class="chip" id="tNotes">Mes notes</button><button class="chip" id="tFiles">Fichiers importés</button><button class="chip" id="tRename">Renommer</button><button class="chip" id="tColor">Couleur</button><button class="chip" id="tMove">Ranger dans un dossier</button><button class="chip" id="tShare">Partager</button><button class="chip" id="tExport">Exporter les cartes</button><button class="chip danger" id="tDel">Supprimer</button></div><div id="toolbox"></div></div></details>`;
   }
   function wireChapterTools(id, ch, cards) {
     if ($("tMore")) $("tMore").onclick = () => moreCards(id, $("tMore"));
@@ -21,6 +21,17 @@
       };
       let sh = null; try { const r = await sb.from("chapter_shares").select("token,active").eq("chapter_id", id).maybeSingle(); sh = r.data; } catch (e) { sh = null; }
       paint(sh);
+    };
+    // Fichiers importés (2 déc.) : pour savoir ce qui a déjà été importé dans ce chapitre (nombre de fichiers, noms, date).
+    $("tFiles").onclick = async () => {
+      box.innerHTML = '<p class="muted">Chargement…</p>';
+      let rows = [];
+      try { const r = await sb.from("sources").select("filename,pages,created_at").eq("chapter_id", id).order("created_at", { ascending: true }); rows = r.data || []; } catch (e) { rows = []; }
+      const imps = rows.map(r => ({ names: String(r.filename || "Cours").split(/, (?=[^,]+\.[a-z0-9]{2,5}(?:,|$))/i).map(x => x.trim()).filter(Boolean), pages: r.pages, at: r.created_at }));
+      const n = imps.reduce((k, x) => k + (x.names[0] === "Texte collé" ? 0 : x.names.length), 0);
+      const day = d => { try { return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }); } catch (e) { return ""; } };
+      box.innerHTML = !imps.length ? `<p class="note">Aucun import enregistré pour ce chapitre (cartes ajoutées à la main ou chapitre reçu d'un ami).</p>`
+        : `<div class="stack impfiles"><p class="small"><b>${plural(n, "fichier importé", "fichiers importés")}</b> en ${plural(imps.length, "import", "imports")}</p>${imps.map(x => `<div class="impf"><span class="small muted">${esc(day(x.at))}${x.pages ? " · " + plural(x.pages, "page", "pages") : ""}</span>${x.names.map(nm => `<span class="impn">${I.book}<span>${esc(nm)}</span></span>`).join("")}</div>`).join("")}</div>`;
     };
     $("tColor").onclick = () => {
       box.innerHTML = `<div class="field"><span class="label">Couleur du chapitre</span><div id="ccol">${colorPick(okColor(ch.color) ? ch.color : (s && s.color))}</div></div>`;
@@ -208,7 +219,7 @@
         <p class="small pnote">${lv.xp} points. 10 par bonne réponse, 2 par erreur, 100 par chapitre maîtrisé. ${streakInfo().left ? "Gel de série dispo cette semaine." : "Gel de série déjà utilisé cette semaine."}</p></div>
       ${bp.length ? `<div class="card pad stack"><h2>Prochains badges</h2>${bp.map(b => `<div class="pbadge"><div class="row between"><span>${esc(b.name)}</span><span class="small muted">${b.label}</span></div><div class="bar"><i style="width:${Math.round(Math.min(1, b.cur / b.goal) * 100)}%"></i></div></div>`).join("")}${won.length ? `<p class="small muted">Déjà gagnés : ${won.map(b => esc(b[0])).join(" · ")}</p>` : ""}</div>` : `<div class="card pad"><b>Tous les badges sont à toi.</b></div>`}
       <div class="pgrid6"><a class="card ptile pshop" href="#boutique"><span class="mico">${I.coin}</span><span class="grow" style="min-width:0"><b>Boutique</b><span class="small muted">${plural(coins, "pièce", "pièces")}${coinsInfo().locked ? " · " + coinsInfo().locked + " en jeu" : ""}</span></span></a>${go("duo", "duo", "Duo", "Réviser à deux")}${go("recompenses", "star", "Récompenses", "Coffres, cadeaux")}${go("bilan", "chart", "Bilan", "Ta semaine")}${go("erreurs", "trap", "Erreurs", "Cartes ratées")}<button class="card ptile" id="pstats"><span class="mico">${I.chart}</span><span class="grow" style="min-width:0"><b>Par chapitre</b><span class="small muted">Statistiques</span></span></button></div>
-      <div class="tiles"><div class="card tile"><b>${streak()}</b><span>${streak() === 0 ? "révise aujourd'hui pour lancer ta série" : streak() === 1 ? "jour d'affilée" : "jours d'affilée"}</span></div><div class="card tile"><b>${cards7}</b><span>cartes en 7 jours</span></div><div class="card tile"><b>${mins}</b><span>minutes en 7 jours</span></div><div class="card tile"><b>${mastery(state.cards)} %</b><span>maîtrise moyenne</span></div></div>
+      <div class="tiles"><div class="card tile"><b>${streak()}</b><span>${streak() > 1 ? "jours de série" : "jour de série"}</span></div><div class="card tile"><b>${cards7}</b><span>cartes en 7 jours</span></div><div class="card tile"><b>${mins}</b><span>minutes en 7 jours</span></div><div class="card tile"><b>${mastery(state.cards)} %</b><span>maîtrise moyenne</span></div></div>
       <div class="card pad stack"><h2>Cartes révisées, 14 derniers jours</h2><div class="bars" role="img" aria-label="Cartes révisées par jour sur 14 jours">${d14.map(d => `<div><i style="height:${Math.max(3, d.cards_reviewed / max * 100)}%" class="${d.cards_reviewed ? "" : "zero"}" title="${d.cards_reviewed}"></i><span>${d.label}</span></div>`).join("")}</div></div>
       <div class="stack"><h2>Par matière</h2><div class="grid">${state.subjects.map(s => { const chs = state.chapters.filter(c => c.subject_id === s.id), cs = state.cards.filter(k => chs.some(c => c.id === k.chapter_id)), m = mastery(cs); return `<a class="card subject" style="--c:${esc(s.color)}" href="#matiere-${s.id}"><div class="row between"><div class="row"><span class="dot"></span><b>${esc(s.name)}</b></div><span class="small muted">${m} %</span></div><div class="bar"><i style="width:${m}%"></i></div></a>`; }).join("") || '<p class="muted">Aucune matière.</p>'}</div></div>
       <div class="card pad stack"><h2>Mes notes</h2><div id="notes"><p class="muted">Chargement…</p></div></div>`;

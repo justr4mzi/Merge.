@@ -102,10 +102,10 @@
     const s = state.subjects.find(x => x.id === id); if (!s) { location.hash = "#accueil"; return; }
     drawTabs("matieres"); // barre du bas visible : on peut revenir à l'accueil d'un geste
     const chs = state.chapters.filter(c => c.subject_id === id), groups = state.groups.filter(g => g.subject_id === id), loose = chs.filter(c => !groups.some(g => g.id === c.group_id));
-    // Matière, design E « Plan de révision » (choisi par Ramzi, 17 nov.) : en haut ce qu'il faut réviser aujourd'hui (le chapitre
+    // Matière, design E « Plan de révision » (choisi par le créateur, 17 nov.) : en haut ce qu'il faut réviser aujourd'hui (le chapitre
     // le moins maîtrisé qui a des cartes à revoir) avec un gros bouton « Réviser » ; les contrôles en lignes compactes ; les chapitres
     // du moins au plus maîtrisé juste après ; puis 4 tuiles égales (toute la matière, dossiers, méthode, vrais sujets) ; les contrôles
-    // en petit tout en bas (on les ajoute surtout depuis le calendrier ou le planning). Revu le 17 nov. à la demande de Ramzi.
+    // en petit tout en bas (on les ajoute surtout depuis le calendrier ou le planning). Revu le 17 nov. à la demande du créateur.
     const ups = isFree(s) ? [] : ctrlsOf(id).filter(c => c.d >= localDay()), ic = subjIcon(s.name);
     const rst2 = restedChapters(), info = chs.map(c => { const cs = cardsOf(c.id); return { c, n: cs.length, m: cs.length ? mastery(cs) : -1, due: rst2.has(c.id) ? 0 : cs.filter(fsrsDue).length }; });
     const todo = info.filter(x => x.n && x.due).sort((x, y) => x.m - y.m || y.due - x.due)[0] || info.filter(x => x.n && x.m < 100).sort((x, y) => x.m - y.m)[0];

@@ -294,7 +294,7 @@ async function stepRun(id: string) {
       const pending = segs.map((s, i) => (s.path && st.texts[i] == null ? i : -1)).filter((i) => i >= 0);
       const total = segs.filter((s) => s.path).length, batches: number[][] = [];
       // Lots de 2 pages (1 seule si un lot a déjà été coupé faute de temps) : avec Gemini 4 Hydrogen en réflexion « medium »,
-      // 4 diapositives chargées d'un coup dépassaient la limite de temps de l'étape (import bloqué, 26 nov., Déborah).
+      // 4 diapositives chargées d'un coup dépassaient la limite de temps de l'étape (import bloqué, 26 nov., une élève).
       const per = stall ? 1 : 2;
       for (let i = 0; i < pending.length; i += per) batches.push(pending.slice(i, i + per));
       let next = 0;
@@ -430,7 +430,7 @@ async function stepRun(id: string) {
       if (!cards.length && !already) throw new Error("L'IA n'a créé aucune carte à partir de ce cours.");
       const notes: string[] = (P.notes ?? []).slice(0, 8);
       const pageOf = (q: unknown) => { const k = normQ(q).slice(0, 40); if (k.length < 8) return null; const i = segs.findIndex((s, j) => s.path && normQ(st.texts[j]).includes(k)); return i >= 0 ? segs[i].path : null; };
-      const src = await admin.from("sources").insert({ user_id: uid, chapter_id: job.chapter_id, filename: clip(P.label || "Cours", 300), mime: P.mime ?? "mixte", pages: P.pages ?? null, extracted_text: full });
+      const src = await admin.from("sources").insert({ user_id: uid, chapter_id: job.chapter_id, filename: clip(P.label || "Cours", 2000), mime: P.mime ?? "mixte", pages: P.pages ?? null, extracted_text: full });
       if (src.error) throw new Error(src.error.message);
       const old = await admin.from("summaries").select("edited_by_user,markdown").eq("chapter_id", job.chapter_id).maybeSingle();
       if (!old.data) await admin.from("summaries").insert({ user_id: uid, chapter_id: job.chapter_id, markdown: st.summary || "" });
@@ -579,7 +579,7 @@ Deno.serve(async (req) => {
       serviceAccount();
       const img = segs.some((s: Any) => s.path);
       const ins = await admin.from("import_jobs").insert({ user_id: uid, chapter_id: ch.id, status: "running", stage: img ? "img" : "gen", progress: img ? 10 : 60, message: img ? "L'IA lit les photos et les schémas…" : "L'IA prépare le résumé et les cartes…",
-        payload: { segs, n: body.auto === true ? 0 : Number(body.n) || 40, auto: body.auto === true, label: clip(body.label, 300), mime: clip(body.mime, 40), pages: Number(body.pages) || null, notes: (body.notes ?? []).slice(0, 8).map((x: Any) => clip(x, 300)), avoid: (body.avoid ?? []).slice(0, 200).map((x: Any) => clip(x, 160)) } }).select("id").single();
+        payload: { segs, n: body.auto === true ? 0 : Number(body.n) || 40, auto: body.auto === true, label: clip(body.label, 2000), mime: clip(body.mime, 40), pages: Number(body.pages) || null, notes: (body.notes ?? []).slice(0, 8).map((x: Any) => clip(x, 300)), avoid: (body.avoid ?? []).slice(0, 200).map((x: Any) => clip(x, 160)) } }).select("id").single();
       if (ins.error) return json({ error: "erreur", detail: ins.error.message }, 500);
       background(step(ins.data.id));
       return json({ job_id: ins.data.id });

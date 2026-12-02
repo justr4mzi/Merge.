@@ -167,7 +167,7 @@ Deno.serve(async (req) => {
     // deno-lint-ignore no-explicit-any
     let out: any = {};
     let tin = 0, tout = 0;
-    // Réflexion « medium » au minimum partout (choix de Ramzi, 25 nov.) : moins d'erreurs, même pour le Prof et les corrections.
+    // Réflexion « medium » au minimum partout (choix du créateur, 25 nov.) : moins d'erreurs, même pour le Prof et les corrections.
     const thin = "medium";
     const run = async (parts: Part[], wantJson: boolean, temp = 0.2) => {
       const r = await gemini(sa, sys, parts, wantJson, temp, thin);

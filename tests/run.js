@@ -56,7 +56,7 @@ async function flows(browser) {
   await page.screenshot({ path: path.join(SHOTS, "flux-inscription-accueil.png"), fullPage: true });
   await page.click("#next"); await page.waitForTimeout(100);
   ok((await txt(page)).includes("Étape 1 sur 4"), "inscription : étape 1");
-  await page.fill("#prenom", "Ramzi"); await page.click("#next"); await page.click("#next");
+  await page.fill("#prenom", "Alex"); await page.click("#next"); await page.click("#next");
   ok(await page.locator(".picker .cal button.day").count() >= 28, "inscription : grille du mois complète");
   await page.click(".picker button.day:not([disabled]) >> nth=-1"); await page.waitForTimeout(80);
   ok(await page.locator('.picker button.day[aria-pressed="true"]').count() === 1, "inscription : jour sélectionné");
@@ -177,7 +177,7 @@ async function flows(browser) {
 
   // --- base non migrée (sans la migration v6)
   page = await open(browser, { w: 390, h: 844, theme: "light", legacy: true });
-  ok((await txt(page)).includes("Salut Ramzi"), "base non migrée : l'appli démarre");
+  ok((await txt(page)).includes("Salut Alex"), "base non migrée : l'appli démarre");
   await go(page, "#cartes-c1"); await page.click("#no"); await page.click("#yes"); await page.waitForTimeout(150);
   ok(await page.evaluate(() => window.__fake.DB.cards.some(c => c.right_count === 1)), "base non migrée : révisions enregistrées");
   await go(page, "#trous-c1"); await page.click("#mk"); await page.waitForTimeout(300); const c1 = await page.evaluate(() => window.__fake.calls); await go(page, "#accueil"); await go(page, "#trous-c1");
@@ -229,7 +229,7 @@ async function fixtures() {
 async function v7(browser) {
   let page = await open(browser, { w: 1280, h: 800, theme: "dark", seed: "vide" });
   await page.click("#next"); await page.waitForTimeout(100);
-  await page.fill("#prenom", "Ramzi"); await page.selectOption("#classe", "Terminale STI2D"); await page.click("#next"); await page.waitForTimeout(250);
+  await page.fill("#prenom", "Alex"); await page.selectOption("#classe", "Terminale STI2D"); await page.click("#next"); await page.waitForTimeout(250);
   let t = await txt(page);
   ok(["2I2D", "SIN", "ITEC", "EE", "AC"].every(m => t.includes(m)), "v7 inscription : matières STI2D proposées");
   ok(t.includes("Chinois"), "v7 inscription : matières partagées par la classe proposées");
@@ -623,7 +623,7 @@ async function plusOptions(browser) {
   ok(!page.errors.length, "plus d'options : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
 }
 
-// Cartes avec formules (capture de Ramzi : « Quelle est la formule Q liant… » coupé en colonnes) : jamais de colonnes, téléphone et PC.
+// Cartes avec formules (capture de Alex : « Quelle est la formule Q liant… » coupé en colonnes) : jamais de colonnes, téléphone et PC.
 async function cartesFormules(browser) {
   for (const [w, h] of [[390, 844], [1440, 900]]) {
     const page = await open(browser, { w, h, theme: "dark", extra: { formules: "1" } }), tag = "cartes formules " + w;
@@ -683,7 +683,7 @@ async function adminPage(browser) {
   for (const [w, h] of [[390, 844], [1440, 900]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h } }), page = await ctx.newPage(), tag = "admin " + w, errors = [], sent = [];
     page.on("pageerror", e => errors.push(e.message)); page.on("dialog", d => d.accept());
-    const users = [{ id: "u1", name: "Ramzi", email: "r@x.fr", classe: "Terminale", chapters: 4, cards: 120, last_seen_at: new Date().toISOString(), screen: { d: 60, w: 600, m: 2000, all: 9000 }, ai: { all: 30, d: 2 }, wallet: null }, { id: "u2", name: "Esteban", email: "e@x.fr", classe: "Terminale", chapters: 0, cards: 0, last_seen_at: null, screen: { d: 0, w: 0, m: 0, all: 0 }, ai: { all: 0, d: 0 }, wallet: null }];
+    const users = [{ id: "u1", name: "Alex", email: "r@x.fr", classe: "Terminale", chapters: 4, cards: 120, last_seen_at: new Date().toISOString(), screen: { d: 60, w: 600, m: 2000, all: 9000 }, ai: { all: 30, d: 2 }, wallet: null }, { id: "u2", name: "Sam", email: "e@x.fr", classe: "Terminale", chapters: 0, cards: 0, last_seen_at: null, screen: { d: 0, w: 0, m: 0, all: 0 }, ai: { all: 0, d: 0 }, wallet: null }];
     await page.route(/functions\/v1\/admin/, async r => { const b = JSON.parse(r.request().postData() || "{}"); sent.push(b);
       const body = b.action === "chapters_of" ? { chapters: [{ id: "c1", name: "La cellule", subject: "SVT", cards: 30 }, { id: "c2", name: "Le neurone", subject: "SVT", cards: 25 }] } : b.action === "transfer" ? { done: b.chapters.map(id => ({ name: id === "c1" ? "La cellule" : "Le neurone", cards: 30, subject: "SVT" })) } : { users, gifts: { ready: true, access: [], claims: [] }, generated_at: new Date().toISOString() };
       await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) }); });
@@ -695,13 +695,13 @@ async function adminPage(browser) {
     ok(await page.locator("#tlist input[type=checkbox]").count() === 2, tag + " : les chapitres de l'élève s'affichent");
     await page.check('#tlist input[value="c2"]'); await page.selectOption("#tto", "u2"); await page.click("#tgo"); await page.waitForTimeout(300);
     const tr = sent.find(x => x.action === "transfer");
-    ok(tr && tr.to === "u2" && tr.chapters.join() === "c2", tag + " : copie envoyée (vers Esteban, chapitre coché)", JSON.stringify(tr));
+    ok(tr && tr.to === "u2" && tr.chapters.join() === "c2", tag + " : copie envoyée (vers Sam, chapitre coché)", JSON.stringify(tr));
     ok((await page.locator("#tmsg").innerText()).includes("Le neurone"), tag + " : message de confirmation");
     const sm = await page.evaluate(() => [...document.querySelectorAll("button, select")].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height < 43.5; }).map(e => e.tagName + ":" + e.textContent.trim().slice(0, 20)));
     ok(!sm.length, tag + " : boutons de 44 px", sm.join(" | "));
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "admin-" + w + ".png") });
     await page.click('[data-tab="eleves"]'); await page.waitForTimeout(150);
-    ok((await page.locator("body").innerText()).includes("Esteban") && !(await page.locator("#tfrom").isVisible()), tag + " : onglet Élèves");
+    ok((await page.locator("body").innerText()).includes("Sam") && !(await page.locator("#tfrom").isVisible()), tag + " : onglet Élèves");
     const o = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth })); ok(o.sw <= o.iw, tag + " : pas de débordement", JSON.stringify(o));
     ok(!errors.length, tag + " : aucune erreur JavaScript", errors.slice(0, 3).join(" | ")); await ctx.close();
   }
@@ -1132,16 +1132,16 @@ async function rappels(browser) {
   }
   ok(L.MESSAGES.danger[0] === "{p}, ta série de {n} jours se termine ce soir. 5 minutes suffisent.", "rappels : message de série demandé");
   const prefs = o => Object.assign(L.prefsOf({ reminder_time: "18:00:00" }), o), SAT = "2026-11-14", TUE = "2026-11-17";
-  const base = o => Object.assign({ minutes: 18 * 60 + 5, day: TUE, prefs: prefs(), sub: { endpoint: "https://push/x" }, name: "Ramzi", studied: false, streak: 0, due: 3, examToday: [], examSoon: [] }, o);
+  const base = o => Object.assign({ minutes: 18 * 60 + 5, day: TUE, prefs: prefs(), sub: { endpoint: "https://push/x" }, name: "Alex", studied: false, streak: 0, due: 3, examToday: [], examSoon: [] }, o);
   ok(JSON.stringify(L.prefsOf({})) === JSON.stringify({ enabled: true, quietWeekend: false, quietHolidays: false, zone: "A", reminderTime: "18:00" }), "rappels : réglages par défaut");
-  let r = L.decide(base()); ok(r && r.kind === "due" && r.body.includes("Ramzi") && r.body.includes("3 cartes") && r.patch.last_sent === TUE, "rappels : rappel du jour si pas encore révisé", JSON.stringify(r));
+  let r = L.decide(base()); ok(r && r.kind === "due" && r.body.includes("Alex") && r.body.includes("3 cartes") && r.patch.last_sent === TUE, "rappels : rappel du jour si pas encore révisé", JSON.stringify(r));
   ok(L.decide(base({ minutes: 17 * 60 })) === null, "rappels : rien avant l'heure choisie");
   ok(L.decide(base({ sub: { endpoint: "e", last_sent: TUE } })) === null, "rappels : un seul rappel du jour");
   r = L.decide(base({ studied: true })); ok(r && r.kind === "praise" && r.patch.last_praise_sent === TUE, "rappels : déjà révisé, « Bien joué » si pas cette semaine", JSON.stringify(r));
   ok(L.decide(base({ studied: true, sub: { endpoint: "e", last_praise_sent: "2026-11-12" } })) === null, "rappels : déjà révisé, rien si « Bien joué » il y a moins de 7 jours");
   ok(L.decide(base({ studied: true, sub: { endpoint: "e", last_praise_sent: "2026-11-10" } }))?.kind === "praise", "rappels : « Bien joué » de nouveau après 7 jours");
   const at21 = o => base(Object.assign({ minutes: 21 * 60 + 2, streak: 4 }, o));
-  r = L.decide(at21()); ok(r && r.kind === "danger" && /Ramzi.*4 jours/.test(r.body) && r.patch.last_streak_sent === TUE && !r.patch.last_sent, "rappels : série en danger à 21 h", JSON.stringify(r));
+  r = L.decide(at21()); ok(r && r.kind === "danger" && /Alex.*4 jours/.test(r.body) && r.patch.last_streak_sent === TUE && !r.patch.last_sent, "rappels : série en danger à 21 h", JSON.stringify(r));
   ok(L.decide(at21({ studied: true })) === null && L.decide(at21({ streak: 1 })) === null && L.decide(at21({ sub: { endpoint: "e", last_streak_sent: TUE } })) === null, "rappels : série en danger seulement si pas révisé, série de 2 jours et une fois par jour");
   r = L.decide(at21({ prefs: prefs({ reminderTime: "21:00" }) })); ok(r && r.kind === "danger" && r.patch.last_sent === TUE, "rappels : à 21 h le rappel de série remplace celui du jour", JSON.stringify(r));
   const we = prefs({ quietWeekend: true });
@@ -1211,7 +1211,7 @@ async function matieresTactile(browser) {
   await page.addInitScript(() => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1"); localStorage.clear(); localStorage.setItem("fake.seed", "vide"); localStorage.setItem("fake.theme", "dark"); });
   await page.goto(BASE + "/"); await page.waitForSelector("#app > *");
   ok(!(await page.evaluate(() => matchMedia("(hover:hover) and (pointer:fine)").matches)), "tactile : l'iPhone simulé n'a pas de survol");
-  await page.tap("#next"); await page.fill("#prenom", "Ramzi"); await page.selectOption("#classe", "Terminale STI2D"); await page.tap("#next"); await page.waitForTimeout(300);
+  await page.tap("#next"); await page.fill("#prenom", "Alex"); await page.selectOption("#classe", "Terminale STI2D"); await page.tap("#next"); await page.waitForTimeout(300);
   const look = m => page.evaluate(m => { const b = document.querySelector(`[data-m="${m}"]`), c = getComputedStyle(b); return { on: b.getAttribute("aria-pressed"), bg: c.backgroundColor, bd: c.borderColor }; }, m);
   const off = await look("Espagnol");
   for (const m of ["Allemand", "Allemand", "Maths", "Maths", "Anglais"]) { await page.tap(`[data-m="${m}"]`); await page.waitForTimeout(250); }
@@ -1311,7 +1311,7 @@ async function iphoneAppli(browser) {
   // Double appui : plus de zoom sur les boutons et les cartes (et plus de zoom à deux doigts non plus, demandé le 15 nov.).
   await go(page, "#cartes-c1", 400);
   ok(await page.evaluate(() => ["html", "body", "#yes", "#flip", ".tabs a"].every(sel => { const e = document.querySelector(sel); return !e || getComputedStyle(e).touchAction === "manipulation"; })), "iPhone : pas de zoom au double appui");
-  ok(await page.evaluate(() => document.querySelector('meta[name="viewport"]').content.includes("user-scalable=no") && getComputedStyle(document.documentElement).touchAction === "manipulation"), "iPhone : zoom bloqué (pincement et double appui), demandé par Ramzi le 15 nov.");
+  ok(await page.evaluate(() => document.querySelector('meta[name="viewport"]').content.includes("user-scalable=no") && getComputedStyle(document.documentElement).touchAction === "manipulation"), "iPhone : zoom bloqué (pincement et double appui), demandé par Alex le 15 nov.");
   ok(await page.evaluate(() => [...document.querySelectorAll("input:not([type=range]):not([type=checkbox]),select,textarea")].every(e => parseFloat(getComputedStyle(e).fontSize) >= 16)), "iPhone : champs en 16 px au moins (pas de zoom automatique en écrivant)");
   // Imprimer : dans l'appli installée sur iPhone, un PDF au lieu de window.print().
   await page.evaluate(() => { window.__mergeForcePdf = true; window.__printed = 0; window.print = () => { window.__printed++; }; });
@@ -1402,8 +1402,8 @@ async function boutique(browser) {
     await page.waitForSelector("#app > *"); await go(page, "#boutique", 600);
     const bal0 = await page.evaluate(() => parseInt(document.querySelector(".coinhero b.big").textContent, 10));
     ok(bal0 >= 2900 && bal0 < 3300, tag + " : solde de pièces affiché", String(bal0));
-    ok(await page.locator(".giftcard").count() === 20 && await page.locator('[data-gift="bisou"]:not([disabled])').count() === 1 && await page.locator('[data-gift="cinema"]:not([disabled])').count() === 1 && await page.locator('[data-gift="surprise"][disabled]').count() === 1 && await page.locator('[data-gift="balade"][disabled]').count() === 1, tag + " : 20 cadeaux en vrai sur 3 rayons, cinéma à portée, surprise et balade trop chères");
-    ok((await txt(page)).includes("Petits plaisirs") && (await txt(page)).includes("Gros cadeaux") && (await txt(page)).includes("El Mordjene") && (await txt(page)).includes("Black and White") && (await txt(page)).includes("Kazdalerie") && (await txt(page)).includes("coquillettes"), tag + " : rayons et nouveaux cadeaux affichés");
+    ok(await page.locator(".giftcard").count() === 6 && await page.locator('[data-gift="bisou"]:not([disabled])').count() === 1 && await page.locator('[data-gift="cinema"]:not([disabled])').count() === 1 && await page.locator('[data-gift="surprise"][disabled]').count() === 1, tag + " : cadeaux en vrai lus dans la base (my_gifts), cinéma à portée, surprise trop chère");
+    ok((await txt(page)).includes("Petits plaisirs") && (await txt(page)).includes("Gros cadeaux") && (await txt(page)).includes("Une place de cinéma"), tag + " : rayons et cadeaux affichés");
     let sm = await small(page); ok(!sm.length, tag + " : boutons de 44 px minimum", sm.join(" | "));
     let o = await overflow(page); ok(o.sw <= o.iw, tag + " : pas de débordement", JSON.stringify(o));
     if (w === 390) await page.screenshot({ path: path.join(SHOTS, "boutique-390.png"), fullPage: true });
@@ -1419,12 +1419,12 @@ async function boutique(browser) {
     await page.click('[data-st="coffre"]'); const before = await page.evaluate(() => JSON.parse(localStorage.getItem("merge.rewards")).buys.length);
     await page.click("[data-chest]"); await page.waitForTimeout(250);
     ok(await page.locator(".badgewin h1").textContent() === "Coffre ouvert" && await page.evaluate(() => JSON.parse(localStorage.getItem("merge.rewards")).buys.length) === before + 2, tag + " : coffre surprise ouvert");
-    await page.keyboard.press("Escape"); await page.click('[data-gift="reeses"]'); await page.click("#gok"); await page.waitForTimeout(400);
-    ok(await page.evaluate(() => window.__fake.DB.gift_claims.length === 1 && window.__fake.DB.gift_claims[0].gift === "reeses"), tag + " : demande de cadeau enregistrée");
-    ok(await page.locator("#sheet .voucher-card").isVisible() && (await page.locator("#sheet").innerText()).includes("envoie-la à Ramzi"), tag + " : bon à envoyer en capture à Ramzi");
+    await page.keyboard.press("Escape"); await page.click('[data-gift="milkyway"]'); await page.click("#gok"); await page.waitForTimeout(400);
+    ok(await page.evaluate(() => window.__fake.DB.gift_claims.length === 1 && window.__fake.DB.gift_claims[0].gift === "milkyway"), tag + " : demande de cadeau enregistrée");
+    ok(await page.locator("#sheet .voucher-card").isVisible() && (await page.locator("#sheet").innerText()).includes("envoie-la à Alex"), tag + " : bon à envoyer en capture à celui qui offre");
     if (w === 390) await page.locator("#sheet .sheet").screenshot({ path: path.join(SHOTS, "bon-cadeau-390.png") });
     await page.keyboard.press("Escape"); await page.waitForTimeout(150);
-    ok((await txt(page)).includes("Mes bons") && (await txt(page)).includes("À envoyer à Ramzi"), tag + " : le bon apparaît dans « Mes bons »");
+    ok((await txt(page)).includes("Mes bons") && (await txt(page)).includes("À envoyer à Alex"), tag + " : le bon apparaît dans « Mes bons »");
     await page.click("[data-bon]"); await page.waitForTimeout(150); ok(await page.locator("#sheet .voucher-card").isVisible(), tag + " : on peut rouvrir le bon"); await page.keyboard.press("Escape");
     await go(page, "#recompenses", 300); ok(await page.locator('a[href="#boutique"]').count() >= 1 && (await txt(page)).includes("Mergo au casque audio"), tag + " : les achats apparaissent dans les récompenses");
     await go(page, "#accueil", 300); ok(await page.locator(".coinpill").count() === 1, tag + " : pièces affichées sur l'accueil");
@@ -2056,6 +2056,20 @@ async function dicteeDirect(browser) {
   ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
 }
 
+// Chapitre > Gérer le chapitre > Fichiers importés (2 déc.) : nombre de fichiers et nom de chacun.
+async function fichiersChap(browser) {
+  const page = await open(browser, { w: 390, h: 844, theme: "dark" }), tag = "fichiers importés";
+  await page.evaluate(() => { const D = window.__fake.DB; D.sources.push({ id: "s9", user_id: D.profiles[0].user_id, chapter_id: "c1", filename: "Exercice difficile_interférences-1.pdf, TP diffraction (Distanciel)-1.pdf, Exercice type BAC diff-interférences.pdf", pages: 8, mime: "mixte", created_at: new Date().toISOString(), extracted_text: "x" }); });
+  await go(page, "#chapitre-c1", 500);
+  await page.evaluate(() => { const d = document.getElementById("tools"); if (d) d.open = true; });
+  await page.click("#tFiles"); await page.waitForTimeout(400);
+  const t = await page.locator("#toolbox").innerText();
+  ok(t.includes("4 fichiers importés en 2 imports") && t.includes("TP diffraction (Distanciel)-1.pdf") && t.includes("Exercice type BAC diff-interférences.pdf"), tag + " : nombre et noms des fichiers", t);
+  const sm = await small(page); ok(!sm.length, tag + " : boutons de 44 px", sm.join(" | "));
+  if (process.env.PSHOT) await page.locator("#tools").screenshot({ path: process.env.PSHOT + "/fichiers.png" });
+  ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
+}
+
 async function accueilV2(browser) {
   const page = await open(browser, { w: 390, h: 844, theme: "dark" }), tag = "accueil v2";
   // Une tâche en cours (commencée il y a 10 min, 30 min) et une suivante.
@@ -2204,7 +2218,7 @@ let BASE;
   try {
     const only = process.env.ONLY ? process.env.ONLY.split(",") : null, want = n => only ? only.includes(n) : n !== "chasse" && n !== "apercu";
     if (want("sweep")) await Promise.all([[390, 844, "light"], [390, 844, "dark"], [1280, 800, "light"], [1280, 800, "dark"]].map(([w, h, theme]) => sweep(browser, w, h, theme)));
-    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, accueilV2, icones, edtReprise, audit, chasse };
+    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, fichiersChap, accueilV2, icones, edtReprise, audit, chasse };
     const todo = Object.entries(SUITES).filter(([n]) => want(n)), jobs = Math.max(1, +(process.env.JOBS || 4));
     let idx = 0;
     await Promise.all(Array.from({ length: Math.min(jobs, todo.length) }, async () => { while (idx < todo.length) { const [, f] = todo[idx++]; await f(browser); } }));

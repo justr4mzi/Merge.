@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
     const body = await req.json(), sa = JSON.parse(Deno.env.get("GCP_SERVICE_ACCOUNT_JSON")!);
     const pw = req.headers.get("x-admin-password");
     if (pw) {
-      // Mode essai pour Ramzi : compare les voix, rien n'est gardé.
+      // Mode essai pour le créateur : compare les voix, rien n'est gardé.
       const { data: sec } = await admin.from("app_secrets").select("value").eq("name", "admin_pw_sha256").maybeSingle();
       if (!sec?.value || (await sha256(pw)) !== sec.value) return json({ error: "mot_de_passe" }, 401);
       const text = String(body.text ?? "").slice(0, 1500), voice = String(body.voice ?? `fr-FR-Chirp3-HD-${VOICE}`);

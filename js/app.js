@@ -273,6 +273,19 @@
     r.dataset.size = (p && p.text_size) || "normal";
     safeSet("merge.theme", theme);
   }
+  // Barre du haut de l'appli installée (2 déc.) : avant, violet vif (theme-color #4b39c8), trop voyant à côté des autres
+  // applis. Maintenant de la couleur du fond de l'appli (sombre, clair ou thème de la boutique), mise à jour à chaque changement.
+  function syncBar() {
+    try {
+      const c = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#14151c";
+      document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if (m.content !== c) m.content = c; });
+    } catch (e) { /* rien */ }
+  }
+  try {
+    new MutationObserver(syncBar).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style", "class", "data-size"] });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncBar);
+  } catch (e) { /* vieux navigateur */ }
+  setTimeout(syncBar, 0);
   function localDay(d) { d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function daysUntil(d) { if (!d) return null; const a = new Date(d + "T00:00:00"), b = new Date(); b.setHours(0, 0, 0, 0); return Math.round((a - b) / 86400000); }
   function colorFor(name, i) { return COULEUR_PAR_NOM[name.trim().toLowerCase()] || COULEURS[i % COULEURS.length]; }
@@ -1090,32 +1103,15 @@
     { id: "d-diamant", type: "carte", n: "Cartes diamant", v: "diamant", lv: 40 }, { id: "t-legendevivante", type: "titre", n: "Légende vivante", lv: 50 },
   ];
   // Cadeaux en vrai (comptes activés dans /admin) : du petit plaisir au gros cadeau, 1 pièce ≈ 1 bonne réponse.
-  // À échanger avec Ramzi : le bon affiché sert de capture d'écran à lui envoyer, et la demande apparaît dans /admin.
-  const GIFT_GIVER = "Ramzi";
-  const GIFTS = [
-    { id: "bisou", n: "Un gros bisou", d: "Le plus doux des cadeaux. À réclamer quand tu veux.", price: 200 },
-    { id: "milkyway", n: "Un Milky Way", d: "Une petite pause sucrée bien méritée.", price: 350 },
-    { id: "kinder", n: "Des Kinder", d: "Un paquet de Kinder rien que pour toi.", price: 350 },
-    { id: "reeses", n: "Des Reese's", d: "Un paquet de Reese's, puisque je sais que t'aimes ça.", price: 350 },
-    { id: "icedtea", n: "Un Ice Tea", d: "Pour une pause rafraîchissante.", price: 350 },
-    { id: "cocazero", n: "Un Coca Zéro", d: "Bien frais.", price: 350 },
-    { id: "redbull", n: "Une Red Bull pêche", d: "(T'inquiète, ça fait du bien.)", price: 400 },
-    { id: "bretznature", n: "Des chips Bretz crêpe nature", d: "Le paquet de chips Bretz saveur crêpe nature.", price: 500 },
-    { id: "bretzpesto", n: "Des chips Bretz pesto mozzarella", d: "Le paquet de chips Bretz pesto mozzarella.", price: 500 },
-    { id: "crepes", n: "Des crêpes maison à l'El Mordjene", d: "Faites maison par Ramzi (ou Siryne), avec de l'El Mordjene.", price: 550 },
-    { id: "gout", n: "Ramzi goûte un truc qu'il n'aime pas", d: "Tu choisis le truc, je goûte. (S'il te plaît, pas un truc que je déteste.)", price: 650 },
-    { id: "massage", n: "Un massage", d: "Avec les finitions en option.", price: 650 },
-    { id: "tacoscoq", n: "Un tacos aux coquillettes", d: "Puisque je sais que t'adores ça.", price: 800 },
-    { id: "kazdal", n: "Un repas à la Kazdalerie", d: "(Je vais te le chercher, car tu ne peux pas aller à la Guillotière.)", price: 1000 },
-    { id: "tasty", n: "Un Tasty Crousty", d: "Sucré, bien sûr, car tu n'aimes pas le piquant.", price: 1000 },
-    { id: "pizza", n: "Une pizza lyonnaise à la Tasty Pizza", d: "Une bonne pizza de chez Tasty Pizza.", price: 1000 },
-    { id: "blackwhite", n: "Un Black and White", d: "Un repas au Black and White, offert.", price: 1350 },
-    { id: "cinema", n: "Une place de cinéma", d: "Le film de ton choix, sur grand écran. (Et on pourra bien se câliner.)", price: 1350 },
-    { id: "surprise", n: "La surprise", d: "Le plus gros palier. On ne dit rien : c'est une surprise.", price: 3350 },
-    { id: "balade", n: "Une balade en voiture", d: "(Quand j'aurai le permis.) Je t'emmène où tu veux.", price: 9999999 },
-  ];
-  // Prix des cadeaux en vrai augmentés d'un tiers (15 nov.), arrondis à 10 pièces.
-  GIFTS.forEach(x => { if (x.price > 0) x.price = Math.round(x.price * 4 / 3 / 10) * 10; });
+  // Le bon affiché sert de capture d'écran à envoyer à celui qui offre, et la demande apparaît dans /admin.
+  // La liste n'est plus dans le code (2 déc., dépôt public) : elle est dans la base (app_secrets « gifts »), lue par la
+  // fonction SQL my_gifts() seulement pour les comptes activés. Format : { giver: "Prénom", items: [{ id, n, d, price }] }.
+  let GIFT_GIVER = "le créateur", GIFTS = [];
+  async function loadGifts() {
+    try { const r = await sb.rpc("my_gifts"); const d = !r.error && r.data; if (!d || !Array.isArray(d.items)) return false;
+      GIFT_GIVER = String(d.giver || GIFT_GIVER); GIFTS = d.items.filter(x => x && x.id && x.n && x.price > 0).sort((x, y) => x.price - y.price); return GIFTS.length > 0; }
+    catch (e) { return false; }
+  }
   const GIFT_SHELVES = [["Petits plaisirs", 0, 649], ["Cadeaux", 650, 1349], ["Gros cadeaux", 1350, Infinity]];
   // Bon à envoyer en capture d'écran : nom du cadeau, prénom, date, numéro du bon.
   function voucherHtml(c, g) {
@@ -1131,7 +1127,7 @@
   const RTYPES = [["titre", "Titres"], ["couleur", "Couleurs"], ["fond", "Fonds animés"], ["mascotte", "Mascotte"], ["carte", "Style des flashcards"], ["flamme", "Flamme de série"], ["son", "Sons"], ["confettis", "Animations de réussite"]];
   const CHEST_EVERY = 3000;
   const rwState = () => { const d = jget("merge.rewards", null) || {}; return { equip: d.equip || {}, chest: d.chest || [], opened: d.opened || 0, buys: d.buys || [], lvl: d.lvl == null ? null : d.lvl, freeChests: d.freeChests || 0, custom: d.custom || {}, xp0: +d.xp0 || 0, season: d.season || 0 }; };
-  // Remise à zéro pour tout le monde (saison 2, 14 nov. 2026, demandée par Ramzi) : niveau, pièces, achats, couleurs, titres et coffres repartent de zéro.
+  // Remise à zéro pour tout le monde (saison 2, 14 nov. 2026, demandée par le créateur) : niveau, pièces, achats, couleurs, titres et coffres repartent de zéro.
   // Les cartes et leur progression ne changent pas ; seuls les points de jeu repartent de zéro (xp0). Les bons cadeaux déjà demandés restent dans « Mes bons ».
   const SEASON = 2;
   function seasonReset() {
@@ -1275,6 +1271,7 @@
     let access = false, claims = [];
     if (!state.offline) {
       try { const a = await sb.from("gift_access").select("user_id").maybeSingle(); access = !a.error && !!a.data; } catch (e) { access = false; }
+      if (access && !GIFTS.length) access = await loadGifts();
       if (access) { try { const c = await sb.from("gift_claims").select("*").order("created_at", { ascending: false }); claims = c.data || []; } catch (e) { claims = []; } }
     }
     if (location.hash !== here) return;
@@ -1625,10 +1622,10 @@
     const s = state.subjects.find(x => x.id === id); if (!s) { location.hash = "#accueil"; return; }
     drawTabs("matieres"); // barre du bas visible : on peut revenir à l'accueil d'un geste
     const chs = state.chapters.filter(c => c.subject_id === id), groups = state.groups.filter(g => g.subject_id === id), loose = chs.filter(c => !groups.some(g => g.id === c.group_id));
-    // Matière, design E « Plan de révision » (choisi par Ramzi, 17 nov.) : en haut ce qu'il faut réviser aujourd'hui (le chapitre
+    // Matière, design E « Plan de révision » (choisi par le créateur, 17 nov.) : en haut ce qu'il faut réviser aujourd'hui (le chapitre
     // le moins maîtrisé qui a des cartes à revoir) avec un gros bouton « Réviser » ; les contrôles en lignes compactes ; les chapitres
     // du moins au plus maîtrisé juste après ; puis 4 tuiles égales (toute la matière, dossiers, méthode, vrais sujets) ; les contrôles
-    // en petit tout en bas (on les ajoute surtout depuis le calendrier ou le planning). Revu le 17 nov. à la demande de Ramzi.
+    // en petit tout en bas (on les ajoute surtout depuis le calendrier ou le planning). Revu le 17 nov. à la demande du créateur.
     const ups = isFree(s) ? [] : ctrlsOf(id).filter(c => c.d >= localDay()), ic = subjIcon(s.name);
     const rst2 = restedChapters(), info = chs.map(c => { const cs = cardsOf(c.id); return { c, n: cs.length, m: cs.length ? mastery(cs) : -1, due: rst2.has(c.id) ? 0 : cs.filter(fsrsDue).length }; });
     const todo = info.filter(x => x.n && x.due).sort((x, y) => x.m - y.m || y.due - x.due)[0] || info.filter(x => x.n && x.m < 100).sort((x, y) => x.m - y.m)[0];
@@ -2434,7 +2431,7 @@
           await Promise.all(Array.from({ length: Math.min(4, todo.length) }, up));
         }
         impProg(d, "read", 1); say("Envoi du cours au serveur…");
-        const label = d.tab === "text" ? "Texte collé" : d.files.map(f => f.name).join(", ").slice(0, 300);
+        const label = d.tab === "text" ? "Texte collé" : d.files.map(f => f.name).join(", ").slice(0, 2000);
         const r = await ai({ action: "import_start", chapter_id: id, n: autoN() ? 0 : d.n, auto: autoN(), label, mime: d.tab === "text" ? "text/plain" : "mixte", pages: budget.pages || null, notes, avoid: cardsOf(id).map(c => c.front).filter(Boolean).slice(-200), segs: segs.map(x => x.path ? { path: x.path } : { text: x.text }) }, "studio");
         if (!r || !r.job_id) throw new Error("Le serveur n'a pas pris l'import. Réessaie dans un instant.");
         d.jobId = r.job_id; d.local = false; d.stage = segs.some(x => x.path) ? "img" : "gen"; d.target = Math.max(d.target, 12); d.msg = "C'est parti côté serveur…";
@@ -3250,7 +3247,7 @@
   // « Gérer le chapitre » : menu déroulant avec seulement la gestion du chapitre. Les modes (cartes difficiles, examen blanc) sont dans la liste des modes ;
   // créer ou ajouter des cartes se fait dans la section des cartes.
   function chapterToolsHtml(id) {
-    return `<details class="card pad drop" id="tools"><summary><span class="mico">${I.gear}</span><b class="grow">Gérer le chapitre</b></summary><div class="stack"><div class="chips"><button class="chip" id="tNotes">Mes notes</button><button class="chip" id="tRename">Renommer</button><button class="chip" id="tColor">Couleur</button><button class="chip" id="tMove">Ranger dans un dossier</button><button class="chip" id="tShare">Partager</button><button class="chip" id="tExport">Exporter les cartes</button><button class="chip danger" id="tDel">Supprimer</button></div><div id="toolbox"></div></div></details>`;
+    return `<details class="card pad drop" id="tools"><summary><span class="mico">${I.gear}</span><b class="grow">Gérer le chapitre</b></summary><div class="stack"><div class="chips"><button class="chip" id="tNotes">Mes notes</button><button class="chip" id="tFiles">Fichiers importés</button><button class="chip" id="tRename">Renommer</button><button class="chip" id="tColor">Couleur</button><button class="chip" id="tMove">Ranger dans un dossier</button><button class="chip" id="tShare">Partager</button><button class="chip" id="tExport">Exporter les cartes</button><button class="chip danger" id="tDel">Supprimer</button></div><div id="toolbox"></div></div></details>`;
   }
   function wireChapterTools(id, ch, cards) {
     if ($("tMore")) $("tMore").onclick = () => moreCards(id, $("tMore"));
@@ -3269,6 +3266,17 @@
       };
       let sh = null; try { const r = await sb.from("chapter_shares").select("token,active").eq("chapter_id", id).maybeSingle(); sh = r.data; } catch (e) { sh = null; }
       paint(sh);
+    };
+    // Fichiers importés (2 déc.) : pour savoir ce qui a déjà été importé dans ce chapitre (nombre de fichiers, noms, date).
+    $("tFiles").onclick = async () => {
+      box.innerHTML = '<p class="muted">Chargement…</p>';
+      let rows = [];
+      try { const r = await sb.from("sources").select("filename,pages,created_at").eq("chapter_id", id).order("created_at", { ascending: true }); rows = r.data || []; } catch (e) { rows = []; }
+      const imps = rows.map(r => ({ names: String(r.filename || "Cours").split(/, (?=[^,]+\.[a-z0-9]{2,5}(?:,|$))/i).map(x => x.trim()).filter(Boolean), pages: r.pages, at: r.created_at }));
+      const n = imps.reduce((k, x) => k + (x.names[0] === "Texte collé" ? 0 : x.names.length), 0);
+      const day = d => { try { return new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }); } catch (e) { return ""; } };
+      box.innerHTML = !imps.length ? `<p class="note">Aucun import enregistré pour ce chapitre (cartes ajoutées à la main ou chapitre reçu d'un ami).</p>`
+        : `<div class="stack impfiles"><p class="small"><b>${plural(n, "fichier importé", "fichiers importés")}</b> en ${plural(imps.length, "import", "imports")}</p>${imps.map(x => `<div class="impf"><span class="small muted">${esc(day(x.at))}${x.pages ? " · " + plural(x.pages, "page", "pages") : ""}</span>${x.names.map(nm => `<span class="impn">${I.book}<span>${esc(nm)}</span></span>`).join("")}</div>`).join("")}</div>`;
     };
     $("tColor").onclick = () => {
       box.innerHTML = `<div class="field"><span class="label">Couleur du chapitre</span><div id="ccol">${colorPick(okColor(ch.color) ? ch.color : (s && s.color))}</div></div>`;
@@ -3456,7 +3464,7 @@
         <p class="small pnote">${lv.xp} points. 10 par bonne réponse, 2 par erreur, 100 par chapitre maîtrisé. ${streakInfo().left ? "Gel de série dispo cette semaine." : "Gel de série déjà utilisé cette semaine."}</p></div>
       ${bp.length ? `<div class="card pad stack"><h2>Prochains badges</h2>${bp.map(b => `<div class="pbadge"><div class="row between"><span>${esc(b.name)}</span><span class="small muted">${b.label}</span></div><div class="bar"><i style="width:${Math.round(Math.min(1, b.cur / b.goal) * 100)}%"></i></div></div>`).join("")}${won.length ? `<p class="small muted">Déjà gagnés : ${won.map(b => esc(b[0])).join(" · ")}</p>` : ""}</div>` : `<div class="card pad"><b>Tous les badges sont à toi.</b></div>`}
       <div class="pgrid6"><a class="card ptile pshop" href="#boutique"><span class="mico">${I.coin}</span><span class="grow" style="min-width:0"><b>Boutique</b><span class="small muted">${plural(coins, "pièce", "pièces")}${coinsInfo().locked ? " · " + coinsInfo().locked + " en jeu" : ""}</span></span></a>${go("duo", "duo", "Duo", "Réviser à deux")}${go("recompenses", "star", "Récompenses", "Coffres, cadeaux")}${go("bilan", "chart", "Bilan", "Ta semaine")}${go("erreurs", "trap", "Erreurs", "Cartes ratées")}<button class="card ptile" id="pstats"><span class="mico">${I.chart}</span><span class="grow" style="min-width:0"><b>Par chapitre</b><span class="small muted">Statistiques</span></span></button></div>
-      <div class="tiles"><div class="card tile"><b>${streak()}</b><span>${streak() === 0 ? "révise aujourd'hui pour lancer ta série" : streak() === 1 ? "jour d'affilée" : "jours d'affilée"}</span></div><div class="card tile"><b>${cards7}</b><span>cartes en 7 jours</span></div><div class="card tile"><b>${mins}</b><span>minutes en 7 jours</span></div><div class="card tile"><b>${mastery(state.cards)} %</b><span>maîtrise moyenne</span></div></div>
+      <div class="tiles"><div class="card tile"><b>${streak()}</b><span>${streak() > 1 ? "jours de série" : "jour de série"}</span></div><div class="card tile"><b>${cards7}</b><span>cartes en 7 jours</span></div><div class="card tile"><b>${mins}</b><span>minutes en 7 jours</span></div><div class="card tile"><b>${mastery(state.cards)} %</b><span>maîtrise moyenne</span></div></div>
       <div class="card pad stack"><h2>Cartes révisées, 14 derniers jours</h2><div class="bars" role="img" aria-label="Cartes révisées par jour sur 14 jours">${d14.map(d => `<div><i style="height:${Math.max(3, d.cards_reviewed / max * 100)}%" class="${d.cards_reviewed ? "" : "zero"}" title="${d.cards_reviewed}"></i><span>${d.label}</span></div>`).join("")}</div></div>
       <div class="stack"><h2>Par matière</h2><div class="grid">${state.subjects.map(s => { const chs = state.chapters.filter(c => c.subject_id === s.id), cs = state.cards.filter(k => chs.some(c => c.id === k.chapter_id)), m = mastery(cs); return `<a class="card subject" style="--c:${esc(s.color)}" href="#matiere-${s.id}"><div class="row between"><div class="row"><span class="dot"></span><b>${esc(s.name)}</b></div><span class="small muted">${m} %</span></div><div class="bar"><i style="width:${m}%"></i></div></a>`; }).join("") || '<p class="muted">Aucune matière.</p>'}</div></div>
       <div class="card pad stack"><h2>Mes notes</h2><div id="notes"><p class="muted">Chargement…</p></div></div>`;
@@ -3755,7 +3763,6 @@
   function dictate(btn, field, after) {
     let st = "idle", mr = null, stream = null, stopT = null, rec = null;
     const set = s2 => { st = s2; btn.classList.toggle("on", s2 === "rec"); btn.classList.toggle("busy", s2 === "busy"); btn.setAttribute("aria-label", s2 === "rec" ? "Arrêter et écrire" : "Dicter"); btn.setAttribute("aria-pressed", String(s2 === "rec")); };
-    const put = t => { const base = field.value.trim(); field.value = (base ? base + " " : "") + t; if (after) after(); field.dispatchEvent(new Event("input")); };
     const release = () => { clearTimeout(stopT); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
     const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
     btn.onclick = async () => {
@@ -3780,10 +3787,11 @@
       const ph = field.placeholder;
       // Transcription en direct (2 déc., comme dans Claude) : sur Chrome/Edge/Android, la reconnaissance du navigateur écrit
       // dans le champ PENDANT qu'on parle ; à la fin, le texte de Gemini (plus juste) le remplace. Sur iPhone (pas de
-      // reconnaissance fiable en même temps que l'enregistrement), les morceaux font 20 s : le texte arrive au fur et à mesure.
+      // reconnaissance fiable en même temps que l'enregistrement ; l'essai en morceaux de 20 s perdait la fin), tout s'écrit
+      // d'un coup à la fin, comme avant.
       const SRc = window.SpeechRecognition || window.webkitSpeechRecognition;
       const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      const useLive = !!(SRc && window.chrome && !apple), SEG = useLive ? 120 : 20;
+      const useLive = !!(SRc && window.chrome && !apple), SEG = 120;
       const base0 = field.value.trim(), gem = []; let live = null, liveDone = "", liveNow = "", liveOff = false;
       const showLive = () => { if (!useLive || st !== "rec") return; field.value = (base0 ? base0 + " " : "") + (liveDone + liveNow).trim(); if (after) after(); field.scrollTop = field.scrollHeight; field.dispatchEvent(new Event("input")); };
       const startLive = () => {
@@ -3798,12 +3806,12 @@
       };
       const stopLive = () => { liveOff = true; if (live) { try { live.stop(); } catch (e) {} } };
       // Fin : le texte de Gemini remplace l'aperçu en direct (s'il n'a rien donné, l'aperçu reste).
-      const finalize = () => { if (useLive && gem.length) { field.value = (base0 ? base0 + " " : "") + gem.join(" "); if (after) after(); field.dispatchEvent(new Event("input")); } };
+      const finalize = () => { if (gem.length) { field.value = (base0 ? base0 + " " : "") + gem.join(" "); if (after) after(); field.dispatchEvent(new Event("input")); } };
       const send = (blob, type) => { pending++; queue = queue.then(async () => {
         try {
           const data = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = ko; r.readAsDataURL(blob); });
           const r = await Promise.race([ai({ action: "transcrire", audio: { mime: type.split(";")[0], data } }, "studio"), new Promise((_, ko) => setTimeout(() => ko(new Error("La dictée a mis trop de temps. Réessaie.")), 120000))]);
-          if (r && r.text) { heard = true; if (useLive) gem.push(String(r.text).slice(0, 8000).trim()); else put(String(r.text).slice(0, 8000)); }
+          if (r && r.text) { heard = true; gem.push(String(r.text).slice(0, 8000).trim()); }
         } catch (e) { toast(e.message || "Un morceau de la dictée n'a pas marché."); }
         pending--; if (st === "busy" && !pending) { field.placeholder = ph; set("idle"); finalize(); if (!heard && !liveDone.trim()) toast("Je n'ai rien compris, réessaie."); }
       }); };
@@ -3825,7 +3833,7 @@
       };
       if (!startSeg()) return;
       startLive();
-      toast(useLive ? "Je t'écoute, le texte s'écrit en direct. Touche encore le micro quand tu as fini." : "Je t'écoute, le texte s'écrit au fur et à mesure. Touche encore le micro quand tu as fini.");
+      toast("Je t'écoute… touche le micro pour finir.");
     };
   }
   function blockSheet(b, at) {

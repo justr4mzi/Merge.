@@ -1,4 +1,4 @@
--- v22 : cadeaux en vrai de la boutique (gros bisou, Milky Way, Reese's, massage, Tasty Crousty, pizza, cinéma, surprise), seulement pour les comptes activés par l'admin.
+-- v22 : cadeaux en vrai de la boutique (liste gardée hors du dépôt), seulement pour les comptes activés par l'admin.
 -- Ajouts seulement : aucune donnée supprimée.
 create table if not exists public.gift_access (
   user_id uuid primary key references auth.users(id) on delete cascade,

@@ -79,7 +79,8 @@ select{min-height:48px;border-radius:12px;background:#191a22;color:var(--fg);bor
   }
   const COLS = [["name", "Élève", u => (u.name || u.email || "").toLowerCase()], ["last", "Dernière connexion", u => u.last_seen_at || ""], ["d", "Aujourd'hui", u => u.screen.d], ["w", "Semaine", u => u.screen.w], ["m", "Mois", u => u.screen.m], ["all", "À vie", u => u.screen.all], ["ai", "Requêtes IA", u => u.ai.all], ["cards", "Cartes", u => u.cards], ["lvl", "Niveau", u => u.wallet ? u.wallet.xp : -1], ["coins", "Pièces", u => u.wallet ? u.wallet.coins : -1]];
   // Cadeaux en vrai de la boutique : comptes autorisés et demandes à offrir.
-  const GIFTN = { bisou: "Un gros bisou", gout: "Ramzi goûte un truc qu'il n'aime pas", cocazero: "Un Coca Zéro", icedtea: "Un Ice Tea", milkyway: "Un Milky Way", kinder: "Des Kinder", redbull: "Une Red Bull pêche", bretznature: "Des chips Bretz crêpe nature", bretzpesto: "Des chips Bretz pesto mozzarella", reeses: "Des Reese's", massage: "Un massage", tacoscoq: "Un tacos aux coquillettes", crepes: "Des crêpes maison à l'El Mordjene", kazdal: "Un repas à la Kazdalerie", tasty: "Un Tasty Crousty", blackwhite: "Un Black and White", pizza: "Une pizza lyonnaise à la Tasty Pizza", cinema: "Une place de cinéma", balade: "Une balade en voiture", surprise: "La surprise" };
+  // Noms des cadeaux en vrai : envoyés par la fonction admin (liste gardée dans la base, pas dans le code public).
+  let GIFTN = {};
   // Boutique de chaque élève : niveau, pièces (gagnées, dépensées, restantes) et articles possédés.
   function shopHtml(us) {
     const ws = us.filter(u => u.wallet).sort((a, b) => b.wallet.xp - a.wallet.xp);
@@ -91,7 +92,7 @@ select{min-height:48px;border-radius:12px;background:#191a22;color:var(--fg);bor
         : `<p class="small muted" style="margin:0">Pas encore de données : elles arrivent quand chaque élève rouvre l'appli.</p>`}</div>`;
   }
   function giftsHtml(us) {
-    const g = data.gifts || { ready: false, access: [], claims: [] }, nm = id => { const u = us.find(x => x.id === id); return u ? (u.name || u.email) : "(compte supprimé)"; };
+    const g = data.gifts || { ready: false, access: [], claims: [] }; GIFTN = g.names || {}; const nm = id => { const u = us.find(x => x.id === id); return u ? (u.name || u.email) : "(compte supprimé)"; };
     if (!g.ready) return `<div class="card" style="margin-bottom:16px"><b>Cadeaux en vrai</b><p class="small muted">Les tables des cadeaux ne sont pas encore créées dans la base.</p></div>`;
     const pend = g.claims.filter(c => !c.given_at), done = g.claims.filter(c => c.given_at);
     return `<div class="card gifts" style="display:flex;flex-direction:column;gap:12px"><h2>Cadeaux en vrai</h2>

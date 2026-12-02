@@ -116,7 +116,7 @@ Deno.serve(async (req) => {
       users.push(...data.users);
       if (data.users.length < 200) break;
     }
-    const [prof, st, tts, ga, gc, wk2] = await Promise.all([
+    const [prof, st, tts, ga, gc, wk2, gcat] = await Promise.all([
       admin.from("profiles").select("user_id,display_name,classe,created_at,last_seen_at,last_seen_place"),
       admin.rpc("admin_user_stats", { p_day: day, p_week: iso(wk), p_month: iso(mo) }),
       admin.from("tts_usage").select("chars,files").eq("month", day.slice(0, 7)).maybeSingle(),
@@ -124,7 +124,11 @@ Deno.serve(async (req) => {
       admin.from("gift_claims").select("id,user_id,gift,price,created_at,given_at").order("created_at", { ascending: false }).limit(200),
       // Boutique de chaque élève : résumé que l'appli enregistre elle-même (niveau, pièces, articles).
       admin.from("user_kv").select("user_id,value,updated_at").eq("key", "merge.wallet"),
+      // Liste des cadeaux en vrai (pas dans le code public) : noms affichés dans l'onglet « Cadeaux en vrai ».
+      admin.from("app_secrets").select("value").eq("name", "gifts").maybeSingle(),
     ]);
+    let names: Record<string, string> = {};
+    try { for (const g of (JSON.parse(String(gcat.data?.value ?? "{}")).items ?? [])) if (g && g.id) names[String(g.id)] = String(g.n ?? g.id); } catch (_) { names = {}; }
     if (st.error) throw st.error;
     const P: Record<string, Any> = {}; (prof.data ?? []).forEach((p: Any) => (P[p.user_id] = p));
     const S: Record<string, Any> = {}; (st.data ?? []).forEach((r: Any) => (S[r.user_id] = r));
@@ -139,7 +143,7 @@ Deno.serve(async (req) => {
         wallet: W[u.id] ?? null,
       };
     }).sort((x: Any, y: Any) => String(y.last_seen_at ?? "").localeCompare(String(x.last_seen_at ?? "")));
-    return json({ users: out, gifts: { ready: !ga.error && !gc.error, access: (ga.data ?? []).map((r: Any) => r.user_id), claims: gc.data ?? [] }, voix: { chars: Number(tts.data?.chars ?? 0), files: Number(tts.data?.files ?? 0), limit: Number(Deno.env.get("TTS_MONTHLY_FREE") ?? "950000") }, generated_at: new Date().toISOString() });
+    return json({ users: out, gifts: { names, ready: !ga.error && !gc.error, access: (ga.data ?? []).map((r: Any) => r.user_id), claims: gc.data ?? [] }, voix: { chars: Number(tts.data?.chars ?? 0), files: Number(tts.data?.files ?? 0), limit: Number(Deno.env.get("TTS_MONTHLY_FREE") ?? "950000") }, generated_at: new Date().toISOString() });
   } catch (e) {
     console.error(e);
     return json({ error: "erreur", detail: String((e as Error).message).slice(0, 300) }, 500);

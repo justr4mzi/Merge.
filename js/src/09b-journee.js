@@ -228,7 +228,6 @@
   function dictate(btn, field, after) {
     let st = "idle", mr = null, stream = null, stopT = null, rec = null;
     const set = s2 => { st = s2; btn.classList.toggle("on", s2 === "rec"); btn.classList.toggle("busy", s2 === "busy"); btn.setAttribute("aria-label", s2 === "rec" ? "Arrêter et écrire" : "Dicter"); btn.setAttribute("aria-pressed", String(s2 === "rec")); };
-    const put = t => { const base = field.value.trim(); field.value = (base ? base + " " : "") + t; if (after) after(); field.dispatchEvent(new Event("input")); };
     const release = () => { clearTimeout(stopT); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
     const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
     btn.onclick = async () => {
@@ -253,10 +252,11 @@
       const ph = field.placeholder;
       // Transcription en direct (2 déc., comme dans Claude) : sur Chrome/Edge/Android, la reconnaissance du navigateur écrit
       // dans le champ PENDANT qu'on parle ; à la fin, le texte de Gemini (plus juste) le remplace. Sur iPhone (pas de
-      // reconnaissance fiable en même temps que l'enregistrement), les morceaux font 20 s : le texte arrive au fur et à mesure.
+      // reconnaissance fiable en même temps que l'enregistrement ; l'essai en morceaux de 20 s perdait la fin), tout s'écrit
+      // d'un coup à la fin, comme avant.
       const SRc = window.SpeechRecognition || window.webkitSpeechRecognition;
       const apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      const useLive = !!(SRc && window.chrome && !apple), SEG = useLive ? 120 : 20;
+      const useLive = !!(SRc && window.chrome && !apple), SEG = 120;
       const base0 = field.value.trim(), gem = []; let live = null, liveDone = "", liveNow = "", liveOff = false;
       const showLive = () => { if (!useLive || st !== "rec") return; field.value = (base0 ? base0 + " " : "") + (liveDone + liveNow).trim(); if (after) after(); field.scrollTop = field.scrollHeight; field.dispatchEvent(new Event("input")); };
       const startLive = () => {
@@ -271,12 +271,12 @@
       };
       const stopLive = () => { liveOff = true; if (live) { try { live.stop(); } catch (e) {} } };
       // Fin : le texte de Gemini remplace l'aperçu en direct (s'il n'a rien donné, l'aperçu reste).
-      const finalize = () => { if (useLive && gem.length) { field.value = (base0 ? base0 + " " : "") + gem.join(" "); if (after) after(); field.dispatchEvent(new Event("input")); } };
+      const finalize = () => { if (gem.length) { field.value = (base0 ? base0 + " " : "") + gem.join(" "); if (after) after(); field.dispatchEvent(new Event("input")); } };
       const send = (blob, type) => { pending++; queue = queue.then(async () => {
         try {
           const data = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = ko; r.readAsDataURL(blob); });
           const r = await Promise.race([ai({ action: "transcrire", audio: { mime: type.split(";")[0], data } }, "studio"), new Promise((_, ko) => setTimeout(() => ko(new Error("La dictée a mis trop de temps. Réessaie.")), 120000))]);
-          if (r && r.text) { heard = true; if (useLive) gem.push(String(r.text).slice(0, 8000).trim()); else put(String(r.text).slice(0, 8000)); }
+          if (r && r.text) { heard = true; gem.push(String(r.text).slice(0, 8000).trim()); }
         } catch (e) { toast(e.message || "Un morceau de la dictée n'a pas marché."); }
         pending--; if (st === "busy" && !pending) { field.placeholder = ph; set("idle"); finalize(); if (!heard && !liveDone.trim()) toast("Je n'ai rien compris, réessaie."); }
       }); };
@@ -298,7 +298,7 @@
       };
       if (!startSeg()) return;
       startLive();
-      toast(useLive ? "Je t'écoute, le texte s'écrit en direct. Touche encore le micro quand tu as fini." : "Je t'écoute, le texte s'écrit au fur et à mesure. Touche encore le micro quand tu as fini.");
+      toast("Je t'écoute… touche le micro pour finir.");
     };
   }
   function blockSheet(b, at) {

@@ -73,6 +73,19 @@
     r.dataset.size = (p && p.text_size) || "normal";
     safeSet("merge.theme", theme);
   }
+  // Barre du haut de l'appli installée (2 déc.) : avant, violet vif (theme-color #4b39c8), trop voyant à côté des autres
+  // applis. Maintenant de la couleur du fond de l'appli (sombre, clair ou thème de la boutique), mise à jour à chaque changement.
+  function syncBar() {
+    try {
+      const c = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#14151c";
+      document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if (m.content !== c) m.content = c; });
+    } catch (e) { /* rien */ }
+  }
+  try {
+    new MutationObserver(syncBar).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "style", "class", "data-size"] });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncBar);
+  } catch (e) { /* vieux navigateur */ }
+  setTimeout(syncBar, 0);
   function localDay(d) { d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function daysUntil(d) { if (!d) return null; const a = new Date(d + "T00:00:00"), b = new Date(); b.setHours(0, 0, 0, 0); return Math.round((a - b) / 86400000); }
   function colorFor(name, i) { return COULEUR_PAR_NOM[name.trim().toLowerCase()] || COULEURS[i % COULEURS.length]; }

@@ -182,7 +182,7 @@ table.duo td.win{font-weight:800;color:var(--accent-ink)}
   .today{max-width:560px}
   .session,.center,.done{max-width:600px;margin-inline:auto;width:100%}
   .session{min-height:calc(100dvh - 120px)}
-  .toast{bottom:28px}
+  .toast{bottom:auto}
   h1{font-size:1.9em}
 }
 a.chip{display:inline-flex;align-items:center;text-decoration:none}
@@ -1604,7 +1604,7 @@ body[data-flame="bonbon"] .streak,[data-flameprev="bonbon"]{background:linear-gr
 .btn.softdel{color:#f09595;background:transparent}
 .btn.softdel svg{width:16px;height:16px}
 
-/* Accueil, maquette A choisie par Ramzi : carte « Mission du jour » sombre (pas violette), anneau violet, série en orange,
+/* Accueil, maquette A choisie par le créateur : carte « Mission du jour » sombre (pas violette), anneau violet, série en orange,
    bouton « Continuer » violet sur toute la largeur. Le niveau est dans Progrès. */
 .today.mission{background:var(--card);color:var(--fg);border:1px solid var(--line);box-shadow:none}
 .today.mission::before,.today.mission::after{display:none}
@@ -2052,3 +2052,33 @@ mark.hl.user.ub,.ub{font-weight:900}
 .pdocn{display:flex;flex-direction:column;gap:2px;min-width:0;max-height:132px;overflow-y:auto}
 .pdocn b{overflow-wrap:anywhere;white-space:normal}
 .pupl{display:block;margin-top:6px;color:var(--muted)}
+/* Messages courts (toasts), refaits le 2 déc. : avant, gros bloc blanc en bas qui cachait la zone de texte et les boutons.
+   Maintenant petite pastille sombre en haut, sous le titre de l'écran (rien de caché : ni le champ de texte, ni la barre du bas). */
+.toast{top:calc(64px + env(safe-area-inset-top,0px));bottom:auto;background:var(--card);color:var(--fg);border:1px solid var(--line);
+  padding:9px 16px;border-radius:16px;font-size:.85em;font-weight:600;line-height:1.35;text-align:center;
+  width:max-content;max-width:min(340px,calc(100% - 32px));box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:300;animation:toastIn .18s ease-out}
+.toast[hidden]{display:none}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+@media (min-width:900px){.toast{top:24px}}
+/* Progrès, tuiles (2 déc.) : avant, « Récompenses » coupé au milieu du mot, tuiles de hauteurs différentes, titre et
+   sous-titre tantôt sur une ligne, tantôt sur deux. Maintenant toutes pareilles : icône, titre sur une ligne, sous-titre dessous. */
+.pgrid6{align-items:stretch}
+.pgrid6 .ptile{flex-direction:row;align-items:center;gap:10px;padding:12px;min-height:72px;height:100%;border-radius:16px}
+.pgrid6 .ptile .mico{width:38px;height:38px;flex:none}
+.pgrid6 .ptile .grow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.pgrid6 .ptile b,.pgrid6 .ptile .small{overflow-wrap:normal;word-break:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pgrid6 .ptile b{font-size:.98rem;line-height:1.2}
+.pgrid6 .ptile .small{font-size:.8rem;line-height:1.25}
+.pgrid6 .pshop .small{opacity:.85;color:#fff}
+.tiles{align-items:stretch}
+.tiles .tile{padding:14px;min-height:84px;justify-content:flex-start}
+.tiles .tile b{font-size:1.55em}
+.tiles .tile span{line-height:1.3}
+@media (max-width:420px){.pgrid6 .ptile{padding:10px;gap:9px}.pgrid6 .ptile .mico{width:34px;height:34px}.pgrid6 .ptile .mico svg{width:18px;height:18px}.pgrid6 .ptile b{font-size:.95rem}}
+/* Chapitre > Gérer > Fichiers importés (2 déc.). */
+.impfiles{gap:10px}
+.impf{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.impn{display:flex;align-items:flex-start;gap:8px;font-weight:600;font-size:.92em;overflow-wrap:anywhere}
+.impn svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--accent,#9483ff)}
+.impfiles{text-align:left}
