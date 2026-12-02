@@ -2038,3 +2038,13 @@ mark.hl.user.ub,.ub{font-weight:900}
 .pstep.exam{border-color:#f0b429}
 .pstep.exam .pstn{background:#f0b429;color:#1a1a1a}
 @media (min-width:1100px){.pplsteps{flex-wrap:wrap}}
+/* Actions des messages (v2, 2 déc.) : sous la bulle, icônes seules dans un petit cadre arrondi (Copier, Régénérer ; Modifier
+   sous ta dernière question, à droite), discrètes, comme ChatGPT ou Gemini. */
+.macts{display:flex;gap:6px;margin:-4px 0 6px 4px;opacity:1}
+.macts.me{justify-content:flex-end;margin:-4px 4px 6px 0}
+.mact{width:44px;height:44px;min-height:44px;padding:0;justify-content:center;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+.mact svg{width:18px;height:18px}
+.exmsg.me .mact{color:var(--muted)}
+.exthread{display:flex;flex-direction:column}
+.exthread > .macts.me{align-self:flex-end}
+.exthread > .macts:not(.me){align-self:flex-start}

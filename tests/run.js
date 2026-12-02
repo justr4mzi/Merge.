@@ -711,7 +711,7 @@ async function adminPage(browser) {
 // Prof (2 déc.) : réponse aérée (titres, liste numérotée, encadré, tableau, formule), plus de « \n » écrits en toutes
 // lettres, et des réponses proposées sous le dernier message (un appui l'envoie).
 async function profRiche(browser) {
-  const page = await open(browser, { w: 390, h: 844, theme: "dark" }), tag = "prof riche";
+  const page = await open(browser, { w: +process.env.PRW || 390, h: process.env.PRW ? 900 : 844, theme: "dark" }), tag = "prof riche";
   await go(page, "#exos", 500);
   await page.fill("#exq", "Explique-moi la mitose étape par étape"); await page.click("#exsend");
   await page.waitForSelector(".exmsg.ai h2", { timeout: 8000 }).catch(() => {});

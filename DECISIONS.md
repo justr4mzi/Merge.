@@ -703,3 +703,4 @@ Ramzi a choisi les propositions A pour les trois écrans.
   - **Barre de progression du chapitre** (`plan` : étapes, étape en cours, étapes validées) en haut de la discussion ; un appui sur une étape y va ; **Examen final du chapitre** (6 questions, note sur 20) quand tout est validé.
   - **Formules interactives** (bloc ```formule) : on touche une lettre pour voir ce qu'elle veut dire et son unité, et on calcule avec ses propres valeurs (petit calculateur sûr, sans eval). **Schémas dessinés par le prof** (bloc ```svg, nettoyé : formes et texte seulement).
   - **Copier, Régénérer (dernière réponse), Modifier (ta dernière question)** sous les messages.
+- **Actions des messages du Prof (v2)** : Copier / Régénérer / Modifier deviennent de petites icônes entourées, SOUS la bulle (avant : « Modifier » en gros dans ta bulle, et Copier/Régénérer sans cadre).
