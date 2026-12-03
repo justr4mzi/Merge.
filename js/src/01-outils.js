@@ -103,7 +103,12 @@
   // Temps d'écran (tableau de bord /admin) : secondes passées appli ouverte et visible, envoyées par paquets d'une minute.
   const usage = { acc: 0, last: Date.now() };
   const usagePlace = () => { const ua = navigator.userAgent || ""; const dev = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? (/Mobile/.test(ua) ? "Téléphone Android" : "Tablette Android") : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "PC Windows" : /Linux/.test(ua) ? "PC Linux" : "Appareil"; const br = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Navigateur"; let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { /* rien */ } return [dev, br + (isStandalone() ? " (appli)" : ""), tz].filter(Boolean).join(" · "); };
-  function usageTick() { const now = Date.now(); if (document.visibilityState === "visible" && state.user) usage.acc += Math.min(60, Math.max(0, (now - usage.last) / 1000)); usage.last = now; }
+  // Ne compte que si quelqu'un utilise vraiment l'appli (toucher, clic, clavier, défilement dans les 5 dernières minutes) :
+  // une fenêtre laissée ouverte sur un PC qui se réveille la nuit (mises à jour Windows) ne compte plus, et ne change
+  // plus la « dernière connexion » (vu le 3 déc. : 15 s à 4 h du matin sans que l'élève soit là).
+  let usageInput = Date.now();
+  ["pointerdown", "keydown", "touchstart", "wheel", "scroll"].forEach(ev => addEventListener(ev, () => { usageInput = Date.now(); }, { passive: true, capture: true }));
+  function usageTick() { const now = Date.now(); if (document.visibilityState === "visible" && state.user && now - usageInput < 300000) usage.acc += Math.min(60, Math.max(0, (now - usage.last) / 1000)); usage.last = now; }
   function usageFlush() { usageTick(); const s = Math.round(usage.acc); if (!state.user || s < 5 || state.offline) return; usage.acc -= s; Promise.resolve(sb.rpc("track_usage", { p_day: localDay(), p_seconds: Math.min(120, s), p_place: usagePlace() })).catch(() => { usage.acc += s; }); }
   setInterval(usageTick, 15000); setInterval(usageFlush, 60000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") usageFlush(); else usage.last = Date.now(); });
