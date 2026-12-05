@@ -18,12 +18,68 @@
     if (!cur) { cur = p.convs.find(c => !c.m.length) || newConv(); if (!p.convs.includes(cur)) p.convs.unshift(cur); p.cur = cur.id; }
     return p;
   }
+  // ---------- Synchro des discussions (V2, 5 déc.) ----------
+  // Avant : tout dans un seul bloc merge.prof (user_kv), coupé à 190 Ko pour la synchro (→ illisible) et écrasé en entier par
+  // l'autre appareil. Maintenant : une ligne par discussion dans la table prof_convs, envoyée seulement si elle a changé ;
+  // à la réception, la version la plus récente de CHAQUE discussion gagne. Une discussion supprimée laisse une trace
+  // (deleted = true) pour disparaître aussi sur l'autre appareil. Sans la table (migration v26 pas encore faite) : ancien système.
+  const PSYNC = "merge.profsync";
+  let profTable = null, profPushT = null;
+  const convHash = c => { const s = JSON.stringify(Object.assign({}, c, { u: 0 })); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h + ":" + s.length; };
+  const convStamp = c => Math.max(c.at || 0, c.u || 0);
+  const psMeta = () => { const m = jget(PSYNC, {}); m.h = m.h || {}; m.del = m.del || []; return m; };
+  const psSave = m => { try { localStorage.setItem(PSYNC, JSON.stringify(m)); } catch (e) { /* plein */ } };
+  const tableMissing = e => /prof_convs|schema cache|does not exist|relation/i.test((e && e.message) || "");
+  function profPush() {
+    if (!state.user || profTable === false || state.offline) return;
+    clearTimeout(profPushT);
+    profPushT = setTimeout(async () => {
+      const p = jget(PROF, null); if (!p || !Array.isArray(p.convs)) return;
+      const m = psMeta(), rows = [];
+      p.convs.forEach(c => { if (!c.m || !c.m.length) return; const h = convHash(c); if (m.h[c.id] !== h) rows.push({ id: c.id, data: c, deleted: false, updated_at: new Date(convStamp(c) || Date.now()).toISOString(), h }); });
+      m.del.forEach(id => rows.push({ id, data: {}, deleted: true, updated_at: new Date().toISOString(), h: "x" }));
+      if (!rows.length) return;
+      try {
+        const r = await sb.from("prof_convs").upsert(rows.map(x => ({ user_id: state.user.id, id: x.id, data: x.data, deleted: x.deleted, updated_at: x.updated_at })));
+        if (r.error) { if (tableMissing(r.error)) profTable = false; return; }
+        profTable = true; const m2 = psMeta(); rows.forEach(x => { m2.h[x.id] = x.h; }); m2.del = m2.del.filter(id => !rows.some(x => x.deleted && x.id === id)); psSave(m2);
+      } catch (e) { /* hors ligne : renvoyé au prochain enregistrement */ }
+    }, 1200);
+  }
+  async function profPull() {
+    if (!state.user || profTable === false) return false;
+    let r; try { r = await sb.from("prof_convs").select("id,data,deleted,updated_at"); } catch (e) { return false; }
+    if (r.error) { if (tableMissing(r.error)) profTable = false; return false; }
+    profTable = true;
+    const p = jget(PROF, null) || { cur: null, convs: [] }; if (!Array.isArray(p.convs)) p.convs = [];
+    const m = psMeta(); let changed = false;
+    // Premier passage : on reprend l'ancien bloc (celui de cet appareil, sinon celui sauvegardé dans user_kv).
+    if (!m.migrated && !(r.data || []).length && !p.convs.some(c => c.m && c.m.length)) {
+      try { const k = await sb.from("user_kv").select("value").eq("user_id", state.user.id).eq("key", PROF).maybeSingle(); const old = k.data && JSON.parse(k.data.value); if (old && Array.isArray(old.convs)) { p.convs = old.convs.filter(c => c && Array.isArray(c.m)); changed = true; } } catch (e) { /* bloc illisible : rien à reprendre */ }
+    }
+    (r.data || []).forEach(row => {
+      const i = p.convs.findIndex(c => c.id === row.id);
+      if (row.deleted) { if (i >= 0 && !m.del.includes(row.id)) { p.convs.splice(i, 1); changed = true; } m.h[row.id] = "x"; return; }
+      const rc = row.data; if (!rc || !Array.isArray(rc.m) || m.del.includes(row.id)) return;
+      if (i < 0) { p.convs.push(rc); changed = true; m.h[row.id] = convHash(rc); }
+      else if (convStamp(rc) > convStamp(p.convs[i])) { p.convs[i] = Object.assign(rc, { pin: rc.pin }); changed = true; m.h[row.id] = convHash(rc); }
+    });
+    m.migrated = true; psSave(m);
+    if (changed) { p.convs.sort((a, b) => b.at - a.at); try { localStorage.setItem(PROF, JSON.stringify(p)); } catch (e) { /* plein */ } }
+    profPush();
+    return changed;
+  }
   function profSave(p) {
     p.convs = p.convs.filter(c => c.m.length || c.id === p.cur || c.ctx.ch.length || c.ctx.s.length).sort((a, b) => b.at - a.at).slice(0, PROF_MAX);
     p.convs.forEach(c => { if (c.m.length > MSG_MAX) c.m.splice(0, c.m.length - MSG_MAX); });
+    // Discussion modifiée (renommée, épinglée, nouveau message) : date de modification, pour que l'autre appareil la reprenne.
+    const m = psMeta(); p.convs.forEach(c => { if (c.m.length && m.h[c.id] !== convHash(c)) c.u = Date.now(); });
     let raw = JSON.stringify(p); while (raw.length > 900000 && p.convs.length > 1) { p.convs.pop(); raw = JSON.stringify(p); }
-    safeSet(PROF, raw);
+    if (profTable === true) { try { localStorage.setItem(PROF, raw); } catch (e) { /* plein */ } } else safeSet(PROF, raw);
+    profPush();
   }
+  function profTableOn() { try { return profTable === true; } catch (e) { return false; } }
+  function profForget(p, id) { const m = psMeta(); if (!m.del.includes(id)) m.del.push(id); psSave(m); }
   let profJustAnswered = false;
   const curConv = p => p.convs.find(c => c.id === p.cur);
   // Chapitres réellement envoyés : ceux cochés + tous ceux des matières liées (20 au plus).
@@ -230,12 +286,13 @@
     };
     $("exphoto").onchange = onPhoto; $("exfile").onchange = onFiles;
     if (conv.doc) showDoc();
-    $("pplus").onclick = () => sheet(`<h1>Ajouter</h1><div class="actgrid pact"><button class="actbtn" id="pa-cam">${I.cam}<span>Prendre une photo</span></button><button class="actbtn" id="pa-img">${I.up}<span>Joindre un fichier<small>PDF, PowerPoint, Word, photo…</small></span></button><button class="actbtn" id="pa-ctx">${I.book}<span>Lier un cours</span></button></div><span class="label">Demandes rapides</span><div class="pqchips">${EXO_QUICK.map((x, i) => x[1] ? `<button class="chip" data-pq="${i}">${x[0]}</button>` : "").join("")}</div>`, el => {
-      el.querySelectorAll("[data-pq]").forEach(b => b.onclick = () => { closeSheet(); q.value = EXO_QUICK[+b.dataset.pq][1]; send(); });
-      el.querySelector("#pa-cam").onclick = () => { closeSheet(); $("exphoto").click(); };
-      el.querySelector("#pa-img").onclick = () => { closeSheet(); $("exfile").click(); };
-      el.querySelector("#pa-ctx").onclick = () => { closeSheet(); $("pctx").click(); };
-    });
+    // « + » : petit menu au-dessus du bouton (comme ChatGPT ou Claude), plus une fenêtre en bas.
+    $("pplus").onclick = () => pressMenu($("pplus"), [
+      { label: "Prendre une photo", icon: I.cam, attr: 'id="pa-cam"', run: () => $("exphoto").click() },
+      { label: "Joindre un fichier", sub: "PDF, PowerPoint, Word, photo…", icon: I.up, attr: 'id="pa-img"', run: () => $("exfile").click() },
+      { label: "Lier un cours", icon: I.book, attr: 'id="pa-ctx"', run: () => $("pctx").click() },
+      { head: "Demandes rapides" },
+    ].concat(EXO_QUICK.map((x, i) => x[1] ? { label: x[0], attr: `data-pq="${i}"`, run: () => { q.value = x[1]; send(); } } : null).filter(Boolean)), { plain: true });
     if ($("exmic")) dictate($("exmic"), q, grow);
     app.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { const x = EXO_QUICK[+b.dataset.q]; if (!x[1]) { $("pplus").click(); return; } q.value = x[1]; send(); });
     $("exsend").onclick = () => send();
@@ -374,7 +431,7 @@
         { label: "Renommer", icon: I.edit, run: () => rename(c) },
         { label: "Supprimer", icon: I.trash, danger: true, run: async () => {
           if (!(await askConfirm("Supprimer cette discussion ?", "« " + (c.t || "Discussion") + " » sera effacée. Tu ne pourras pas la récupérer."))) return;
-          const wasCur = p.cur === c.id; p.convs = p.convs.filter(x => x.id !== c.id); if (wasCur) p.cur = null; profSave(p);
+          const wasCur = p.cur === c.id; p.convs = p.convs.filter(x => x.id !== c.id); profForget(p, c.id); if (wasCur) p.cur = null; profSave(p);
           after("del", wasCur); toast("Discussion supprimée.");
         } },
       ], { cloneBg: "var(--card)" });

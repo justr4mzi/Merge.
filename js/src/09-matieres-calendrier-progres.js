@@ -8,7 +8,7 @@
     if ($("tMore")) $("tMore").onclick = () => moreCards(id, $("tMore"));
     const box = $("toolbox"), s = state.subjects.find(x => x.id === ch.subject_id);
     $("tShare").onclick = async () => {
-      box.innerHTML = '<p class="muted">Chargement…</p>';
+      box.innerHTML = '<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>';
       const link = t => location.origin + location.pathname + "#partage-" + t;
       const paint = (sh) => {
         box.innerHTML = sh && sh.active ? `<div class="stack"><p class="small">N'importe qui avec ce lien peut réviser ce chapitre (cartes, résumé et contenus déjà préparés), même sans compte. Personne ne peut le modifier, et l'invité n'utilise jamais d'IA.</p><input id="shl" readonly value="${esc(link(sh.token))}" aria-label="Lien de partage"><div class="row" style="flex-wrap:wrap"><button class="btn sm" id="shc">Copier le lien</button><button class="btn sm ghost" id="shr">Nouveau lien</button><button class="btn sm ghost" id="shd">Désactiver</button></div><p class="note">« Nouveau lien » rend l'ancien inutilisable.</p></div>`
@@ -24,7 +24,7 @@
     };
     // Fichiers importés (2 déc.) : pour savoir ce qui a déjà été importé dans ce chapitre (nombre de fichiers, noms, date).
     $("tFiles").onclick = async () => {
-      box.innerHTML = '<p class="muted">Chargement…</p>';
+      box.innerHTML = '<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>';
       let rows = [];
       try { const r = await sb.from("sources").select("filename,pages,created_at").eq("chapter_id", id).order("created_at", { ascending: true }); rows = r.data || []; } catch (e) { rows = []; }
       const imps = rows.map(r => ({ names: String(r.filename || "Cours").split(/, (?=[^,]+\.[a-z0-9]{2,5}(?:,|$))/i).map(x => x.trim()).filter(Boolean), pages: r.pages, at: r.created_at }));
@@ -211,18 +211,25 @@
     const node = (L, kind) => `<span class="pnode ${kind}"><span class="pdot">${kind === "done" ? I.check : kind === "now" ? I.star : L % 5 === 0 ? I.gift : I.coin}</span><span class="small">Niv. ${L}</span></span>`;
     const path = [lv.level > 1 ? node(lv.level - 1, "done") : "", node(lv.level, "now"), node(nl, "next"), node(nl + 1, "far"), node(Math.ceil((nl + 2) / 5) * 5, "far")].filter(Boolean).join('<i class="pline"></i>');
     const bp = badgeProgress().filter(b => b.cur < b.goal).sort((x, y) => y.cur / y.goal - x.cur / x.goal).slice(0, 3), won = badges().filter(b => b[1]);
-    app.innerHTML = `${progSeg("progres")}<h1>Progrès</h1>
+    // ---------- « Moi » (V2, 5 déc.) ----------
+    // Un seul écran pour tout ce qui te concerne : qui tu es, ton niveau, ta série, tes pièces, puis la boutique, les récompenses,
+    // le bilan, le duo, les erreurs et les réglages en liste (comme les réglages de l'iPhone), puis tes statistiques.
+    const nm = (state.profile && state.profile.display_name) || "Moi", cl = (state.profile && state.profile.classe) || "";
+    const row = (h, ic, t, sub, id) => `<${h ? `a href="#${h}"` : `button type="button" id="${id}"`} class="mrow"><span class="mico">${I[ic]}</span><span class="grow"><b>${t}</b>${sub ? `<span class="small muted">${sub}</span>` : ""}</span><span class="mchev" aria-hidden="true"></span></${h ? "a" : "button"}>`;
+    app.innerHTML = `<div class="mehead"><span class="meav" aria-hidden="true">${esc(nm.trim().charAt(0).toUpperCase() || "M")}</span><span class="grow"><h1>${esc(nm)}</h1><span class="muted small">${esc(cl)}</span></span><a class="iconbtn" href="#reglages" aria-label="Réglages" title="Réglages">${I.gear}</a></div>
+      <div class="mestats"><div class="mestat"><b>${lv.level}</b><span>niveau ${esc(lv.rank.toLowerCase())}</span></div><div class="mestat">${I.flame}<b>${streak()}</b><span>${streak() > 1 ? "jours de série" : "jour de série"}</span></div><div class="mestat">${I.coin}<b>${coins}</b><span>${coins > 1 ? "pièces" : "pièce"}</span></div></div>
       <div class="card pathcard"><div class="row between"><b class="plvl">Niveau ${lv.level} <span class="small">${esc(lv.rank)}</span></b><span class="small">${lv.left} pts avant le niveau ${nl}</span></div>
         <div class="bar"><i style="width:${lv.pct}%"></i></div>
         <p class="pgift">${I.gift}<span>Au niveau ${nl} : ${gift(nl)}</span></p>
         <div class="ppath">${path}</div>
         <p class="small pnote">${lv.xp} points. 10 par bonne réponse, 2 par erreur, 100 par chapitre maîtrisé. ${streakInfo().left ? "Gel de série dispo cette semaine." : "Gel de série déjà utilisé cette semaine."}</p></div>
       ${bp.length ? `<div class="card pad stack"><h2>Prochains badges</h2>${bp.map(b => `<div class="pbadge"><div class="row between"><span>${esc(b.name)}</span><span class="small muted">${b.label}</span></div><div class="bar"><i style="width:${Math.round(Math.min(1, b.cur / b.goal) * 100)}%"></i></div></div>`).join("")}${won.length ? `<p class="small muted">Déjà gagnés : ${won.map(b => esc(b[0])).join(" · ")}</p>` : ""}</div>` : `<div class="card pad"><b>Tous les badges sont à toi.</b></div>`}
-      <div class="pgrid6"><a class="card ptile pshop" href="#boutique"><span class="mico">${I.coin}</span><span class="grow" style="min-width:0"><b>Boutique</b><span class="small muted">${plural(coins, "pièce", "pièces")}${coinsInfo().locked ? " · " + coinsInfo().locked + " en jeu" : ""}</span></span></a>${go("duo", "duo", "Duo", "Réviser à deux")}${go("recompenses", "star", "Récompenses", "Coffres, cadeaux")}${go("bilan", "chart", "Bilan", "Ta semaine")}${go("erreurs", "trap", "Erreurs", "Cartes ratées")}<button class="card ptile" id="pstats"><span class="mico">${I.chart}</span><span class="grow" style="min-width:0"><b>Par chapitre</b><span class="small muted">Statistiques</span></span></button></div>
-      <div class="tiles"><div class="card tile"><b>${streak()}</b><span>${streak() > 1 ? "jours de série" : "jour de série"}</span></div><div class="card tile"><b>${cards7}</b><span>cartes en 7 jours</span></div><div class="card tile"><b>${mins}</b><span>minutes en 7 jours</span></div><div class="card tile"><b>${mastery(state.cards)} %</b><span>maîtrise moyenne</span></div></div>
-      <div class="card pad stack"><h2>Cartes révisées, 14 derniers jours</h2><div class="bars" role="img" aria-label="Cartes révisées par jour sur 14 jours">${d14.map(d => `<div><i style="height:${Math.max(3, d.cards_reviewed / max * 100)}%" class="${d.cards_reviewed ? "" : "zero"}" title="${d.cards_reviewed}"></i><span>${d.label}</span></div>`).join("")}</div></div>
+      <div class="mlist">${row("boutique", "coin", "Boutique", (coinsInfo().locked ? coinsInfo().locked + " pièces en jeu · " : "") + "thèmes, fonds, roue")}${row("recompenses", "star", "Récompenses", "coffres et cadeaux")}${row("bilan", "chart", "Bilan de la semaine", "")}${row(null, "chart", "Statistiques par chapitre", "", "pstats")}${row("erreurs", "trap", "Mes erreurs", "cartes ratées")}${row("duo", "duo", "Duo", "réviser à deux")}${row("reglages", "gear", "Réglages", "profil, voix, rappels, apparence")}</div>
+      <h2 class="mesec">Mes statistiques</h2>
+      ${weekHtml(lastDays(7, state.sessions), state.profile)}
+      <div class="tiles tiles3"><div class="card tile"><b>${cards7}</b><span>cartes en 7 jours</span></div><div class="card tile"><b>${mins}</b><span>minutes en 7 jours</span></div><div class="card tile"><b>${mastery(state.cards)} %</b><span>maîtrise moyenne</span></div></div>
       <div class="stack"><h2>Par matière</h2><div class="grid">${state.subjects.map(s => { const chs = state.chapters.filter(c => c.subject_id === s.id), cs = state.cards.filter(k => chs.some(c => c.id === k.chapter_id)), m = mastery(cs); return `<a class="card subject" style="--c:${esc(s.color)}" href="#matiere-${s.id}"><div class="row between"><div class="row"><span class="dot"></span><b>${esc(s.name)}</b></div><span class="small muted">${m} %</span></div><div class="bar"><i style="width:${m}%"></i></div></a>`; }).join("") || '<p class="muted">Aucune matière.</p>'}</div></div>
-      <div class="card pad stack"><h2>Mes notes</h2><div id="notes"><p class="muted">Chargement…</p></div></div>`;
+      <div class="card pad stack"><h2>Mes notes</h2><div id="notes"><div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div></div></div>`;
     // Statistiques d'un chapitre (avant dans chaque chapitre, maintenant ici) : on choisit le chapitre.
     if ($("pstats")) $("pstats").onclick = () => {
       const list = state.chapters.filter(c => cardsOf(c.id).length).map(c => { const su = state.subjects.find(x => x.id === c.subject_id) || {}; return `<a class="ctxrow" href="#stats-${c.id}" data-close style="--c:${esc(su.color || "#9483ff")}"><span class="dot"></span><span class="grow"><b>${esc(c.name)}</b><span class="small muted">${esc(su.name || "")} · ${mastery(cardsOf(c.id))} %</span></span><span class="chev">${I.back}</span></a>`; }).join("");
@@ -245,14 +252,14 @@
   const duoLink = code => location.origin + location.pathname + "#duo-" + encodeURIComponent(code);
   // ---------- duo (partage de statistiques à deux) ----------
   async function screenDuo() {
-    drawTabs("progres"); app.innerHTML = `${progSeg("duo")}<h1>Duo</h1><p class="muted">Chargement…</p>`;
+    drawTabs("duo"); app.innerHTML = `<a class="iconbtn flat" href="#progres" aria-label="Retour">${I.back}</a><h1>Duo</h1><div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     const { data: partners, error } = await sb.rpc("share_partners");
     if (error) return fail(error, "Partage non chargé");
     const p = (partners || [])[0];
     if (p && safeGet("merge.duoin")) { safeSet("merge.duoin", ""); toast("Tu es déjà en duo : arrête ce partage pour en rejoindre un autre."); }
     if (!p) {
       const pending = safeGet("merge.duoin") || "";
-      app.innerHTML = `${progSeg("duo")}<h1>Duo</h1>
+      app.innerHTML = `<a class="iconbtn flat" href="#progres" aria-label="Retour">${I.back}</a><h1>Duo</h1>
         ${pending ? `<div class="card pad stack duoin"><h2>Invitation reçue</h2><p class="muted">Quelqu'un t'invite à réviser en duo. Rejoins-le pour voir vos statistiques côte à côte.</p><button class="btn" id="acceptLink">Rejoindre le duo</button><button class="btn ghost" id="dropLink">Pas maintenant</button></div>` : ""}
         <div class="card pad stack"><h2>Révisez à deux</h2><p class="muted">Invite une personne : vous verrez chacun les statistiques de l'autre (temps de révision, cartes révisées, série de jours, maîtrise, moyenne des quiz). Vos cours, résumés et cartes restent privés. Chacun peut arrêter le partage quand il veut.</p>
           <button class="btn" id="invite">Créer une invitation</button><p class="note" id="code" role="status"></p></div>
@@ -282,7 +289,7 @@
     const [ps, myq] = await Promise.all([sb.rpc("partner_stats", { partner: p.partner_id }), sb.from("quiz_results").select("score").eq("user_id", state.user.id)]);
     const theirsX = (ps.data && ps.data[0]) || { mastery: 0, quiz_avg: null }, mq = (myq.data || []).map(x => +x.score), myAvg = mq.length ? Math.round(mq.reduce((a, b) => a + b, 0) / mq.length * 10) / 10 : 0;
     const line = (label, a, b, unit) => `<tr><th scope="row">${label}</th><td class="${a >= b ? "win" : ""}">${a} ${unit}</td><td class="${b >= a ? "win" : ""}">${b} ${unit}</td></tr>`;
-    app.innerHTML = `${progSeg("duo")}<h1>Duo</h1>
+    app.innerHTML = `<a class="iconbtn flat" href="#progres" aria-label="Retour">${I.back}</a><h1>Duo</h1>
       <div class="card pad stack"><h2>Cette semaine</h2><table class="duo"><thead><tr><td></td><th scope="col">Toi</th><th scope="col">${esc(name)}</th></tr></thead><tbody>${line("Temps", me.min, them.min, "min")}${line("Cartes", me.cards, them.cards, "")}${line("Série", me.streak, them.streak, "j")}${line("Maîtrise", mastery(state.cards), theirsX.mastery || 0, "%")}${line("Moyenne des quiz", myAvg, +(theirsX.quiz_avg || 0), "/ 20")}</tbody></table></div>
       <div class="card pad stack"><h2>Ce qui est partagé</h2><p class="muted">${esc(name)} voit ton temps de révision, ton nombre de cartes révisées, ta série de jours, ta maîtrise et ta moyenne de quiz, et tu vois les siens. Vos cours, résumés et cartes restent privés.</p><button class="btn ghost" id="stop">Arrêter le partage</button></div>`;
     $("stop").onclick = async () => { const r = await sb.rpc("revoke_share", { link: p.link_id }); if (r.error) return fail(r.error, "Arrêt impossible"); toast("Partage arrêté."); screenDuo(); };

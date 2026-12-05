@@ -119,7 +119,7 @@
   // Écran d'un outil généré par l'IA : affiche le contenu gardé, sinon propose de le préparer (1 appel).
   async function toolGate(id, kind, title, desc, render) {
     const ch = state.chapters.find(c => c.id === id); if (!ch) { location.hash = "#accueil"; return; }
-    tabs.hidden = true; app.innerHTML = toolHead(id, title) + `<p class="muted">Chargement…</p>`;
+    tabs.hidden = true; app.innerHTML = toolHead(id, title) + `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     const here = location.hash, regen = () => make(true);
     async function make(force) {
       app.innerHTML = toolHead(id, title) + `<div class="card done"><div class="spin" aria-hidden="true"></div><p class="muted" role="status">Merge prépare « ${esc(title)} » à partir de ton cours…</p></div>`;

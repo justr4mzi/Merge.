@@ -721,3 +721,12 @@ Le créateur a choisi les propositions A pour les trois écrans.
 - **Appui long façon Claude (2 déc.)** : l'élément touché rétrécit pendant l'appui, petite vibration (Android ; iPhone via l'interrupteur iOS 18+), puis il se soulève, le fond s'assombrit et se floute, et un petit menu apparaît juste sous lui (plus de fenêtre en bas). Plus de sélection de texte « Copier » d'iOS pendant l'appui. Historique : icône à gauche et titre aligné (avant, centré sur iPhone).
 - **Vibration de l'appui long sur iPhone** : au relâchement du doigt (iOS n'autorise la vibration que pendant un geste) ; sur Android, à l'ouverture du menu.
 - **Temps d'écran (3 déc.)** : ne compte plus (et ne change plus la « dernière connexion ») si personne n'a touché l'appli depuis 5 min. Vu : 15 s à 4 h du matin chez une élève, PC Windows réveillé la nuit avec l'appli restée ouverte.
+- **V2 (5 déc., branche v2)** :
+  - Discussions du Prof : table prof_convs (migration v26), une ligne par discussion, synchro par discussion (la plus récente gagne), suppressions propagées ; l'ancien bloc merge.prof est recopié au premier lancement. Plus jamais de valeur coupée à 190 Ko dans user_kv (trop gros = gardé sur l'appareil).
+  - 5 onglets (Accueil, Matières, Prof, Planning, Moi). « Moi » = profil, niveau, série, pièces, puis Boutique, Récompenses, Bilan, Statistiques, Erreurs, Duo, Réglages, puis les statistiques (la semaine y est passée).
+  - Chapitre : un bouton Réviser, 3 raccourcis (Résumé, Quiz, Prof), le reste rangé par but dans « Autres façons de réviser » ; favoris (étoiles) retirés.
+  - Accueil : carte du jour neutre (bouton violet), prochains contrôles en liste compacte.
+  - Système de design : css/src/00-tokens.css (espacements, arrondis, tailles, mouvement), 10-socle.css (ancien CSS nettoyé : 250+ déclarations mortes et 80 sélecteurs inutilisés retirés, doublons fusionnés quand c'était sans risque), 20-composants-v2.css. Le violet seulement en touche.
+  - Menus : une famille (petit menu ancré pour les actions, fenêtre du bas pour les formulaires, confirmation pour supprimer) ; le « + » du Prof est un petit menu.
+  - Chargements en formes grises animées, écrans vides illustrés (emptyState), animation d'entrée des écrans et des fenêtres.
+  - Code compressé : js/app.min.js et css/app.min.css (esbuild, package.json), chargés par index.html.

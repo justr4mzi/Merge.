@@ -1,0 +1,12 @@
+{
+  "name": "merge-app",
+  "private": true,
+  "description": "Merge. : appli de révision. Le site est statique ; ce fichier sert seulement aux outils (compression du code, tests).",
+  "scripts": {
+    "build": "node tools/build-app.js",
+    "test": "node tests/run.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

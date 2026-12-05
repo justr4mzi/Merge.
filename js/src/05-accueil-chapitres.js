@@ -14,9 +14,8 @@
       <div class="dash dash2">${missionHtml(due, doneVal, unit, st)}${nextCtrlHtml(ups)}</div>
       <div class="hintlist">${betsToSettle().map(b => `<div class="banner bethint"><div><h2>Ta note en ${esc(b.sname)} ?</h2><p class="small">Contrôle du ${esc(fmtDate(b.d))} : entre ta note pour régler ton pari (${plural(b.stake, "pièce", "pièces")}).</p></div><button class="btn sm" data-bnote="${b.id}">Entrer ma note</button></div>`).join("")}${(() => { const tn = new Date().getHours() >= 15 ? tonightSuggestion() : null; return tn ? `<div class="banner"><div><h2>Ce soir</h2><p class="small">Demain tu as ${tn.subs.map(x => esc(x.name)).join(", ")}. Un petit tour avant ?</p></div><a class="btn sm" href="#revision-${tn.subs[0].id}">Réviser ${esc(tn.subs[0].name)}</a></div>` : ""; })()}${resumeHtml()}${nowTaskHtml()}${[0, 1].includes(new Date().getDay()) && state.sessions.length && safeGet("merge.bilanseen") !== localDay(mondayOf(new Date())) ? `<div class="banner"><div><h2>Ton bilan de la semaine est prêt</h2><p class="small">Ce que tu as fait, et ton objectif pour la suite.</p></div><a class="btn sm" href="#bilan">Voir</a></div>` : ""}${newYear ? `<div class="banner"><div><h2>Nouvelle année scolaire</h2><p class="small">Tu passes en quelle classe ? Mets ta classe à jour dans Réglages.</p></div><a class="btn sm" href="#reglages">Mettre à jour</a></div>` : ""}</div>
       ${homeSubjectsHtml()}
-      ${weekHtml(week, p)}
       ${planTodayHtml()}${installHtml()}
-      ${state.subjects.length ? "" : `<div class="card pad stack"><h2>Commence par une matière</h2><p class="small muted">Crée ta première matière, puis importe ton cours pour avoir tes cartes.</p><a class="btn" href="#nouvelle-matiere">Ajouter une matière</a></div>`}`;
+      ${state.subjects.length ? "" : emptyState("livres", "Commence par une matière", "Crée ta première matière, puis importe ton cours : Merge en fait des cartes et un résumé.", '<a class="btn" href="#nouvelle-matiere">Ajouter une matière</a>')}`;
     app.querySelectorAll("[data-bnote]").forEach(b => b.onclick = () => betNoteSheet(b.dataset.bnote, screenHome));
     if ($("insb")) { $("insb").onclick = installSheet; $("insno").onclick = () => { safeSet("merge.noinstall", "1"); screenHome(); }; }
     celebrate();
@@ -34,16 +33,13 @@
       ${state.cards.length > 3 ? `<details class="moreways"><summary class="btn ghost">${due ? "Autres façons de réviser" : "Réviser quand même"}</summary><div class="stack"><a class="btn ghost mixbtn" href="#melange">Révision mélangée<span class="small">${state.subjects.some(x => x.exam_date && daysUntil(x.exam_date) >= 0) ? "priorité aux contrôles proches" : "toutes tes matières"}</span></a><a class="btn ghost mixbtn" href="#perso">Choisir quoi réviser<span class="small">matières, dossiers ou chapitres au choix</span></a></div></details>` : ""}</div>`;
   }
   // Prochain contrôle : la matière, J-x, et « Prêt à N % » (maîtrise des chapitres du contrôle, ou de toute la matière).
+  // V2 (5 déc.) : prochains contrôles en lignes compactes (J-x, matière, date, « prêt à N % »), toute la ligne est cliquable.
   function nextCtrlHtml(ups) {
-    const head = `<div class="row between"><span class="small muted">Prochains contrôles</span><a class="linkbtn" href="#mois">Calendrier</a></div>`;
-    if (!ups.length) return `<div class="card pad stack upnext">${head}<p class="muted small">Aucun contrôle prévu. Place une date dans le calendrier pour avoir un plan de révision.</p></div>`;
-    const { c, s: x } = ups[0], ids = c.ch && c.ch.length ? c.ch : state.chapters.filter(k => k.subject_id === x.id).map(k => k.id);
-    const ready = mastery(state.cards.filter(k => ids.includes(k.chapter_id))), ic = subjIcon(x.name);
-    return `<div class="card pad stack upnext">${head}
-      <a class="nexam" href="#matiere-${x.id}" style="--c:${esc(x.color)}"><span class="hsico">${ic || esc(x.name.slice(0, 2).toUpperCase())}</span><span class="grow"><b>${esc(x.name)}</b><span class="small muted">${esc(fmtDate(c.d))}${c.ch && c.ch.length ? " · " + plural(c.ch.length, "chapitre", "chapitres") : ""}</span></span><span class="jx">${jx(c.d)}</span></a>
-      <div class="row"><div class="bar grow"><i style="width:${ready}%"></i></div><span class="small"><b>${ready ? `Prêt à ${ready} %` : "À commencer"}</b></span></div>
-      <a class="btn ghost" href="#revision-${x.id}">Réviser ce contrôle</a>
-      ${ups.slice(1, 4).map(({ c: c2, s: y }) => `<a class="exam" href="#matiere-${y.id}" style="--c:${esc(y.color)}"><span class="jx">${jx(c2.d)}</span><span class="grow"><b>${esc(y.name)}</b><span class="small muted">${esc(fmtDate(c2.d))}</span></span></a>`).join("")}</div>`;
+    const head = `<div class="row between"><h2>Prochains contrôles</h2><a class="linkbtn" href="#mois">Calendrier</a></div>`;
+    if (!ups.length) return `<div class="stack upnext">${head}<a class="card pad emptyrow" href="#mois">${I.cal}<span class="grow small muted">Aucun contrôle prévu. Ajoute une date pour avoir un plan de révision.</span><span class="mchev" aria-hidden="true"></span></a></div>`;
+    const line = ({ c, s: x }, k) => { const ids = c.ch && c.ch.length ? c.ch : state.chapters.filter(q => q.subject_id === x.id).map(q => q.id), ready = mastery(state.cards.filter(q => ids.includes(q.chapter_id)));
+      return `<a class="ctrlline${k ? "" : " first"}" href="#revision-${x.id}" style="--c:${esc(x.color)}"><span class="jx">${jx(c.d)}</span><span class="grow"><b>${esc(x.name)}</b><span class="small muted">${esc(fmtDate(c.d))}${c.ch && c.ch.length ? " · " + plural(c.ch.length, "chapitre", "chapitres") : ""}</span></span><span class="ready"><span class="bar"><i style="width:${ready}%"></i></span><span class="small">${ready ? ready + " %" : "À commencer"}</span></span></a>`; };
+    return `<div class="stack upnext">${head}<div class="card ctrllist">${ups.slice(0, 3).map(line).join("")}</div></div>`;
   }
   // Matières en tuiles : icône (ou initiales), nom, maîtrise. 6 au plus, puis « Toutes les matières ».
   function homeSubjectsHtml() {
@@ -243,18 +239,24 @@
     schema: { i: "grid", n: "Schémas à légender", s: "Cache les légendes et retrouve-les", ia: 0, a: "Tu prends une page de ton cours avec un schéma, tu caches les légendes avec ton doigt, puis tu t'entraînes à les retrouver. Tu peux aussi ajouter ta propre photo." },
     erreurs: { i: "book", n: "Carnet d'erreurs", s: "Tes erreurs, expliquées", ia: 0, a: "Toutes les questions que tu as ratées dans ce chapitre. Le bouton « Pourquoi ? » t'explique chaque erreur (1 appel IA)." },
   };
-  const MODE_MAIN = ["cartes", "resume", "quiz", "interro", "controle", "prof"];
+  // V2 (5 déc.) : moins de choix d'un coup. Un bouton « Réviser », 3 raccourcis (Résumé, Quiz, Prof), et tout le reste rangé
+  // par but dans « Autres façons de réviser ». Plus de favoris (étoiles) : un concept de moins.
+  Object.assign(MODES, {
+    difficiles: { i: "bolt", n: "Seulement les difficiles", s: "Les cartes déjà ratées", ia: 0, a: "Une séance de flashcards avec seulement les cartes que tu as déjà ratées au moins une fois." },
+    blanc: { i: "clock", n: "Interro chronométrée", s: "Comme le jour J", ia: 1, a: "L'interro écrite avec un chrono, comme un vrai contrôle." },
+    bus: { i: "listen", n: "Mains libres", s: "Écouter sans regarder l'écran", ia: 0, a: "Tes cartes lues à voix haute, la réponse après une pause, pour réviser en marchant ou dans le bus." },
+  });
+  const MODE_MAIN = ["cartes", "resume", "quiz", "prof"];
   // Variante d'un mode, en petit bouton dans sa tuile : [clé, libellé, adresse].
   const MODE_VAR = { cartes: ["difficiles", "Seulement les difficiles"], interro: ["blanc", "Chronométrée"], ecouter: ["bus", "Mains libres"] };
-  const MODE_CATS = [["Comprendre", ["blurting", "feynman", "trous", "faceaface", "pieges", "exercices", "carte"]], ["Fiches", ["synthese", "erreurs"]], ["Oral et audio", ["khole", "ecouter"]], ["Jouer", ["boss", "flash", "associer"]]];
+  const MODE_CATS = [["S'entraîner", ["difficiles", "interro", "blanc", "controle", "exercices"]], ["Comprendre", ["blurting", "feynman", "trous", "faceaface", "pieges", "carte"]], ["Fiches", ["synthese", "erreurs"]], ["Oral et audio", ["khole", "ecouter", "bus"]], ["Jouer", ["boss", "flash", "associer"]]];
   const IA_NOTE = ["Sans IA : gratuit et illimité.", "1 appel IA la première fois, puis c'est gardé : tu le rouvres autant que tu veux.", "1 appel IA à chaque utilisation."];
-  const favs = () => { try { const f = JSON.parse(safeGet("merge.fav") || "[]"); return Array.isArray(f) ? f.filter(k => MODES[k]) : []; } catch (e) { return []; } };
 
   async function screenChapter(id) {
     const ch = state.chapters.find(c => c.id === id); if (!ch) { location.hash = "#accueil"; return; }
     drawTabs("matieres"); // barre du bas visible : on peut revenir à l'accueil d'un geste
     const s = state.subjects.find(x => x.id === ch.subject_id) || { name: "", color: "#888", id: "" }, grp = state.groups.find(x => x.id === ch.group_id), here = location.hash;
-    app.innerHTML = `<p class="muted">Chargement…</p>`;
+    app.innerHTML = `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     let [cr, sr] = state.offline ? [{ error: { message: "hors ligne" } }, { error: true }] : await Promise.all([
       sb.from("cards").select("id,front,back,source_quote,needs_check,flagged,state,image_path,picture").eq("chapter_id", id).order("created_at"),
       sb.from("summaries").select("chapter_id").eq("chapter_id", id).maybeSingle()
@@ -269,13 +271,6 @@
     const hard = meta.filter(c => (c.wrong_count || 0) > 0).length;
     // Schémas à légender : en avant seulement si le chapitre a un schéma (carte recadrée ou schéma déjà préparé).
     const hasSchema = meta.some(c => c.image_box) || Object.keys(jget("merge.occl." + id, {})).length > 0;
-    const tile = (k) => {
-      const M = MODES[k], fav = favs().includes(k), V = MODE_VAR[k]; let sub = M.s, icon = I[M.i], href = k === "prof" ? "#exos-" + id : "#" + k + "-" + id;
-      if (k === "cartes") sub = m + " % de maîtrise"; if (k === "resume" && !hasSum) { href = "#import-" + id; sub = "Importe ton cours"; }
-      if (k === "controle") { icon = m >= 100 ? I.check : I.lock; sub = m >= 100 ? "Débloqué" : "À 100 % de maîtrise"; } if (k === "boss" && safeGet("merge.boss." + id)) sub = "Vaincu";
-      return `<div class="mtile${fav ? " isfav" : ""}"><a class="mmain" href="${href}"><span class="mico">${icon}</span><span class="mtxt"><b>${M.n}</b><span class="small">${sub}</span></span></a><button class="mbtn" data-info="${k}" aria-label="Comment marche ${M.n} ?">${I.info}</button><button class="mbtn star" data-fav="${k}" aria-pressed="${fav}" aria-label="${fav ? "Retirer des favoris" : "Mettre en favori"} : ${M.n}">${I.star}</button>${V && (V[0] !== "difficiles" || hard) ? `<a class="mvar" href="#${V[0]}-${id}">${V[0] === "difficiles" ? I.bolt : V[0] === "blanc" ? I.clock : I.bus}${V[1]}${V[0] === "difficiles" ? " · " + hard : ""}</a>` : ""}</div>`;
-    };
-    const sect = (t, keys, cls) => `<div class="stack${cls ? " " + cls : ""}"><h2>${t}</h2><div class="mgrid">${keys.map(tile).join("")}</div></div>`;
     // Design A (16 nov.) : en-tête avec l'anneau de maîtrise, un gros bouton « Réviser maintenant », 4 à 6 raccourcis,
     // puis « Plus d'outils » replié. Toujours le « i » et l'étoile dans « Plus d'outils » ; les favoris rejoignent les raccourcis.
     const nc = nextCtrl(s), ctl = nc && (!nc.ch || !nc.ch.length || nc.ch.includes(id));
@@ -284,29 +279,25 @@
       const M = MODES[k]; let sub = M.s, icon = I[M.i], href = k === "prof" ? "#exos-" + id : "#" + k + "-" + id;
       if (k === "resume" && !hasSum) { href = "#import-" + id; sub = "Importe ton cours"; }
       if (k === "resume" && hasSum) sub = "L'essentiel";
-      if (k === "quiz") sub = "QCM"; if (k === "interro") sub = "Tu écris, il corrige"; if (k === "prof") sub = "Une question, un exercice, un quiz… ce que tu veux";
+      if (k === "quiz") sub = "QCM";
       if (k === "controle") { icon = m >= 100 ? I.check : I.lock; sub = m >= 100 ? "Débloqué" : "À 100 %"; }
-      const fv = !MODE_MAIN.includes(k) && k !== "schema" && favs().includes(k);
-      const a = `<a class="short${k === "prof" && odd ? " wide" : ""}" href="${href}" data-k="${k}"><span class="mico">${icon}</span><span class="mtxt"><b>${M.n}</b><span class="small">${sub}</span></span></a>`;
-      // Favori ajouté depuis « Plus d'outils » : il vit ici, avec une étoile pour le renvoyer dans « Plus d'outils ».
-      return fv ? `<div class="shortw${k === "prof" && odd ? " wide" : ""}">${a}<button class="mbtn star sfav" data-fav="${k}" aria-pressed="true" aria-label="Retirer des favoris : ${M.n}">${I.star}</button></div>` : a;
+      return `<a class="short" href="${href}" data-k="${k}"><span class="mico">${icon}</span><span class="mtxt"><b>${k === "prof" ? "Prof" : k === "schema" ? "Schémas" : M.n}</b></span></a>`;
     };
     const revMin = Math.max(1, Math.round((due || Math.min(20, meta.length)) * 0.5));
-    // Raccourcis : sur téléphone 2 colonnes (« Demander au prof » en large s'il est seul sur sa ligne) ; sur PC, une grille
-    // sans trou : 5 raccourcis sur une ligne, 6 en 3 × 2, plus en 4 colonnes.
-    const shortKeys = () => ["resume", "quiz", "interro", "controle"].concat(hasSchema ? ["schema"] : [], favs().filter(k => !MODE_MAIN.includes(k) && k !== "schema"), ["prof"]);
-    const shortsHtml = () => { const keys = shortKeys(), odd = keys.length % 2 === 1, pcCols = keys.length <= 5 ? keys.length : keys.length === 6 ? 3 : 4; return `<div class="shorts" style="--pccols:${pcCols}">${keys.map(k => short(k, odd)).join("")}</div>`; };
-    const modesHtml = () => `<a class="revbig" href="#cartes-${id}"><span class="grow"><b>Réviser maintenant</b><span class="small">${due ? plural(due, "carte à revoir", "cartes à revoir") : "Entraînement sur tes cartes"} · environ ${revMin} min</span></span><span class="revgo" aria-hidden="true">${I.play}</span></a>`
-      + (hard ? `<a class="mvar solo" href="#difficiles-${id}">${I.bolt}Seulement les difficiles · ${hard}</a>` : "")
+    const shortKeys = () => ["resume", "quiz"].concat(hasSchema ? ["schema"] : [], ["prof"]);
+    const shortsHtml = () => `<div class="shorts" style="--n:${shortKeys().length}">${shortKeys().map(k => short(k)).join("")}</div>`;
+    const row = k => {
+      const M = MODES[k]; let sub = M.s, icon = I[M.i];
+      if (k === "difficiles") sub = hard ? plural(hard, "carte déjà ratée", "cartes déjà ratées") : "Aucune carte ratée pour l'instant";
+      if (k === "controle") { icon = m >= 100 ? I.check : I.lock; sub = m >= 100 ? "Débloqué : contrôle noté" : "Se débloque à 100 % de maîtrise"; }
+      if (k === "boss" && safeGet("merge.boss." + id)) sub = "Vaincu";
+      return `<div class="mtile"><a class="mmain" href="#${k}-${id}"><span class="mico">${icon}</span><span class="mtxt"><b>${M.n}</b><span class="small">${sub}</span></span></a><button class="mbtn" data-info="${k}" aria-label="Comment marche ${M.n} ?">${I.info}</button></div>`;
+    };
+    const modesHtml = () => `<a class="revbig" href="#cartes-${id}"><span class="revgo" aria-hidden="true">${I.play}</span><span class="grow"><b>Réviser</b><span class="small">${due ? plural(due, "carte à revoir", "cartes à revoir") : "Entraînement sur tes cartes"} · environ ${revMin} min</span></span></a>`
       + shortsHtml()
-      + `<a class="mvar solo" href="#blanc-${id}">${I.clock}Interro chronométrée, comme le jour J</a>`
-      + `<details class="moremodes"${safeGet("merge.moremodes") === "1" ? " open" : ""}><summary><span class="mico big">${I.grid}</span><span class="grow mtxt"><b>Plus d'outils</b><span class="small">${MODE_CATS.reduce((a, c) => a + c[1].filter(k => !favs().includes(k)).length, 0)} façons de réviser : fiches, jeux, oral, examen blanc…</span></span></summary><div class="stack modesbox">${MODE_CATS.map(c => [c[0], c[1].filter(k => !favs().includes(k))]).filter(c => c[1].length).map(c => sect(c[0], c[1])).join("")}</div></details>`;
+      + `<details class="moremodes"${safeGet("merge.moremodes") === "1" ? " open" : ""}><summary><span class="mico">${I.grid}</span><span class="grow mtxt"><b>Autres façons de réviser</b><span class="small">S'entraîner, comprendre, fiches, oral, jeux</span></span><span class="mchev" aria-hidden="true"></span></summary><div class="stack modesbox">${MODE_CATS.map(c => `<div class="mcat"><p class="label">${c[0]}</p><div class="mlist2">${c[1].filter(k => MODES[k] && (k !== "difficiles" || hard)).map(row).join("")}</div></div>`).join("")}</div></details>`;
     function wireModes() {
       const mm = app.querySelector(".moremodes"); if (mm) mm.ontoggle = () => safeSet("merge.moremodes", mm.open ? "1" : "0");
-      app.querySelectorAll("[data-fav]").forEach(b => b.onclick = () => { const k = b.dataset.fav, f = favs(), i = f.indexOf(k); if (i >= 0) f.splice(i, 1); else f.unshift(k); safeSet("merge.fav", JSON.stringify(f.slice(0, 12))); $("modesbox").innerHTML = modesHtml(); wireModes();
-        // Le favori monte dans les raccourcis en haut (et quitte « Plus d'outils ») : on le montre.
-        if (i < 0) { const t = app.querySelector(`.short[data-k="${k}"]`); if (t) { t.scrollIntoView({ behavior: "smooth", block: "center" }); t.classList.add("justfav"); setTimeout(() => t.classList.remove("justfav"), 1600); } }
-        toast(i >= 0 ? MODES[k].n + " est retourné dans « Plus d'outils »." : MODES[k].n + " est maintenant dans tes raccourcis, en haut."); });
       app.querySelectorAll("[data-info]").forEach(b => b.onclick = () => { const k = b.dataset.info, M = MODES[k], t = b.parentElement.querySelector(".mmain");
         sheet(`<div class="row"><span class="mico big">${I[M.i]}</span><h1>${M.n}</h1></div><p>${M.a}</p><p class="note">${IA_NOTE[M.ia]} Tout vient uniquement de ton cours.</p><div class="row"><a class="btn grow" href="${t.getAttribute("href")}" data-close>Commencer</a><button class="btn ghost" data-close>Fermer</button></div>`); });
     }
@@ -363,7 +354,7 @@
   ];
   async function screenSummary(id) {
     const ch = state.chapters.find(c => c.id === id); if (!ch) { location.hash = "#accueil"; return; }
-    tabs.hidden = true; app.innerHTML = `<p class="muted">Chargement…</p>`;
+    tabs.hidden = true; app.innerHTML = `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     let sum = null, error = null;
     try { const r = state.offline ? { error: { message: "hors ligne" } } : await sb.from("summaries").select("*").eq("chapter_id", id).maybeSingle(); sum = r.data; error = r.error; } catch (e) { error = e; }
     if (sum) offlineKeep("merge.sum." + id, sum); else if (error) { try { sum = JSON.parse(safeGet("merge.sum." + id) || "null"); } catch (e) { sum = null; } if (sum) toast("Hors ligne : résumé enregistré sur cet appareil."); }

@@ -240,14 +240,14 @@
     const ch = chId ? state.chapters.find(c => c.id === chId) : null; if (chId && !ch) { location.hash = "#accueil"; return; }
     if (ch) tabs.hidden = true; else drawTabs("progres");
     const head = ch ? toolHead(chId, "Carnet d'erreurs") : `<div class="row"><a class="iconbtn" href="#progres" aria-label="Retour">${I.back}</a><h1>Carnet d'erreurs</h1></div>`, here = location.hash;
-    app.innerHTML = head + '<p class="muted">Chargement…</p>';
+    app.innerHTML = head + '<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>';
     let rows = [];
     try { if (!state.offline) { let q = sb.from("mistakes").select("*").eq("user_id", state.user.id); if (chId) q = q.eq("chapter_id", chId); const r = await q.order("updated_at", { ascending: false }).limit(200); if (!r.error) rows = r.data || []; } } catch (e) { /* carnet local seulement */ }
     rows = rows.concat(localMistakes().filter(m => !chId || m.chapter_id === chId)).filter(m => state.chapters.some(c => c.id === m.chapter_id));
     if (location.hash !== here) return;
     const patch = async (m, o) => { Object.assign(m, o); if (String(m.id).startsWith("local-")) { const l = localMistakes(), x = l.find(y => y.id === m.id); if (x) { Object.assign(x, o); safeSet(errKey(), JSON.stringify(l)); } } else await sb.from("mistakes").update(o).eq("id", m.id); };
     function draw() {
-      app.innerHTML = head + (ch ? `<h1>${mx(ch.name)}</h1>` : "") + `<p class="muted">${rows.length ? plural(rows.length, "erreur gardée", "erreurs gardées") + ". Touche « Pourquoi ? » pour comprendre, puis retire l'erreur quand c'est acquis." : "Aucune erreur pour l'instant. Tes réponses fausses (cartes, quiz, jeux) viendront se ranger ici."}</p>
+      app.innerHTML = head + (ch ? `<h1>${mx(ch.name)}</h1>` : "") + (rows.length ? `<p class="muted">${plural(rows.length, "erreur gardée", "erreurs gardées")}. Touche « Pourquoi ? » pour comprendre, puis retire l'erreur quand c'est acquis.</p>` : emptyState("check", "Aucune erreur pour l'instant", "Tes réponses fausses (cartes, quiz, jeux) viendront se ranger ici, avec l'explication.")) + `
         <div class="stack" id="ml">${rows.map((m, k) => { const c = state.chapters.find(x => x.id === m.chapter_id); return `<div class="card pad stack mistake" data-k="${k}"><div class="row between"><span class="small muted">${mx(c ? c.name : "")} · ${mx(m.mode || "")}</span>${(m.times || 1) > 1 ? `<span class="pill warn">Ratée ${m.times} fois</span>` : ""}</div><b>${mx(m.question)}</b>${m.given ? `<p class="given"><span class="label">Ta réponse</span>${mx(m.given)}</p>` : ""}<p class="expected">${mx(m.expected)}</p><div class="why">${m.explanation ? `<div class="md">${md(m.explanation)}</div>` : ""}</div><div class="row" style="flex-wrap:wrap">${m.explanation ? "" : `<button class="btn sm" data-why="${k}">Pourquoi ?</button>`}<button class="btn sm ghost" data-rm="${k}">J'ai compris, retirer</button></div></div>`; }).join("")}</div>`;
       app.querySelectorAll("[data-why]").forEach(b => b.onclick = async () => {
         const m = rows[+b.dataset.why], box = b.closest(".mistake").querySelector(".why"); b.disabled = true; box.innerHTML = '<p class="muted" role="status">Merge prépare l\'explication…</p>';

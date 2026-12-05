@@ -105,9 +105,11 @@
     draw();
   }
 
-  const TABS = [["accueil", "Accueil", "home"], ["matieres", "Matières", "subj"], ["exos", "Prof", "prof"], ["calendrier", "Planning", "day"], ["progres", "Progrès", "chart"], ["reglages", "Réglages", "gear"]];
+  const TABS = [["accueil", "Accueil", "home"], ["matieres", "Matières", "subj"], ["exos", "Prof", "prof"], ["calendrier", "Planning", "day"], ["progres", "Moi", "me"]];
+  // V2 (5 déc.) : 5 onglets au lieu de 6. « Moi » regroupe progrès, boutique, récompenses, bilan, duo et réglages.
+  const TAB_OF = { reglages: "progres", boutique: "progres", recompenses: "progres", bilan: "progres", duo: "progres", erreurs: "progres" };
   function drawTabs(current) {
-    tabs.hidden = false;
+    tabs.hidden = false; current = TAB_OF[current] || current;
     const due = state.cards ? dueCards(state.cards).length : 0, st = state.sessions ? streak() : 0;
     tabs.innerHTML = `<div class="logo side">${esc(C.NOM_APPLI)}<b>.</b></div>` + TABS.map(t => `<a href="#${t[0]}"${t[0] === current ? ' aria-current="page"' : ""}>${I[t[2]]}<span>${t[1]}</span></a>`).join("")
       + `<div class="sidefoot"><button class="sidemusic" data-qs>${I.search}<span>Rechercher</span><kbd>Ctrl K</kbd></button><button class="sidemusic" data-pomo>${I.clock}<span>Pomodoro</span></button>${LOFI.length ? `<button class="sidemusic${music.on ? " on" : ""}" data-music>${I.listen}<span>Musique de fond</span></button>` : ""}<div class="sidecard"><b>${due ? plural(due, "carte", "cartes") + " à revoir" : "Tu es à jour"}</b><span>${st ? plural(st, "jour", "jours") + " d'affilée" : "Commence ta série aujourd'hui"}</span>${due ? '<button class="btn sm" id="sidego">Réviser</button>' : ""}</div></div>`;

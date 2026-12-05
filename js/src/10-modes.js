@@ -50,7 +50,7 @@
   }
   async function screenQuestions(id, kind) {
     const ch = state.chapters.find(c => c.id === id); if (!ch) { location.hash = "#accueil"; return; }
-    tabs.hidden = true; app.innerHTML = `<p class="muted">Chargement…</p>`;
+    tabs.hidden = true; app.innerHTML = `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     const all = await chapterCards(id), back = "#chapitre-" + id, here = location.hash;
     const top = (t) => `<div class="row"><a class="iconbtn" href="${back}" aria-label="Fermer">${I.x}</a><div class="grow" style="text-align:center;font-weight:800">${t}</div><span style="width:44px"></span></div>`;
     if (kind === "controle" && mastery(cardsOf(id)) < 100) { app.innerHTML = top("Contrôle") + `<div class="card done"><div class="tutoicon">${I.lock}</div><h1>Pas encore débloqué</h1><p class="muted">Le contrôle s'ouvre quand tu atteins 100 % de maîtrise sur ce chapitre. Tu en es à ${mastery(cardsOf(id))} %.</p><div class="bar" style="width:100%"><i style="width:${mastery(cardsOf(id))}%"></i></div><a class="btn" href="#cartes-${id}">Réviser les cartes</a></div>`; return; }
@@ -139,7 +139,7 @@
   // cartes, celles déjà vues passent en dernier) ou « Rejouer la même ». Une erreur fait trembler les deux cases.
   const matchSeen = {};
   async function screenMatch(id, same) {
-    tabs.hidden = true; app.innerHTML = `<p class="muted">Chargement…</p>`;
+    tabs.hidden = true; app.innerHTML = `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     const all = await chapterCards(id), back = "#chapitre-" + id, bestKey = "merge.match." + id;
     const head = `<div class="row"><a class="iconbtn" href="${back}" aria-label="Fermer">${I.x}</a><div class="grow" style="text-align:center;font-weight:800">Associer</div><span style="width:44px"></span></div>`;
     if (all.length < 3) { app.innerHTML = head + `<div class="card done"><p class="muted">Il faut au moins 3 cartes pour ce jeu.</p><a class="btn" href="${back}">Retour</a></div>`; return; }
@@ -203,7 +203,7 @@
   }
   async function screenListen(id) {
     const ch = state.chapters.find(c => c.id === id); if (!ch) { location.hash = "#accueil"; return; }
-    tabs.hidden = true; app.innerHTML = `<p class="muted">Chargement…</p>`;
+    tabs.hidden = true; app.innerHTML = `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     // Écouter et Mains libres réunis : deux façons d'écouter, on passe de l'une à l'autre en haut de l'écran.
     const back = "#chapitre-" + id, head = `<div class="row"><a class="iconbtn" href="${back}" aria-label="Fermer">${I.x}</a><div class="grow" style="text-align:center;font-weight:800">Écouter</div><span style="width:44px"></span></div><div class="seg" role="tablist"><button role="tab" aria-selected="true">Lecture</button><a role="tab" aria-selected="false" href="#bus-${id}">Mains libres</a></div>`;
     if (!("speechSynthesis" in window) && !neuralWanted()) { app.innerHTML = head + `<div class="card done"><p class="muted">Ton navigateur ne sait pas lire à voix haute.</p><a class="btn" href="${back}">Retour</a></div>`; return; }
@@ -357,7 +357,7 @@
   // ---------- fiche de révision à imprimer ----------
   async function screenSheet(id) {
     const ch = state.chapters.find(c => c.id === id); if (!ch) { location.hash = "#accueil"; return; }
-    tabs.hidden = true; app.innerHTML = `<p class="muted">Chargement…</p>`;
+    tabs.hidden = true; app.innerHTML = `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     const { data: sum } = await sb.from("summaries").select("markdown").eq("chapter_id", id).maybeSingle(), cards = cardsOf(id), s = state.subjects.find(x => x.id === ch.subject_id);
     app.innerHTML = `<div class="row between noprint"><a class="iconbtn" href="#chapitre-${id}" aria-label="Retour au chapitre">${I.back}</a><button class="btn sm" id="print">Imprimer ou enregistrer en PDF</button></div>
       <div class="sheet"><p class="small muted">${esc(s ? s.name : "")}</p><h1>${esc(ch.name)}</h1>
@@ -643,7 +643,7 @@
     const ch = state.chapters.find(c => c.id === id); if (!ch) { location.hash = "#accueil"; return; }
     tabs.hidden = true; const here = location.hash, key = "merge.occl." + id, data = jget(key, {}), urls = {}, dir = state.user.id + "/" + id;
     let pages = Object.keys(data), cur = null, mode = "edit", open = new Set();
-    app.innerHTML = toolHead(id, "Schémas à légender") + '<p class="muted">Chargement…</p>';
+    app.innerHTML = toolHead(id, "Schémas à légender") + '<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>';
     try { const r = await sb.storage.from("cours").list(dir, { limit: 200 }); (r.data || []).forEach(f => { const p = dir + "/" + f.name; if (/\.(jpe?g|png|webp)$/i.test(f.name) && !pages.includes(p)) pages.push(p); }); } catch (e) { /* liste indisponible */ }
     if (location.hash !== here) return;
     const urlOf = async (p) => { if (urls[p] !== undefined) return urls[p]; try { const { data: d, error } = await sb.storage.from("cours").createSignedUrl(p, 3600); urls[p] = !error && d ? d.signedUrl : null; } catch (e) { urls[p] = null; } return urls[p]; };

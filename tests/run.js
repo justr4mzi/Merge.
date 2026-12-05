@@ -13,9 +13,17 @@ const QUOTA_MSG = "Vous avez atteint votre limite journalière. Contacte le cré
 let failures = 0; const log = [];
 const ok = (cond, name, extra) => { if (!cond) { failures++; log.push("ÉCHEC  " + name + (extra ? "  → " + extra : "")); } else log.push("ok     " + name); };
 
+const COVSET = new Set();
 async function open(browser, { w, h, theme, seed = "plein", legacy, quota, mastered, xp, trash, oldSeason, extra }) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block", colorScheme: theme === "dark" ? "dark" : "light" });
   const page = await ctx.newPage(); page.errors = [];
+  if (process.env.COVER) { // couverture CSS : quelles règles de app.css ont servi pendant les tests
+    const cdp = await ctx.newCDPSession(page), sheets = new Set();
+    cdp.on("CSS.styleSheetAdded", e => { if (/css\/app\.css/.test(e.header.sourceURL || "")) sheets.add(e.header.styleSheetId); });
+    await cdp.send("DOM.enable"); await cdp.send("CSS.enable"); await cdp.send("CSS.startRuleUsageTracking");
+    const grab = async () => { try { const r = await cdp.send("CSS.takeCoverageDelta"); r.coverage.forEach(u => { if (u.used && sheets.has(u.styleSheetId)) COVSET.add(u.startOffset); }); } catch (e) { /* page fermée */ } };
+    const t = setInterval(grab, 400); const close = ctx.close.bind(ctx); ctx.close = async () => { clearInterval(t); await grab(); return close(); };
+  }
   page.on("pageerror", e => page.errors.push(String(e)));
   page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|fonts\.g/.test(m.text())) page.errors.push(m.text()); });
   await page.route("**/vendor/supabase.js", r => r.fulfill({ path: path.join(__dirname, "fake-supabase.js"), contentType: "text/javascript" }));
@@ -267,17 +275,17 @@ async function v8(browser) {
   let page = await open(browser, { w: 1440, h: 900, theme: "dark" });
   await go(page, "#chapitre-c1", 500);
   ok(await page.evaluate(() => getComputedStyle(document.getElementById("tabs")).display !== "none"), "v8 grand écran : barre latérale visible sur un chapitre");
-  ok(await page.locator(".shorts .short").count() >= 5 && await page.locator(".moremodes .mtile").count() >= 14, "v8 chapitre : raccourcis + « Plus d'outils »");
+  ok(await page.locator(".shorts .short").count() === 3 && await page.locator(".moremodes .mtile").count() >= 17, "V2 chapitre : 3 raccourcis + « Autres façons de réviser » rangées par but");
   await page.click(".moremodes > summary"); await page.waitForTimeout(150);
   await page.click('[data-info="feynman"]'); await page.waitForTimeout(150);
   ok((await page.locator("#sheet").innerText()).includes("enfant de 10 ans"), "v8 chapitre : le « i » explique le mode");
   await page.keyboard.press("Escape"); ok(await page.locator("#sheet").count() === 0, "v8 chapitre : Échap ferme l'explication");
-  await page.click('[data-fav="boss"]'); await page.waitForTimeout(150);
-  ok(await page.locator('.shorts a[href="#boss-c1"]').count() === 1, "v8 chapitre : un favori rejoint les raccourcis");
-  ok(await page.locator('.moremodes [data-fav="boss"]').count() === 0, "v8 chapitre : le favori quitte « Plus d'outils »");
-  await page.click('.shorts [data-fav="boss"]'); await page.waitForTimeout(150);
-  ok(await page.locator('.shorts a[href="#boss-c1"]').count() === 0 && await page.locator('.moremodes [data-fav="boss"]').count() === 1, "v8 chapitre : l'étoile du raccourci le renvoie dans « Plus d'outils »");
-  await page.click('[data-fav="boss"]'); await page.waitForTimeout(150);
+  ok(await page.locator("[data-fav]").count() === 0 && (await page.locator(".moremodes").innerText()).includes("S'entraîner"), "V2 chapitre : plus d'étoiles de favoris, catégories visibles");
+
+
+
+
+
   let o = await overflow(page); ok(o.sw <= o.iw, "v8 chapitre : pas de débordement", JSON.stringify(o));
   let sm = await small(page); ok(!sm.length, "v8 chapitre : boutons de 44 px minimum", sm.join(" | "));
   await go(page, "#libre-c1", 300); await page.click('[data-idea="1"]'); await page.click("#lsend"); await page.waitForTimeout(400);
@@ -433,7 +441,7 @@ async function chapitre(browser) {
   await go(page, "#chapitre-c1", 500);
   ok(await page.locator("details#tools:not([open])").count() === 1 && await page.locator("details#cardsdrop:not([open])").count() === 1, "chapitre : gestion et cartes repliées par défaut");
   ok(!(await txt(page)).includes("Fiche à imprimer"), "chapitre : bouton en double retiré");
-  ok(await page.locator('a.mvar[href="#blanc-c1"]').count() === 1 && await page.locator('.revbig[href="#cartes-c1"]').count() === 1, "chapitre : gros bouton Réviser et interro chronométrée");
+  ok(await page.locator('.moremodes a[href="#blanc-c1"]').count() === 1 && await page.locator('.revbig[href="#cartes-c1"]').count() === 1, "chapitre : gros bouton Réviser, interro chronométrée dans « Autres façons »");
   await page.click("#cardsdrop summary"); await page.waitForTimeout(150);
   ok(await page.locator("#tMore").isVisible() && await page.locator("#list .term").count() > 0, "chapitre : cartes et « Créer d'autres cartes » dans le menu des cartes");
   await page.click("#tools summary"); await page.click("#tColor"); await page.waitForTimeout(100); await page.click('#ccol [data-col="#e0529c"]'); await page.waitForTimeout(200);
@@ -584,7 +592,7 @@ async function petitEcran(browser) {
 // Captures pour relecture visuelle (pas lancée par défaut) : ONLY=apercu SHOTS=/tmp/shots node tests/run.js
 async function apercu(browser) {
   for (const [w, h] of [[393, 852], [1440, 900], [1920, 1080]]) {
-    const page = await open(browser, { w, h, theme: "dark", extra: process.env.FAKE ? Object.fromEntries(process.env.FAKE.split(",").map(x => [x, "1"])) : undefined });
+    const page = await open(browser, { w, h, theme: process.env.THEME || "dark", extra: process.env.FAKE ? Object.fromEntries(process.env.FAKE.split(",").map(x => [x, "1"])) : undefined });
     if (process.env.EDT) { await page.evaluate(() => { const d = (new Date().getDay() + 6) % 7; localStorage.setItem("merge.edt", JSON.stringify({ slots: [["07:55", "09:50", "SVT"], ["10:10", "11:10", "Physique-chimie"], ["13:10", "15:05", "SVT"], ["15:25", "17:25", "Physique-chimie"]].map(([a, b, s]) => ({ day: d, start: a, end: b, subject: s, room: "B12", week: "" })), ab: false })); }); await page.evaluate(() => location.reload()); await page.waitForSelector("#app > *"); }
     for (const r of (process.env.ROUTES || "accueil,matieres,matiere-s1,chapitre-c1,reglages,progres,exos-c1,flash-c1,associer-c1,ecouter-c1,bus-c1,interro-c1,blanc-c1,cartes-c1,journee").split(",")) {
       await go(page, "#" + r, 500); const later = page.locator("button", { hasText: "Plus tard" }); if (await later.count()) { await later.first().click(); await page.waitForTimeout(300); }
@@ -819,8 +827,8 @@ async function ongletRetour(browser) {
     const page = await open(browser, { w, h, theme: "dark" }), tag = "onglet " + w;
     await go(page, "#reglages", 300); await page.click('[data-open="apparence"]'); await page.waitForTimeout(200);
     ok(await page.evaluate(() => document.getElementById("app").dataset.sec === "apparence"), tag + " : catégorie Apparence ouverte");
-    await page.click('#tabs a[href="#reglages"]'); await page.waitForTimeout(300);
-    ok(await page.evaluate(() => !document.getElementById("app").dataset.sec) && await page.locator('[data-open="apparence"]').isVisible(), tag + " : l'onglet Réglages revient à la liste");
+    await page.click('#tabs a[href="#progres"]'); await page.waitForTimeout(300); await go(page, "#reglages", 300);
+    ok(await page.evaluate(() => location.hash === "#reglages" && !document.getElementById("app").dataset.sec) && await page.locator('[data-open="apparence"]').isVisible() && await page.locator('#tabs a[href="#progres"][aria-current="page"]').count() === 1, tag + " : Réglages s'ouvre depuis « Moi » (onglet Moi allumé) et revient à la liste");
     // Réglages > Apparence : la couleur de l'appli se change ici (et « Violet de base » remet la couleur d'origine).
     await page.evaluate(() => localStorage.setItem("merge.rewards", JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("merge.rewards") || "{}"), { equip: { couleur: "c-ocean" } }))));
     await go(page, "#reglages", 300); await page.click('[data-open="apparence"]'); await page.waitForTimeout(200);
@@ -1198,7 +1206,7 @@ async function majSw(browser) {
   await page.reload(); await page.waitForSelector("#app > *");
   const ctl = await page.evaluate(() => !!navigator.serviceWorker.controller);
   ok(ctl, "maj : la page est servie par le service worker");
-  const disk = fs.readFileSync(path.join(ROOT, "js/app.js"), "utf8"), sent = await page.evaluate(() => fetch("js/app.js").then(r => r.text()));
+  const disk = fs.readFileSync(path.join(ROOT, "js/app.min.js"), "utf8"), sent = await page.evaluate(() => fetch("js/app.min.js").then(r => r.text()));
   ok(sent === disk, "maj : app.js servi = la dernière version du serveur");
   await ctx.setOffline(true); await page.reload(); await page.waitForSelector("#app > *", { timeout: 8000 }).catch(() => {});
   ok(await page.$("#app > *"), "maj : l'appli s'ouvre hors ligne");
@@ -1340,7 +1348,7 @@ async function semaine(browser) {
     const page = await open(browser, { w, h, theme: "dark" }), tag = "semaine " + w;
     // Une seule journée, avec peu de cartes : le graphique doit rester lisible et joli.
     await page.evaluate(() => { localStorage.setItem("fake.sessions", JSON.stringify([{ ago: 1, seconds: 240, cards_reviewed: 6 }])); location.reload(); });
-    await page.waitForSelector("#app > *"); await go(page, "#accueil", 600);
+    await page.waitForSelector("#app > *"); await go(page, "#progres", 600);
     const r = await page.evaluate(() => { const cols = [...document.querySelectorAll(".wcol")], act = cols.filter(c => c.querySelector(".wtrack i").getBoundingClientRect().height > 0);
       const a = act[0], t = a && a.querySelector(".wtrack").getBoundingClientRect(), i = a && a.querySelector(".wtrack i").getBoundingClientRect();
       return { n: cols.length, act: act.length, ratio: a ? i.height / t.height : 0, label: a ? a.querySelector(".wv").textContent.trim() : "", trackW: t ? t.width : 0, empties: cols.filter(c => c.querySelector(".wtrack b")).length, today: !!document.querySelector(".wcol.now .wd") && document.querySelector(".wcol.now .wd").textContent, msg: (document.querySelector(".wmsg") || {}).textContent || "" }; });
@@ -1625,7 +1633,7 @@ async function journee(browser) {
     const page = await open(browser, { w, h, theme: "dark" }), tag = "journée " + w;
     await go(page, "#accueil", 300);
     ok(await page.locator('#tabs a[href="#calendrier"]').count() === 1 && await page.locator('#tabs a[href="#exos"]').count() === 1 && await page.locator('#tabs a[href="#duo"]').count() === 0, tag + " : barre du bas : Calendrier et Prof, plus de Duo");
-    await go(page, "#progres", 300); ok(await page.locator('.seg a[href="#duo"]').count() === 1, tag + " : Duo en sous-onglet de Progrès");
+    await go(page, "#progres", 300); ok(await page.locator('.mlist a[href="#duo"]').count() === 1 && await page.locator('.mlist a[href="#reglages"]').count() === 1 && await page.locator("#tabs a").count() === 5, tag + " : « Moi » regroupe Duo, Réglages… ; 5 onglets");
     await go(page, "#journee", 700); ok(await page.evaluate(() => location.hash === "#calendrier" && JSON.parse(localStorage.getItem("merge.jview")).lvl === "jour"), tag + " : la journée est le niveau « jour » du calendrier");
     ok(await page.locator("#sedt").count() === 1, tag + " : première ouverture, demande l'emploi du temps");
     await page.click("#sheet [data-close]"); await page.waitForTimeout(150);
@@ -1870,10 +1878,10 @@ async function refonte(browser) {
     await go(page, "#chapitre-c1", 500);
     const hrefs = await page.$$eval(".shorts .short", a => a.map(x => x.getAttribute("href")));
     ok(await page.locator(".chhead .chring").count() === 1 && await page.locator('.revbig[href="#cartes-c1"]').count() === 1, tag + " : chapitre : anneau de maîtrise et gros bouton Réviser");
-    ok(["#resume-c1", "#quiz-c1", "#interro-c1", "#controle-c1", "#exos-c1"].every(x => hrefs.includes(x)) && !hrefs.includes("#schema-c1"), tag + " : raccourcis (Résumé, Quiz, Interro, Contrôle, Prof) ; pas de schémas sans schéma", JSON.stringify(hrefs));
+    ok(["#resume-c1", "#quiz-c1", "#exos-c1"].every(x => hrefs.includes(x)) && hrefs.length === 3 && !hrefs.includes("#schema-c1"), tag + " : 3 raccourcis (Résumé, Quiz, Prof) ; pas de schémas sans schéma", JSON.stringify(hrefs));
     const more = await page.$$eval(".moremodes .mmain", a => a.map(x => x.getAttribute("href")));
-    ok(!more.some(x => /#(apprendre|questions|libre|planche|vraifaux|stats)-/.test(x)) && more.includes("#associer-c1") && more.includes("#flash-c1"), tag + " : modes en double retirés, Associer et Flash gardés", JSON.stringify(more));
-    ok(await page.locator('a.mvar[href="#bus-c1"]').count() === 1 && await page.locator('a.mvar[href="#blanc-c1"]').count() === 1, tag + " : variantes Mains libres et Interro chronométrée");
+    ok(!more.some(x => /#(apprendre|questions|libre|planche|vraifaux|stats)-/.test(x)) && ["#associer-c1", "#flash-c1", "#interro-c1", "#controle-c1"].every(x => more.includes(x)), tag + " : modes en double retirés ; Associer, Flash, Interro, Contrôle rangés dans « Autres façons »", JSON.stringify(more));
+    ok(await page.locator('.moremodes a[href="#bus-c1"]').count() === 1 && await page.locator('.moremodes a[href="#blanc-c1"]').count() === 1, tag + " : Mains libres et Interro chronométrée dans « Autres façons »");
     o = await overflow(page); ok(o.sw <= o.iw, tag + " : chapitre sans débordement", JSON.stringify(o));
     const sm = await small(page); ok(!sm.length, tag + " : chapitre : boutons de 44 px minimum", sm.join(" | "));
     await page.screenshot({ path: path.join(SHOTS, "refonte-chapitre-" + w + ".png") });
@@ -1961,7 +1969,7 @@ async function exos(browser) {
     ok(await page.evaluate(() => /Mes réponses :[\s\S]*5 m\/s/.test(window.__fake.exo.messages.slice(-1)[0].t)) && await page.locator(".exform.done").count() === 1, tag + " : réponses envoyées pour correction");
     // Le + propose photo (appareil ou galerie) et cours.
     await page.click("#pplus"); await page.waitForTimeout(150); ok(await page.locator("#pa-cam").count() === 1 && await page.locator("#pa-img").count() === 1 && await page.locator("#pa-ctx").count() === 1, tag + " : le + propose appareil photo, galerie, cours");
-    await page.evaluate(() => { const s = document.getElementById("sheet"); if (s) s.remove(); });
+    await page.evaluate(() => { const s = document.getElementById("sheet") || document.getElementById("pmwrap"); if (s) s.remove(); });
     await page.setInputFiles("#exfile", path.join(__dirname, "photo-feuille.jpg")); await page.waitForTimeout(400);
     ok((await page.inputValue("#exq")).includes("Voici ma copie") && await page.locator("#eximg img").count() === 1, tag + " : photo prête avec aperçu");
     await page.click("#exsend"); await page.waitForTimeout(400);
@@ -2087,6 +2095,48 @@ async function profDirect(browser) {
   await page.waitForTimeout(1200);
   ok(await page.locator(".exmsg.ai.wait").count() === 0 && await page.locator(".exmsg.ai").count() >= 1, tag + " : la réponse finale remplace l'écriture en direct");
   ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
+}
+
+// V2 (5 déc.) : discussions du Prof synchronisées une par une (table prof_convs), plus jamais de bloc coupé.
+async function profSync(browser) {
+  const tag = "synchro du prof";
+  let page = await open(browser, { w: 390, h: 844, theme: "dark" });
+  const old = { cur: "old1", convs: [{ id: "old1", t: "Ancienne discussion", ctx: { ch: [], s: [] }, m: [{ r: "u", t: "Bonjour" }, { r: "a", t: "Salut !" }], at: Date.now() - 86400000 }] };
+  await page.evaluate(o => { localStorage.removeItem("merge.prof"); localStorage.removeItem("merge.profsync"); window.__fake.DB.user_kv.push({ user_id: window.__fake.DB.profiles[0].user_id, key: "merge.prof", value: JSON.stringify(o), updated_at: new Date(Date.now() - 86400000).toISOString() }); }, old);
+  await page.evaluate(() => window.__mergeSync.pull()); await page.waitForTimeout(1800);
+  let st = await page.evaluate(() => ({ rows: window.__fake.DB.prof_convs.map(r => r.id + (r.deleted ? "-" : "")), local: localStorage.getItem("merge.prof") || "" }));
+  ok(st.rows.includes("old1") && st.local.includes("Ancienne discussion"), tag + " : l'ancien bloc est recopié dans la table, une ligne par discussion", JSON.stringify(st.rows));
+  // Discussion modifiée sur l'autre appareil (plus récente) → reprise ici.
+  await page.evaluate(() => { const r = window.__fake.DB.prof_convs.find(x => x.id === "old1"); r.data = Object.assign({}, r.data, { t: "Renommée sur le PC", u: Date.now() + 5000 }); });
+  await page.evaluate(() => window.__mergeSync.pull()); await page.waitForTimeout(300);
+  ok((await page.evaluate(() => localStorage.getItem("merge.prof"))).includes("Renommée sur le PC"), tag + " : la version la plus récente d'une discussion gagne");
+  // Nouvelle discussion venue de l'autre appareil, puis supprimée là-bas.
+  await page.evaluate(() => window.__fake.DB.prof_convs.push({ user_id: window.__fake.DB.profiles[0].user_id, id: "pc2", data: { id: "pc2", t: "Faite sur le PC", ctx: { ch: [], s: [] }, m: [{ r: "u", t: "Yo" }], at: Date.now() }, deleted: false, updated_at: new Date().toISOString() }));
+  await page.evaluate(() => window.__mergeSync.pull()); await page.waitForTimeout(300);
+  ok((await page.evaluate(() => localStorage.getItem("merge.prof"))).includes("Faite sur le PC"), tag + " : discussion créée sur l'autre appareil reçue");
+  await page.evaluate(() => { const r = window.__fake.DB.prof_convs.find(x => x.id === "pc2"); r.deleted = true; r.data = {}; });
+  await page.evaluate(() => window.__mergeSync.pull()); await page.waitForTimeout(300);
+  ok(!(await page.evaluate(() => localStorage.getItem("merge.prof"))).includes("Faite sur le PC"), tag + " : discussion supprimée sur l'autre appareil, supprimée ici aussi");
+  // Message envoyé ici → sa discussion part dans la table, et plus dans user_kv.
+  await go(page, "#exos", 400); await page.fill("#exq", "Explique la mitose"); await page.click("#exsend"); await page.waitForTimeout(2600);
+  st = await page.evaluate(() => ({ n: window.__fake.DB.prof_convs.filter(r => !r.deleted && JSON.stringify(r.data).includes("Explique la mitose")).length }));
+  ok(st.n === 1, tag + " : la discussion envoyée est enregistrée dans la table", JSON.stringify(st));
+  // Suppression ici → trace « supprimée » envoyée.
+  await page.click("#phist").catch(() => {}); await page.waitForTimeout(200);
+  if (await page.locator("#pdrawer").count()) {
+    await page.locator("#pdrawer [data-conv]").last().dispatchEvent("contextmenu"); await page.waitForTimeout(200);
+    await page.click("#pmwrap .pmi.danger"); await page.waitForTimeout(250); await page.click('#confirm [data-c="1"]'); await page.waitForTimeout(1800);
+    ok(await page.evaluate(() => window.__fake.DB.prof_convs.some(r => r.deleted)), tag + " : supprimer une discussion l'efface aussi dans la table");
+  }
+  ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
+  // Sans la table (migration pas encore faite) : l'ancien système marche toujours, et rien de trop gros n'est coupé.
+  page = await open(browser, { w: 390, h: 844, theme: "dark", extra: { noprofconvs: "1" } });
+  await go(page, "#exos", 400); await page.fill("#exq", "Bonjour prof"); await page.click("#exsend"); await page.waitForTimeout(2600);
+  await page.evaluate(() => window.__mergeSync.flush()); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => window.__fake.DB.user_kv.some(r => r.key === "merge.prof" && r.value.includes("Bonjour prof"))), tag + " : sans la table, ancienne synchro toujours là");
+  await page.evaluate(() => { window.__mergeSync.set("merge.boostnext", JSON.stringify({ x: "a".repeat(200000) })); }); await page.waitForTimeout(1500);
+  ok(await page.evaluate(() => !window.__fake.DB.user_kv.some(r => r.key === "merge.boostnext" && r.value.length >= 190000)), tag + " : une valeur trop grosse n'est plus envoyée coupée");
+  ok(!page.errors.length, tag + " (sans table) : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
 }
 
 // Chapitre > Gérer le chapitre > Fichiers importés (2 déc.) : nombre de fichiers et nom de chacun.
@@ -2231,10 +2281,10 @@ async function progresClean(browser) {
   for (const [w, h] of [[390, 844], [1280, 800]]) {
     const page = await open(browser, { w, h, theme: "dark" }), tag = "progrès " + w;
     await go(page, "#progres", 400);
-    ok(await page.locator('.pshop[href="#boutique"]').count() === 1 && (await page.locator(".pshop").innerText()).includes("Boutique"), tag + " : boutique bien visible");
-    ok(await page.locator('.seg a[href="#duo"]').count() === 1, tag + " : Duo en sous-onglet");
-    for (const r of ["recompenses", "bilan", "erreurs"]) ok(await page.locator(`.ptile[href="#${r}"]`).count() === 1, tag + " : raccourci " + r);
-    await page.click(".pshop"); await page.waitForTimeout(300); ok(await page.evaluate(() => location.hash === "#boutique"), tag + " : ouvre la boutique");
+    ok(await page.locator('.mlist a[href="#boutique"]').count() === 1 && (await page.locator(".mlist").innerText()).includes("Boutique"), tag + " : boutique bien visible dans « Moi »");
+    ok(await page.locator('.mlist a[href="#duo"]').count() === 1, tag + " : Duo dans la liste de « Moi »");
+    for (const r of ["recompenses", "bilan", "erreurs", "reglages"]) ok(await page.locator(`.mlist a[href="#${r}"]`).count() === 1, tag + " : ligne " + r);
+    await page.click('.mlist a[href="#boutique"]'); await page.waitForTimeout(300); ok(await page.evaluate(() => location.hash === "#boutique"), tag + " : ouvre la boutique");
     await go(page, "#progres", 300);
     if (w === 390) await page.screenshot({ path: path.join(SHOTS, "progres-390.png"), fullPage: true });
     const sm = await small(page); ok(!sm.length, tag + " : boutons de 44 px", sm.join(" | "));
@@ -2251,11 +2301,12 @@ let BASE;
   try {
     const only = process.env.ONLY ? process.env.ONLY.split(",") : null, want = n => only ? only.includes(n) : n !== "chasse" && n !== "apercu";
     if (want("sweep")) await Promise.all([[390, 844, "light"], [390, 844, "dark"], [1280, 800, "light"], [1280, 800, "dark"]].map(([w, h, theme]) => sweep(browser, w, h, theme)));
-    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, fichiersChap, profDirect, accueilV2, icones, edtReprise, audit, chasse };
+    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, fichiersChap, profDirect, profSync, accueilV2, icones, edtReprise, audit, chasse };
     const todo = Object.entries(SUITES).filter(([n]) => want(n)), jobs = Math.max(1, +(process.env.JOBS || 4));
     let idx = 0;
     await Promise.all(Array.from({ length: Math.min(jobs, todo.length) }, async () => { while (idx < todo.length) { const [, f] = todo[idx++]; await f(browser); } }));
   } catch (e) { failures++; log.push("EXCEPTION " + (e.stack || e)); }
+  if (process.env.COVER) fs.writeFileSync(process.env.COVER, JSON.stringify([...COVSET]));
   await browser.close(); server.close();
   const bad = log.filter(l => !l.startsWith("ok"));
   console.log(log.filter(l => l.startsWith("ok")).length + " vérifications réussies, " + bad.length + " en échec");

@@ -117,6 +117,8 @@
     cup: svg('<path d="M5 9h11v4.5a5.5 5.5 0 01-5.5 5.5h0A5.5 5.5 0 015 13.5V9zM16 10.5h1.5a2.5 2.5 0 010 5H16M8.5 3.5v2.5M12 3v3"/>'),
     day: svg('<path d="M21 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M16 2v4M8 2v4M3 10h6"/><circle cx="16.5" cy="16.5" r="5.5"/><path d="M16.5 14v2.5l1.5 1"/>'),
     duo: svg('<circle cx="9" cy="8" r="3.6"/><circle cx="16.5" cy="8.6" r="2.9"/><path d="M3.5 20a5.5 5.5 0 0111 0M14.5 15.3A4.6 4.6 0 0120.5 20"/>'),
+    me: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+    flame: svg('<path d="M12 22a7 7 0 0 0 7-7c0-3-2-5.5-3.5-7-.5 2-1.5 3-3 3.5C13 8 12 5 9 2c0 4-4 6.5-4 12a7 7 0 0 0 7 8z"/>'),
     chat: svg('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'),
     dots: svg('<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'),
     pin: svg('<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>'),
@@ -209,6 +211,15 @@
   const needPdf = () => needLib("vendor/pdf.min.js", () => !!window.pdfjsLib), needZip = () => needLib("vendor/jszip.min.js", () => !!window.JSZip);
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   let toastT;
+  // ---------- Écrans vides illustrés (V2, 5 déc.) ----------
+  // Dessins maison (pas d'images), aux couleurs de l'appli. emptyState(dessin, titre, texte, boutons HTML).
+  const ART = {
+    livres: '<svg class="art" viewBox="0 0 160 110" aria-hidden="true"><ellipse cx="80" cy="100" rx="58" ry="6" fill="var(--track)"/><rect x="28" y="56" width="104" height="18" rx="5" fill="var(--brand-2)" opacity=".35"/><rect x="36" y="38" width="92" height="18" rx="5" fill="var(--brand)"/><rect x="24" y="74" width="112" height="20" rx="5" fill="var(--surface-2)" stroke="var(--line)"/><path d="M46 47h40M36 84h56" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/><circle cx="126" cy="26" r="13" fill="var(--brand-2)"/><path d="M126 20v12M120 26h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+    calendrier: '<svg class="art" viewBox="0 0 160 110" aria-hidden="true"><ellipse cx="80" cy="102" rx="54" ry="5" fill="var(--track)"/><rect x="34" y="20" width="92" height="76" rx="12" fill="var(--surface-2)" stroke="var(--line)"/><rect x="34" y="20" width="92" height="22" rx="12" fill="var(--brand)"/><rect x="34" y="32" width="92" height="10" fill="var(--brand)"/><g fill="var(--track)"><rect x="46" y="52" width="14" height="12" rx="3"/><rect x="66" y="52" width="14" height="12" rx="3"/><rect x="86" y="52" width="14" height="12" rx="3"/><rect x="46" y="70" width="14" height="12" rx="3"/><rect x="66" y="70" width="14" height="12" rx="3"/></g><rect x="86" y="70" width="14" height="12" rx="3" fill="var(--brand-2)"/></svg>',
+    check: '<svg class="art" viewBox="0 0 160 110" aria-hidden="true"><ellipse cx="80" cy="102" rx="46" ry="5" fill="var(--track)"/><circle cx="80" cy="52" r="38" fill="var(--surface-2)" stroke="var(--line)"/><circle cx="80" cy="52" r="26" fill="var(--brand)"/><path d="M68 52l8 8 16-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="124" cy="22" r="5" fill="var(--brand-2)"/><circle cx="34" cy="30" r="4" fill="var(--brand-2)" opacity=".6"/></svg>',
+    corbeille: '<svg class="art" viewBox="0 0 160 110" aria-hidden="true"><ellipse cx="80" cy="102" rx="40" ry="5" fill="var(--track)"/><rect x="50" y="34" width="60" height="62" rx="10" fill="var(--surface-2)" stroke="var(--line)"/><rect x="44" y="24" width="72" height="12" rx="6" fill="var(--brand)"/><path d="M68 50v30M80 50v30M92 50v30" stroke="var(--track)" stroke-width="4" stroke-linecap="round"/></svg>',
+  };
+  const emptyState = (art, title, text, action) => `<div class="card empty">${ART[art] || ""}<h2>${title}</h2>${text ? `<p>${text}</p>` : ""}${action || ""}</div>`;
   // ---------- Menu « appui long », comme dans l'appli Claude (2 déc.) ----------
   // L'élément touché se soulève (léger agrandissement), le reste de l'écran s'assombrit et se floute, et un petit menu
   // apparaît juste en dessous (ou au-dessus s'il n'y a pas la place). items : [{ icon, label, danger, run }].
@@ -222,11 +233,12 @@
     const old = document.getElementById("pmwrap"); if (old) old.remove();
     const r = target.getBoundingClientRect(), W = innerWidth, H = innerHeight;
     const wrap = document.createElement("div"); wrap.id = "pmwrap"; wrap.className = "pmwrap";
-    const clone = target.cloneNode(true); clone.removeAttribute("id"); clone.classList.add("pmclone"); clone.classList.remove("pressing");
-    clone.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;` + (opts.cloneBg ? `background:${opts.cloneBg};` : "");
+    if (opts.plain) wrap.classList.add("plain");
     const menu = document.createElement("div"); menu.className = "pmenu"; menu.setAttribute("role", "menu");
-    menu.innerHTML = items.map((it, k) => `<button type="button" role="menuitem" class="pmi${it.danger ? " danger" : ""}" data-pmi="${k}"><span>${esc(it.label)}</span>${it.icon || ""}</button>`).join("");
-    wrap.appendChild(clone); wrap.appendChild(menu); document.body.appendChild(wrap);
+    menu.innerHTML = items.map((it, k) => it.head ? `<p class="pmh">${esc(it.head)}</p>` : `<button type="button" role="menuitem" class="pmi${it.danger ? " danger" : ""}" data-pmi="${k}"${it.attr ? " " + it.attr : ""}><span>${esc(it.label)}${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span>${it.icon || ""}</button>`).join("");
+    if (!opts.plain) { const clone = target.cloneNode(true); clone.removeAttribute("id"); clone.classList.add("pmclone"); clone.classList.remove("pressing");
+      clone.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;` + (opts.cloneBg ? `background:${opts.cloneBg};` : ""); wrap.appendChild(clone); }
+    wrap.appendChild(menu); document.body.appendChild(wrap);
     const mw = Math.min(260, W - 24), mh = menu.offsetHeight || items.length * 50;
     let left = opts.alignRight ? r.right - mw : r.left; left = Math.max(12, Math.min(W - mw - 12, left));
     let top = r.bottom + 10; if (top + mh > H - 16) top = Math.max(16, r.top - mh - 10);
@@ -234,9 +246,12 @@
     if (top < 16 || top + mh > H - 16) top = H - mh - 24;
     menu.style.cssText = `left:${left}px;top:${top}px;width:${mw}px;transform-origin:${opts.alignRight ? "top right" : "top left"}`;
     requestAnimationFrame(() => wrap.classList.add("open"));
-    const close = () => { wrap.classList.remove("open"); setTimeout(() => wrap.remove(), 160); };
+    const esc_ = e => { if (e.key === "Escape") close(); };
+    const close = () => { document.removeEventListener("keydown", esc_); wrap.classList.remove("open"); wrap.style.pointerEvents = "none"; setTimeout(() => wrap.remove(), 160); };
+    document.addEventListener("keydown", esc_);
     wrap.addEventListener("click", e => { if (!e.target.closest(".pmenu")) close(); });
-    menu.querySelectorAll("[data-pmi]").forEach(b => b.onclick = () => { close(); const it = items[+b.dataset.pmi]; if (it && it.run) setTimeout(it.run, 120); });
+    // L'action part tout de suite (pas après l'animation) : ouvrir l'appareil photo ou un fichier doit rester dans le geste.
+    menu.querySelectorAll("[data-pmi]").forEach(b => b.onclick = () => { close(); const it = items[+b.dataset.pmi]; if (it && it.run) it.run(); });
     try { window.getSelection().removeAllRanges(); } catch (e) { /* rien */ }
   }
   // Branche l'appui long (téléphone) et le clic droit (PC) sur un élément. Pendant l'appui, l'élément rétrécit un peu.
@@ -267,7 +282,9 @@
   }
   async function kvFlush() {
     clearTimeout(kvTimer); if (!state.user || kvOff) return;
-    const rows = Object.entries(kvQueue).map(([key, value]) => ({ user_id: state.user.id, key, value: value.slice(0, 190000), updated_at: new Date(kvTs[key] || Date.now()).toISOString() })); kvQueue = {};
+    // Jamais de valeur coupée (V2, 5 déc.) : un JSON tronqué devenait illisible sur l'autre appareil. Trop gros → gardé ici seulement.
+    // merge.prof passe par la table prof_convs quand elle existe (09c-exos.js).
+    const rows = Object.entries(kvQueue).filter(([key, value]) => value.length <= 190000 && !(key === "merge.prof" && profTableOn())).map(([key, value]) => ({ user_id: state.user.id, key, value, updated_at: new Date(kvTs[key] || Date.now()).toISOString() })); kvQueue = {};
     if (!rows.length) return;
     try { const r = await sb.from("user_kv").upsert(rows); if (r.error) { if (/user_kv|schema cache|does not exist/i.test(r.error.message || "")) kvOff = true; else rows.forEach(x => { if (kvQueue[x.key] == null) kvQueue[x.key] = x.value; }); } }
     catch (e) { rows.forEach(x => { if (kvQueue[x.key] == null) kvQueue[x.key] = x.value; }); }
@@ -280,10 +297,13 @@
     state.kvOk = true; let changed = false; const remote = {};
     (r.data || []).forEach(row => {
       const ts = Date.parse(row.updated_at) || 0; remote[row.key] = ts; if (!SYNC.test(row.key)) return;
+      if (row.key === "merge.prof" && profTableOn()) return;
       if (!kvTs[row.key] || ts > kvTs[row.key]) { try { if (localStorage.getItem(row.key) !== row.value) { localStorage.setItem(row.key, row.value); changed = true; } } catch (e) { /* rien */ } kvTs[row.key] = ts; }
     });
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!SYNC.test(k)) continue; if (remote[k] == null || (kvTs[k] || 0) > remote[k]) { if (!kvTs[k]) kvTs[k] = Date.now(); kvQueue[k] = localStorage.getItem(k); } } } catch (e) { /* rien */ }
-    kvSaveTs(); kvFlush(); return changed;
+    kvSaveTs(); kvFlush();
+    let pc = false; try { pc = await profPull(); } catch (e) { /* prochain passage */ }
+    return changed || pc;
   }
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") return void kvFlush();
@@ -669,7 +689,7 @@
   // Écran d'un outil généré par l'IA : affiche le contenu gardé, sinon propose de le préparer (1 appel).
   async function toolGate(id, kind, title, desc, render) {
     const ch = state.chapters.find(c => c.id === id); if (!ch) { location.hash = "#accueil"; return; }
-    tabs.hidden = true; app.innerHTML = toolHead(id, title) + `<p class="muted">Chargement…</p>`;
+    tabs.hidden = true; app.innerHTML = toolHead(id, title) + `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     const here = location.hash, regen = () => make(true);
     async function make(force) {
       app.innerHTML = toolHead(id, title) + `<div class="card done"><div class="spin" aria-hidden="true"></div><p class="muted" role="status">Merge prépare « ${esc(title)} » à partir de ton cours…</p></div>`;
@@ -959,9 +979,11 @@
     draw();
   }
 
-  const TABS = [["accueil", "Accueil", "home"], ["matieres", "Matières", "subj"], ["exos", "Prof", "prof"], ["calendrier", "Planning", "day"], ["progres", "Progrès", "chart"], ["reglages", "Réglages", "gear"]];
+  const TABS = [["accueil", "Accueil", "home"], ["matieres", "Matières", "subj"], ["exos", "Prof", "prof"], ["calendrier", "Planning", "day"], ["progres", "Moi", "me"]];
+  // V2 (5 déc.) : 5 onglets au lieu de 6. « Moi » regroupe progrès, boutique, récompenses, bilan, duo et réglages.
+  const TAB_OF = { reglages: "progres", boutique: "progres", recompenses: "progres", bilan: "progres", duo: "progres", erreurs: "progres" };
   function drawTabs(current) {
-    tabs.hidden = false;
+    tabs.hidden = false; current = TAB_OF[current] || current;
     const due = state.cards ? dueCards(state.cards).length : 0, st = state.sessions ? streak() : 0;
     tabs.innerHTML = `<div class="logo side">${esc(C.NOM_APPLI)}<b>.</b></div>` + TABS.map(t => `<a href="#${t[0]}"${t[0] === current ? ' aria-current="page"' : ""}>${I[t[2]]}<span>${t[1]}</span></a>`).join("")
       + `<div class="sidefoot"><button class="sidemusic" data-qs>${I.search}<span>Rechercher</span><kbd>Ctrl K</kbd></button><button class="sidemusic" data-pomo>${I.clock}<span>Pomodoro</span></button>${LOFI.length ? `<button class="sidemusic${music.on ? " on" : ""}" data-music>${I.listen}<span>Musique de fond</span></button>` : ""}<div class="sidecard"><b>${due ? plural(due, "carte", "cartes") + " à revoir" : "Tu es à jour"}</b><span>${st ? plural(st, "jour", "jours") + " d'affilée" : "Commence ta série aujourd'hui"}</span>${due ? '<button class="btn sm" id="sidego">Réviser</button>' : ""}</div></div>`;
@@ -1586,9 +1608,8 @@
       <div class="dash dash2">${missionHtml(due, doneVal, unit, st)}${nextCtrlHtml(ups)}</div>
       <div class="hintlist">${betsToSettle().map(b => `<div class="banner bethint"><div><h2>Ta note en ${esc(b.sname)} ?</h2><p class="small">Contrôle du ${esc(fmtDate(b.d))} : entre ta note pour régler ton pari (${plural(b.stake, "pièce", "pièces")}).</p></div><button class="btn sm" data-bnote="${b.id}">Entrer ma note</button></div>`).join("")}${(() => { const tn = new Date().getHours() >= 15 ? tonightSuggestion() : null; return tn ? `<div class="banner"><div><h2>Ce soir</h2><p class="small">Demain tu as ${tn.subs.map(x => esc(x.name)).join(", ")}. Un petit tour avant ?</p></div><a class="btn sm" href="#revision-${tn.subs[0].id}">Réviser ${esc(tn.subs[0].name)}</a></div>` : ""; })()}${resumeHtml()}${nowTaskHtml()}${[0, 1].includes(new Date().getDay()) && state.sessions.length && safeGet("merge.bilanseen") !== localDay(mondayOf(new Date())) ? `<div class="banner"><div><h2>Ton bilan de la semaine est prêt</h2><p class="small">Ce que tu as fait, et ton objectif pour la suite.</p></div><a class="btn sm" href="#bilan">Voir</a></div>` : ""}${newYear ? `<div class="banner"><div><h2>Nouvelle année scolaire</h2><p class="small">Tu passes en quelle classe ? Mets ta classe à jour dans Réglages.</p></div><a class="btn sm" href="#reglages">Mettre à jour</a></div>` : ""}</div>
       ${homeSubjectsHtml()}
-      ${weekHtml(week, p)}
       ${planTodayHtml()}${installHtml()}
-      ${state.subjects.length ? "" : `<div class="card pad stack"><h2>Commence par une matière</h2><p class="small muted">Crée ta première matière, puis importe ton cours pour avoir tes cartes.</p><a class="btn" href="#nouvelle-matiere">Ajouter une matière</a></div>`}`;
+      ${state.subjects.length ? "" : emptyState("livres", "Commence par une matière", "Crée ta première matière, puis importe ton cours : Merge en fait des cartes et un résumé.", '<a class="btn" href="#nouvelle-matiere">Ajouter une matière</a>')}`;
     app.querySelectorAll("[data-bnote]").forEach(b => b.onclick = () => betNoteSheet(b.dataset.bnote, screenHome));
     if ($("insb")) { $("insb").onclick = installSheet; $("insno").onclick = () => { safeSet("merge.noinstall", "1"); screenHome(); }; }
     celebrate();
@@ -1606,16 +1627,13 @@
       ${state.cards.length > 3 ? `<details class="moreways"><summary class="btn ghost">${due ? "Autres façons de réviser" : "Réviser quand même"}</summary><div class="stack"><a class="btn ghost mixbtn" href="#melange">Révision mélangée<span class="small">${state.subjects.some(x => x.exam_date && daysUntil(x.exam_date) >= 0) ? "priorité aux contrôles proches" : "toutes tes matières"}</span></a><a class="btn ghost mixbtn" href="#perso">Choisir quoi réviser<span class="small">matières, dossiers ou chapitres au choix</span></a></div></details>` : ""}</div>`;
   }
   // Prochain contrôle : la matière, J-x, et « Prêt à N % » (maîtrise des chapitres du contrôle, ou de toute la matière).
+  // V2 (5 déc.) : prochains contrôles en lignes compactes (J-x, matière, date, « prêt à N % »), toute la ligne est cliquable.
   function nextCtrlHtml(ups) {
-    const head = `<div class="row between"><span class="small muted">Prochains contrôles</span><a class="linkbtn" href="#mois">Calendrier</a></div>`;
-    if (!ups.length) return `<div class="card pad stack upnext">${head}<p class="muted small">Aucun contrôle prévu. Place une date dans le calendrier pour avoir un plan de révision.</p></div>`;
-    const { c, s: x } = ups[0], ids = c.ch && c.ch.length ? c.ch : state.chapters.filter(k => k.subject_id === x.id).map(k => k.id);
-    const ready = mastery(state.cards.filter(k => ids.includes(k.chapter_id))), ic = subjIcon(x.name);
-    return `<div class="card pad stack upnext">${head}
-      <a class="nexam" href="#matiere-${x.id}" style="--c:${esc(x.color)}"><span class="hsico">${ic || esc(x.name.slice(0, 2).toUpperCase())}</span><span class="grow"><b>${esc(x.name)}</b><span class="small muted">${esc(fmtDate(c.d))}${c.ch && c.ch.length ? " · " + plural(c.ch.length, "chapitre", "chapitres") : ""}</span></span><span class="jx">${jx(c.d)}</span></a>
-      <div class="row"><div class="bar grow"><i style="width:${ready}%"></i></div><span class="small"><b>${ready ? `Prêt à ${ready} %` : "À commencer"}</b></span></div>
-      <a class="btn ghost" href="#revision-${x.id}">Réviser ce contrôle</a>
-      ${ups.slice(1, 4).map(({ c: c2, s: y }) => `<a class="exam" href="#matiere-${y.id}" style="--c:${esc(y.color)}"><span class="jx">${jx(c2.d)}</span><span class="grow"><b>${esc(y.name)}</b><span class="small muted">${esc(fmtDate(c2.d))}</span></span></a>`).join("")}</div>`;
+    const head = `<div class="row between"><h2>Prochains contrôles</h2><a class="linkbtn" href="#mois">Calendrier</a></div>`;
+    if (!ups.length) return `<div class="stack upnext">${head}<a class="card pad emptyrow" href="#mois">${I.cal}<span class="grow small muted">Aucun contrôle prévu. Ajoute une date pour avoir un plan de révision.</span><span class="mchev" aria-hidden="true"></span></a></div>`;
+    const line = ({ c, s: x }, k) => { const ids = c.ch && c.ch.length ? c.ch : state.chapters.filter(q => q.subject_id === x.id).map(q => q.id), ready = mastery(state.cards.filter(q => ids.includes(q.chapter_id)));
+      return `<a class="ctrlline${k ? "" : " first"}" href="#revision-${x.id}" style="--c:${esc(x.color)}"><span class="jx">${jx(c.d)}</span><span class="grow"><b>${esc(x.name)}</b><span class="small muted">${esc(fmtDate(c.d))}${c.ch && c.ch.length ? " · " + plural(c.ch.length, "chapitre", "chapitres") : ""}</span></span><span class="ready"><span class="bar"><i style="width:${ready}%"></i></span><span class="small">${ready ? ready + " %" : "À commencer"}</span></span></a>`; };
+    return `<div class="stack upnext">${head}<div class="card ctrllist">${ups.slice(0, 3).map(line).join("")}</div></div>`;
   }
   // Matières en tuiles : icône (ou initiales), nom, maîtrise. 6 au plus, puis « Toutes les matières ».
   function homeSubjectsHtml() {
@@ -1815,18 +1833,24 @@
     schema: { i: "grid", n: "Schémas à légender", s: "Cache les légendes et retrouve-les", ia: 0, a: "Tu prends une page de ton cours avec un schéma, tu caches les légendes avec ton doigt, puis tu t'entraînes à les retrouver. Tu peux aussi ajouter ta propre photo." },
     erreurs: { i: "book", n: "Carnet d'erreurs", s: "Tes erreurs, expliquées", ia: 0, a: "Toutes les questions que tu as ratées dans ce chapitre. Le bouton « Pourquoi ? » t'explique chaque erreur (1 appel IA)." },
   };
-  const MODE_MAIN = ["cartes", "resume", "quiz", "interro", "controle", "prof"];
+  // V2 (5 déc.) : moins de choix d'un coup. Un bouton « Réviser », 3 raccourcis (Résumé, Quiz, Prof), et tout le reste rangé
+  // par but dans « Autres façons de réviser ». Plus de favoris (étoiles) : un concept de moins.
+  Object.assign(MODES, {
+    difficiles: { i: "bolt", n: "Seulement les difficiles", s: "Les cartes déjà ratées", ia: 0, a: "Une séance de flashcards avec seulement les cartes que tu as déjà ratées au moins une fois." },
+    blanc: { i: "clock", n: "Interro chronométrée", s: "Comme le jour J", ia: 1, a: "L'interro écrite avec un chrono, comme un vrai contrôle." },
+    bus: { i: "listen", n: "Mains libres", s: "Écouter sans regarder l'écran", ia: 0, a: "Tes cartes lues à voix haute, la réponse après une pause, pour réviser en marchant ou dans le bus." },
+  });
+  const MODE_MAIN = ["cartes", "resume", "quiz", "prof"];
   // Variante d'un mode, en petit bouton dans sa tuile : [clé, libellé, adresse].
   const MODE_VAR = { cartes: ["difficiles", "Seulement les difficiles"], interro: ["blanc", "Chronométrée"], ecouter: ["bus", "Mains libres"] };
-  const MODE_CATS = [["Comprendre", ["blurting", "feynman", "trous", "faceaface", "pieges", "exercices", "carte"]], ["Fiches", ["synthese", "erreurs"]], ["Oral et audio", ["khole", "ecouter"]], ["Jouer", ["boss", "flash", "associer"]]];
+  const MODE_CATS = [["S'entraîner", ["difficiles", "interro", "blanc", "controle", "exercices"]], ["Comprendre", ["blurting", "feynman", "trous", "faceaface", "pieges", "carte"]], ["Fiches", ["synthese", "erreurs"]], ["Oral et audio", ["khole", "ecouter", "bus"]], ["Jouer", ["boss", "flash", "associer"]]];
   const IA_NOTE = ["Sans IA : gratuit et illimité.", "1 appel IA la première fois, puis c'est gardé : tu le rouvres autant que tu veux.", "1 appel IA à chaque utilisation."];
-  const favs = () => { try { const f = JSON.parse(safeGet("merge.fav") || "[]"); return Array.isArray(f) ? f.filter(k => MODES[k]) : []; } catch (e) { return []; } };
 
   async function screenChapter(id) {
     const ch = state.chapters.find(c => c.id === id); if (!ch) { location.hash = "#accueil"; return; }
     drawTabs("matieres"); // barre du bas visible : on peut revenir à l'accueil d'un geste
     const s = state.subjects.find(x => x.id === ch.subject_id) || { name: "", color: "#888", id: "" }, grp = state.groups.find(x => x.id === ch.group_id), here = location.hash;
-    app.innerHTML = `<p class="muted">Chargement…</p>`;
+    app.innerHTML = `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     let [cr, sr] = state.offline ? [{ error: { message: "hors ligne" } }, { error: true }] : await Promise.all([
       sb.from("cards").select("id,front,back,source_quote,needs_check,flagged,state,image_path,picture").eq("chapter_id", id).order("created_at"),
       sb.from("summaries").select("chapter_id").eq("chapter_id", id).maybeSingle()
@@ -1841,13 +1865,6 @@
     const hard = meta.filter(c => (c.wrong_count || 0) > 0).length;
     // Schémas à légender : en avant seulement si le chapitre a un schéma (carte recadrée ou schéma déjà préparé).
     const hasSchema = meta.some(c => c.image_box) || Object.keys(jget("merge.occl." + id, {})).length > 0;
-    const tile = (k) => {
-      const M = MODES[k], fav = favs().includes(k), V = MODE_VAR[k]; let sub = M.s, icon = I[M.i], href = k === "prof" ? "#exos-" + id : "#" + k + "-" + id;
-      if (k === "cartes") sub = m + " % de maîtrise"; if (k === "resume" && !hasSum) { href = "#import-" + id; sub = "Importe ton cours"; }
-      if (k === "controle") { icon = m >= 100 ? I.check : I.lock; sub = m >= 100 ? "Débloqué" : "À 100 % de maîtrise"; } if (k === "boss" && safeGet("merge.boss." + id)) sub = "Vaincu";
-      return `<div class="mtile${fav ? " isfav" : ""}"><a class="mmain" href="${href}"><span class="mico">${icon}</span><span class="mtxt"><b>${M.n}</b><span class="small">${sub}</span></span></a><button class="mbtn" data-info="${k}" aria-label="Comment marche ${M.n} ?">${I.info}</button><button class="mbtn star" data-fav="${k}" aria-pressed="${fav}" aria-label="${fav ? "Retirer des favoris" : "Mettre en favori"} : ${M.n}">${I.star}</button>${V && (V[0] !== "difficiles" || hard) ? `<a class="mvar" href="#${V[0]}-${id}">${V[0] === "difficiles" ? I.bolt : V[0] === "blanc" ? I.clock : I.bus}${V[1]}${V[0] === "difficiles" ? " · " + hard : ""}</a>` : ""}</div>`;
-    };
-    const sect = (t, keys, cls) => `<div class="stack${cls ? " " + cls : ""}"><h2>${t}</h2><div class="mgrid">${keys.map(tile).join("")}</div></div>`;
     // Design A (16 nov.) : en-tête avec l'anneau de maîtrise, un gros bouton « Réviser maintenant », 4 à 6 raccourcis,
     // puis « Plus d'outils » replié. Toujours le « i » et l'étoile dans « Plus d'outils » ; les favoris rejoignent les raccourcis.
     const nc = nextCtrl(s), ctl = nc && (!nc.ch || !nc.ch.length || nc.ch.includes(id));
@@ -1856,29 +1873,25 @@
       const M = MODES[k]; let sub = M.s, icon = I[M.i], href = k === "prof" ? "#exos-" + id : "#" + k + "-" + id;
       if (k === "resume" && !hasSum) { href = "#import-" + id; sub = "Importe ton cours"; }
       if (k === "resume" && hasSum) sub = "L'essentiel";
-      if (k === "quiz") sub = "QCM"; if (k === "interro") sub = "Tu écris, il corrige"; if (k === "prof") sub = "Une question, un exercice, un quiz… ce que tu veux";
+      if (k === "quiz") sub = "QCM";
       if (k === "controle") { icon = m >= 100 ? I.check : I.lock; sub = m >= 100 ? "Débloqué" : "À 100 %"; }
-      const fv = !MODE_MAIN.includes(k) && k !== "schema" && favs().includes(k);
-      const a = `<a class="short${k === "prof" && odd ? " wide" : ""}" href="${href}" data-k="${k}"><span class="mico">${icon}</span><span class="mtxt"><b>${M.n}</b><span class="small">${sub}</span></span></a>`;
-      // Favori ajouté depuis « Plus d'outils » : il vit ici, avec une étoile pour le renvoyer dans « Plus d'outils ».
-      return fv ? `<div class="shortw${k === "prof" && odd ? " wide" : ""}">${a}<button class="mbtn star sfav" data-fav="${k}" aria-pressed="true" aria-label="Retirer des favoris : ${M.n}">${I.star}</button></div>` : a;
+      return `<a class="short" href="${href}" data-k="${k}"><span class="mico">${icon}</span><span class="mtxt"><b>${k === "prof" ? "Prof" : k === "schema" ? "Schémas" : M.n}</b></span></a>`;
     };
     const revMin = Math.max(1, Math.round((due || Math.min(20, meta.length)) * 0.5));
-    // Raccourcis : sur téléphone 2 colonnes (« Demander au prof » en large s'il est seul sur sa ligne) ; sur PC, une grille
-    // sans trou : 5 raccourcis sur une ligne, 6 en 3 × 2, plus en 4 colonnes.
-    const shortKeys = () => ["resume", "quiz", "interro", "controle"].concat(hasSchema ? ["schema"] : [], favs().filter(k => !MODE_MAIN.includes(k) && k !== "schema"), ["prof"]);
-    const shortsHtml = () => { const keys = shortKeys(), odd = keys.length % 2 === 1, pcCols = keys.length <= 5 ? keys.length : keys.length === 6 ? 3 : 4; return `<div class="shorts" style="--pccols:${pcCols}">${keys.map(k => short(k, odd)).join("")}</div>`; };
-    const modesHtml = () => `<a class="revbig" href="#cartes-${id}"><span class="grow"><b>Réviser maintenant</b><span class="small">${due ? plural(due, "carte à revoir", "cartes à revoir") : "Entraînement sur tes cartes"} · environ ${revMin} min</span></span><span class="revgo" aria-hidden="true">${I.play}</span></a>`
-      + (hard ? `<a class="mvar solo" href="#difficiles-${id}">${I.bolt}Seulement les difficiles · ${hard}</a>` : "")
+    const shortKeys = () => ["resume", "quiz"].concat(hasSchema ? ["schema"] : [], ["prof"]);
+    const shortsHtml = () => `<div class="shorts" style="--n:${shortKeys().length}">${shortKeys().map(k => short(k)).join("")}</div>`;
+    const row = k => {
+      const M = MODES[k]; let sub = M.s, icon = I[M.i];
+      if (k === "difficiles") sub = hard ? plural(hard, "carte déjà ratée", "cartes déjà ratées") : "Aucune carte ratée pour l'instant";
+      if (k === "controle") { icon = m >= 100 ? I.check : I.lock; sub = m >= 100 ? "Débloqué : contrôle noté" : "Se débloque à 100 % de maîtrise"; }
+      if (k === "boss" && safeGet("merge.boss." + id)) sub = "Vaincu";
+      return `<div class="mtile"><a class="mmain" href="#${k}-${id}"><span class="mico">${icon}</span><span class="mtxt"><b>${M.n}</b><span class="small">${sub}</span></span></a><button class="mbtn" data-info="${k}" aria-label="Comment marche ${M.n} ?">${I.info}</button></div>`;
+    };
+    const modesHtml = () => `<a class="revbig" href="#cartes-${id}"><span class="revgo" aria-hidden="true">${I.play}</span><span class="grow"><b>Réviser</b><span class="small">${due ? plural(due, "carte à revoir", "cartes à revoir") : "Entraînement sur tes cartes"} · environ ${revMin} min</span></span></a>`
       + shortsHtml()
-      + `<a class="mvar solo" href="#blanc-${id}">${I.clock}Interro chronométrée, comme le jour J</a>`
-      + `<details class="moremodes"${safeGet("merge.moremodes") === "1" ? " open" : ""}><summary><span class="mico big">${I.grid}</span><span class="grow mtxt"><b>Plus d'outils</b><span class="small">${MODE_CATS.reduce((a, c) => a + c[1].filter(k => !favs().includes(k)).length, 0)} façons de réviser : fiches, jeux, oral, examen blanc…</span></span></summary><div class="stack modesbox">${MODE_CATS.map(c => [c[0], c[1].filter(k => !favs().includes(k))]).filter(c => c[1].length).map(c => sect(c[0], c[1])).join("")}</div></details>`;
+      + `<details class="moremodes"${safeGet("merge.moremodes") === "1" ? " open" : ""}><summary><span class="mico">${I.grid}</span><span class="grow mtxt"><b>Autres façons de réviser</b><span class="small">S'entraîner, comprendre, fiches, oral, jeux</span></span><span class="mchev" aria-hidden="true"></span></summary><div class="stack modesbox">${MODE_CATS.map(c => `<div class="mcat"><p class="label">${c[0]}</p><div class="mlist2">${c[1].filter(k => MODES[k] && (k !== "difficiles" || hard)).map(row).join("")}</div></div>`).join("")}</div></details>`;
     function wireModes() {
       const mm = app.querySelector(".moremodes"); if (mm) mm.ontoggle = () => safeSet("merge.moremodes", mm.open ? "1" : "0");
-      app.querySelectorAll("[data-fav]").forEach(b => b.onclick = () => { const k = b.dataset.fav, f = favs(), i = f.indexOf(k); if (i >= 0) f.splice(i, 1); else f.unshift(k); safeSet("merge.fav", JSON.stringify(f.slice(0, 12))); $("modesbox").innerHTML = modesHtml(); wireModes();
-        // Le favori monte dans les raccourcis en haut (et quitte « Plus d'outils ») : on le montre.
-        if (i < 0) { const t = app.querySelector(`.short[data-k="${k}"]`); if (t) { t.scrollIntoView({ behavior: "smooth", block: "center" }); t.classList.add("justfav"); setTimeout(() => t.classList.remove("justfav"), 1600); } }
-        toast(i >= 0 ? MODES[k].n + " est retourné dans « Plus d'outils »." : MODES[k].n + " est maintenant dans tes raccourcis, en haut."); });
       app.querySelectorAll("[data-info]").forEach(b => b.onclick = () => { const k = b.dataset.info, M = MODES[k], t = b.parentElement.querySelector(".mmain");
         sheet(`<div class="row"><span class="mico big">${I[M.i]}</span><h1>${M.n}</h1></div><p>${M.a}</p><p class="note">${IA_NOTE[M.ia]} Tout vient uniquement de ton cours.</p><div class="row"><a class="btn grow" href="${t.getAttribute("href")}" data-close>Commencer</a><button class="btn ghost" data-close>Fermer</button></div>`); });
     }
@@ -1935,7 +1948,7 @@
   ];
   async function screenSummary(id) {
     const ch = state.chapters.find(c => c.id === id); if (!ch) { location.hash = "#accueil"; return; }
-    tabs.hidden = true; app.innerHTML = `<p class="muted">Chargement…</p>`;
+    tabs.hidden = true; app.innerHTML = `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     let sum = null, error = null;
     try { const r = state.offline ? { error: { message: "hors ligne" } } : await sb.from("summaries").select("*").eq("chapter_id", id).maybeSingle(); sum = r.data; error = r.error; } catch (e) { error = e; }
     if (sum) offlineKeep("merge.sum." + id, sum); else if (error) { try { sum = JSON.parse(safeGet("merge.sum." + id) || "null"); } catch (e) { sum = null; } if (sum) toast("Hors ligne : résumé enregistré sur cet appareil."); }
@@ -2499,7 +2512,7 @@
   // ---------- session de cartes ----------
   // Une carte marquée fausse revient dans la file jusqu'à ce qu'elle soit réussie. Chaque carte réussie fait monter la jauge.
   async function screenSession(scope, hard, subj) {
-    tabs.hidden = true; app.innerHTML = `<p class="muted">Chargement…</p>`;
+    tabs.hidden = true; app.innerHTML = `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     // Révision combinée : tout un dossier (« g:<id> ») ou ce que l'élève a coché dans « Choisir quoi réviser » (« mixte »).
     let chIds = null, backX = null, training = false;
     if (scope === "mixte") { const v = jget("merge.mixsel", null); chIds = (v && Array.isArray(v.ids) ? v.ids : []); backX = "#perso"; }
@@ -3203,7 +3216,7 @@
   }
   async function screenTrash() {
     drawTabs("reglages"); const head = `<div class="row"><a class="iconbtn" href="#reglages" aria-label="Retour">${I.back}</a><h1>Corbeille</h1></div>`;
-    app.innerHTML = head + '<p class="muted">Chargement…</p>';
+    app.innerHTML = head + '<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>';
     if (!(await trashReady())) { app.innerHTML = head + `<div class="card pad stack"><p>La corbeille n'est pas encore activée.</p><p class="small muted">En attendant, une matière ou un chapitre supprimé est seulement masqué : rien n'est perdu.</p></div>`; return; }
     try { await sb.rpc("purge_my_trash"); } catch (e) { /* on videra plus tard */ }
     const lim = Date.now() - 30 * 86400000, uid = state.user.id, keep = x => x.deleted_at && Date.parse(x.deleted_at) > lim;
@@ -3215,7 +3228,7 @@
       ${subs.length ? `<h2>Matières</h2>${subs.map(x => row(esc(x.name), left(x.deleted_at), `data-rs="${x.id}"`)).join("")}` : ""}
       ${chs.length ? `<h2>Chapitres</h2>${chs.map(x => row(esc(x.name), left(x.deleted_at), `data-rc="${x.id}"`)).join("")}` : ""}
       ${cards.length ? `<h2>Cartes</h2>${cards.map(x => row(mx((x.payload || {}).front || ""), left(x.deleted_at), `data-rk="${x.id}"`)).join("")}` : ""}
-      ${subs.length || chs.length || cards.length ? "" : '<div class="card done"><p class="muted">La corbeille est vide.</p></div>'}`;
+      ${subs.length || chs.length || cards.length ? "" : emptyState("corbeille", "La corbeille est vide", "Ce que tu supprimes reste ici 30 jours avant de partir pour de bon.")}`;
     const done = async (msg) => { await loadAll(); toast(msg); screenTrash(); };
     app.querySelectorAll("[data-rs]").forEach(b => b.onclick = async () => { const r = await sb.from("subjects").update({ archived: false, deleted_at: null }).eq("id", b.dataset.rs); if (r.error) return fail(r.error, "Restauration impossible"); done("Matière restaurée."); });
     app.querySelectorAll("[data-rc]").forEach(b => b.onclick = async () => { const c = chs.find(x => x.id === b.dataset.rc); const r = await sb.from("chapters").update({ archived: false, deleted_at: null }).eq("id", c.id); if (r.error) return fail(r.error, "Restauration impossible"); const ps = (sr.data || []).find(x => x.id === c.subject_id); if (ps) await sb.from("subjects").update({ archived: false, deleted_at: null }).eq("id", ps.id); done("Chapitre restauré."); });
@@ -3305,7 +3318,7 @@
     if ($("tMore")) $("tMore").onclick = () => moreCards(id, $("tMore"));
     const box = $("toolbox"), s = state.subjects.find(x => x.id === ch.subject_id);
     $("tShare").onclick = async () => {
-      box.innerHTML = '<p class="muted">Chargement…</p>';
+      box.innerHTML = '<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>';
       const link = t => location.origin + location.pathname + "#partage-" + t;
       const paint = (sh) => {
         box.innerHTML = sh && sh.active ? `<div class="stack"><p class="small">N'importe qui avec ce lien peut réviser ce chapitre (cartes, résumé et contenus déjà préparés), même sans compte. Personne ne peut le modifier, et l'invité n'utilise jamais d'IA.</p><input id="shl" readonly value="${esc(link(sh.token))}" aria-label="Lien de partage"><div class="row" style="flex-wrap:wrap"><button class="btn sm" id="shc">Copier le lien</button><button class="btn sm ghost" id="shr">Nouveau lien</button><button class="btn sm ghost" id="shd">Désactiver</button></div><p class="note">« Nouveau lien » rend l'ancien inutilisable.</p></div>`
@@ -3321,7 +3334,7 @@
     };
     // Fichiers importés (2 déc.) : pour savoir ce qui a déjà été importé dans ce chapitre (nombre de fichiers, noms, date).
     $("tFiles").onclick = async () => {
-      box.innerHTML = '<p class="muted">Chargement…</p>';
+      box.innerHTML = '<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>';
       let rows = [];
       try { const r = await sb.from("sources").select("filename,pages,created_at").eq("chapter_id", id).order("created_at", { ascending: true }); rows = r.data || []; } catch (e) { rows = []; }
       const imps = rows.map(r => ({ names: String(r.filename || "Cours").split(/, (?=[^,]+\.[a-z0-9]{2,5}(?:,|$))/i).map(x => x.trim()).filter(Boolean), pages: r.pages, at: r.created_at }));
@@ -3508,18 +3521,25 @@
     const node = (L, kind) => `<span class="pnode ${kind}"><span class="pdot">${kind === "done" ? I.check : kind === "now" ? I.star : L % 5 === 0 ? I.gift : I.coin}</span><span class="small">Niv. ${L}</span></span>`;
     const path = [lv.level > 1 ? node(lv.level - 1, "done") : "", node(lv.level, "now"), node(nl, "next"), node(nl + 1, "far"), node(Math.ceil((nl + 2) / 5) * 5, "far")].filter(Boolean).join('<i class="pline"></i>');
     const bp = badgeProgress().filter(b => b.cur < b.goal).sort((x, y) => y.cur / y.goal - x.cur / x.goal).slice(0, 3), won = badges().filter(b => b[1]);
-    app.innerHTML = `${progSeg("progres")}<h1>Progrès</h1>
+    // ---------- « Moi » (V2, 5 déc.) ----------
+    // Un seul écran pour tout ce qui te concerne : qui tu es, ton niveau, ta série, tes pièces, puis la boutique, les récompenses,
+    // le bilan, le duo, les erreurs et les réglages en liste (comme les réglages de l'iPhone), puis tes statistiques.
+    const nm = (state.profile && state.profile.display_name) || "Moi", cl = (state.profile && state.profile.classe) || "";
+    const row = (h, ic, t, sub, id) => `<${h ? `a href="#${h}"` : `button type="button" id="${id}"`} class="mrow"><span class="mico">${I[ic]}</span><span class="grow"><b>${t}</b>${sub ? `<span class="small muted">${sub}</span>` : ""}</span><span class="mchev" aria-hidden="true"></span></${h ? "a" : "button"}>`;
+    app.innerHTML = `<div class="mehead"><span class="meav" aria-hidden="true">${esc(nm.trim().charAt(0).toUpperCase() || "M")}</span><span class="grow"><h1>${esc(nm)}</h1><span class="muted small">${esc(cl)}</span></span><a class="iconbtn" href="#reglages" aria-label="Réglages" title="Réglages">${I.gear}</a></div>
+      <div class="mestats"><div class="mestat"><b>${lv.level}</b><span>niveau ${esc(lv.rank.toLowerCase())}</span></div><div class="mestat">${I.flame}<b>${streak()}</b><span>${streak() > 1 ? "jours de série" : "jour de série"}</span></div><div class="mestat">${I.coin}<b>${coins}</b><span>${coins > 1 ? "pièces" : "pièce"}</span></div></div>
       <div class="card pathcard"><div class="row between"><b class="plvl">Niveau ${lv.level} <span class="small">${esc(lv.rank)}</span></b><span class="small">${lv.left} pts avant le niveau ${nl}</span></div>
         <div class="bar"><i style="width:${lv.pct}%"></i></div>
         <p class="pgift">${I.gift}<span>Au niveau ${nl} : ${gift(nl)}</span></p>
         <div class="ppath">${path}</div>
         <p class="small pnote">${lv.xp} points. 10 par bonne réponse, 2 par erreur, 100 par chapitre maîtrisé. ${streakInfo().left ? "Gel de série dispo cette semaine." : "Gel de série déjà utilisé cette semaine."}</p></div>
       ${bp.length ? `<div class="card pad stack"><h2>Prochains badges</h2>${bp.map(b => `<div class="pbadge"><div class="row between"><span>${esc(b.name)}</span><span class="small muted">${b.label}</span></div><div class="bar"><i style="width:${Math.round(Math.min(1, b.cur / b.goal) * 100)}%"></i></div></div>`).join("")}${won.length ? `<p class="small muted">Déjà gagnés : ${won.map(b => esc(b[0])).join(" · ")}</p>` : ""}</div>` : `<div class="card pad"><b>Tous les badges sont à toi.</b></div>`}
-      <div class="pgrid6"><a class="card ptile pshop" href="#boutique"><span class="mico">${I.coin}</span><span class="grow" style="min-width:0"><b>Boutique</b><span class="small muted">${plural(coins, "pièce", "pièces")}${coinsInfo().locked ? " · " + coinsInfo().locked + " en jeu" : ""}</span></span></a>${go("duo", "duo", "Duo", "Réviser à deux")}${go("recompenses", "star", "Récompenses", "Coffres, cadeaux")}${go("bilan", "chart", "Bilan", "Ta semaine")}${go("erreurs", "trap", "Erreurs", "Cartes ratées")}<button class="card ptile" id="pstats"><span class="mico">${I.chart}</span><span class="grow" style="min-width:0"><b>Par chapitre</b><span class="small muted">Statistiques</span></span></button></div>
-      <div class="tiles"><div class="card tile"><b>${streak()}</b><span>${streak() > 1 ? "jours de série" : "jour de série"}</span></div><div class="card tile"><b>${cards7}</b><span>cartes en 7 jours</span></div><div class="card tile"><b>${mins}</b><span>minutes en 7 jours</span></div><div class="card tile"><b>${mastery(state.cards)} %</b><span>maîtrise moyenne</span></div></div>
-      <div class="card pad stack"><h2>Cartes révisées, 14 derniers jours</h2><div class="bars" role="img" aria-label="Cartes révisées par jour sur 14 jours">${d14.map(d => `<div><i style="height:${Math.max(3, d.cards_reviewed / max * 100)}%" class="${d.cards_reviewed ? "" : "zero"}" title="${d.cards_reviewed}"></i><span>${d.label}</span></div>`).join("")}</div></div>
+      <div class="mlist">${row("boutique", "coin", "Boutique", (coinsInfo().locked ? coinsInfo().locked + " pièces en jeu · " : "") + "thèmes, fonds, roue")}${row("recompenses", "star", "Récompenses", "coffres et cadeaux")}${row("bilan", "chart", "Bilan de la semaine", "")}${row(null, "chart", "Statistiques par chapitre", "", "pstats")}${row("erreurs", "trap", "Mes erreurs", "cartes ratées")}${row("duo", "duo", "Duo", "réviser à deux")}${row("reglages", "gear", "Réglages", "profil, voix, rappels, apparence")}</div>
+      <h2 class="mesec">Mes statistiques</h2>
+      ${weekHtml(lastDays(7, state.sessions), state.profile)}
+      <div class="tiles tiles3"><div class="card tile"><b>${cards7}</b><span>cartes en 7 jours</span></div><div class="card tile"><b>${mins}</b><span>minutes en 7 jours</span></div><div class="card tile"><b>${mastery(state.cards)} %</b><span>maîtrise moyenne</span></div></div>
       <div class="stack"><h2>Par matière</h2><div class="grid">${state.subjects.map(s => { const chs = state.chapters.filter(c => c.subject_id === s.id), cs = state.cards.filter(k => chs.some(c => c.id === k.chapter_id)), m = mastery(cs); return `<a class="card subject" style="--c:${esc(s.color)}" href="#matiere-${s.id}"><div class="row between"><div class="row"><span class="dot"></span><b>${esc(s.name)}</b></div><span class="small muted">${m} %</span></div><div class="bar"><i style="width:${m}%"></i></div></a>`; }).join("") || '<p class="muted">Aucune matière.</p>'}</div></div>
-      <div class="card pad stack"><h2>Mes notes</h2><div id="notes"><p class="muted">Chargement…</p></div></div>`;
+      <div class="card pad stack"><h2>Mes notes</h2><div id="notes"><div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div></div></div>`;
     // Statistiques d'un chapitre (avant dans chaque chapitre, maintenant ici) : on choisit le chapitre.
     if ($("pstats")) $("pstats").onclick = () => {
       const list = state.chapters.filter(c => cardsOf(c.id).length).map(c => { const su = state.subjects.find(x => x.id === c.subject_id) || {}; return `<a class="ctxrow" href="#stats-${c.id}" data-close style="--c:${esc(su.color || "#9483ff")}"><span class="dot"></span><span class="grow"><b>${esc(c.name)}</b><span class="small muted">${esc(su.name || "")} · ${mastery(cardsOf(c.id))} %</span></span><span class="chev">${I.back}</span></a>`; }).join("");
@@ -3542,14 +3562,14 @@
   const duoLink = code => location.origin + location.pathname + "#duo-" + encodeURIComponent(code);
   // ---------- duo (partage de statistiques à deux) ----------
   async function screenDuo() {
-    drawTabs("progres"); app.innerHTML = `${progSeg("duo")}<h1>Duo</h1><p class="muted">Chargement…</p>`;
+    drawTabs("duo"); app.innerHTML = `<a class="iconbtn flat" href="#progres" aria-label="Retour">${I.back}</a><h1>Duo</h1><div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     const { data: partners, error } = await sb.rpc("share_partners");
     if (error) return fail(error, "Partage non chargé");
     const p = (partners || [])[0];
     if (p && safeGet("merge.duoin")) { safeSet("merge.duoin", ""); toast("Tu es déjà en duo : arrête ce partage pour en rejoindre un autre."); }
     if (!p) {
       const pending = safeGet("merge.duoin") || "";
-      app.innerHTML = `${progSeg("duo")}<h1>Duo</h1>
+      app.innerHTML = `<a class="iconbtn flat" href="#progres" aria-label="Retour">${I.back}</a><h1>Duo</h1>
         ${pending ? `<div class="card pad stack duoin"><h2>Invitation reçue</h2><p class="muted">Quelqu'un t'invite à réviser en duo. Rejoins-le pour voir vos statistiques côte à côte.</p><button class="btn" id="acceptLink">Rejoindre le duo</button><button class="btn ghost" id="dropLink">Pas maintenant</button></div>` : ""}
         <div class="card pad stack"><h2>Révisez à deux</h2><p class="muted">Invite une personne : vous verrez chacun les statistiques de l'autre (temps de révision, cartes révisées, série de jours, maîtrise, moyenne des quiz). Vos cours, résumés et cartes restent privés. Chacun peut arrêter le partage quand il veut.</p>
           <button class="btn" id="invite">Créer une invitation</button><p class="note" id="code" role="status"></p></div>
@@ -3579,7 +3599,7 @@
     const [ps, myq] = await Promise.all([sb.rpc("partner_stats", { partner: p.partner_id }), sb.from("quiz_results").select("score").eq("user_id", state.user.id)]);
     const theirsX = (ps.data && ps.data[0]) || { mastery: 0, quiz_avg: null }, mq = (myq.data || []).map(x => +x.score), myAvg = mq.length ? Math.round(mq.reduce((a, b) => a + b, 0) / mq.length * 10) / 10 : 0;
     const line = (label, a, b, unit) => `<tr><th scope="row">${label}</th><td class="${a >= b ? "win" : ""}">${a} ${unit}</td><td class="${b >= a ? "win" : ""}">${b} ${unit}</td></tr>`;
-    app.innerHTML = `${progSeg("duo")}<h1>Duo</h1>
+    app.innerHTML = `<a class="iconbtn flat" href="#progres" aria-label="Retour">${I.back}</a><h1>Duo</h1>
       <div class="card pad stack"><h2>Cette semaine</h2><table class="duo"><thead><tr><td></td><th scope="col">Toi</th><th scope="col">${esc(name)}</th></tr></thead><tbody>${line("Temps", me.min, them.min, "min")}${line("Cartes", me.cards, them.cards, "")}${line("Série", me.streak, them.streak, "j")}${line("Maîtrise", mastery(state.cards), theirsX.mastery || 0, "%")}${line("Moyenne des quiz", myAvg, +(theirsX.quiz_avg || 0), "/ 20")}</tbody></table></div>
       <div class="card pad stack"><h2>Ce qui est partagé</h2><p class="muted">${esc(name)} voit ton temps de révision, ton nombre de cartes révisées, ta série de jours, ta maîtrise et ta moyenne de quiz, et tu vois les siens. Vos cours, résumés et cartes restent privés.</p><button class="btn ghost" id="stop">Arrêter le partage</button></div>`;
     $("stop").onclick = async () => { const r = await sb.rpc("revoke_share", { link: p.link_id }); if (r.error) return fail(r.error, "Arrêt impossible"); toast("Partage arrêté."); screenDuo(); };
@@ -4038,12 +4058,68 @@
     if (!cur) { cur = p.convs.find(c => !c.m.length) || newConv(); if (!p.convs.includes(cur)) p.convs.unshift(cur); p.cur = cur.id; }
     return p;
   }
+  // ---------- Synchro des discussions (V2, 5 déc.) ----------
+  // Avant : tout dans un seul bloc merge.prof (user_kv), coupé à 190 Ko pour la synchro (→ illisible) et écrasé en entier par
+  // l'autre appareil. Maintenant : une ligne par discussion dans la table prof_convs, envoyée seulement si elle a changé ;
+  // à la réception, la version la plus récente de CHAQUE discussion gagne. Une discussion supprimée laisse une trace
+  // (deleted = true) pour disparaître aussi sur l'autre appareil. Sans la table (migration v26 pas encore faite) : ancien système.
+  const PSYNC = "merge.profsync";
+  let profTable = null, profPushT = null;
+  const convHash = c => { const s = JSON.stringify(Object.assign({}, c, { u: 0 })); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h + ":" + s.length; };
+  const convStamp = c => Math.max(c.at || 0, c.u || 0);
+  const psMeta = () => { const m = jget(PSYNC, {}); m.h = m.h || {}; m.del = m.del || []; return m; };
+  const psSave = m => { try { localStorage.setItem(PSYNC, JSON.stringify(m)); } catch (e) { /* plein */ } };
+  const tableMissing = e => /prof_convs|schema cache|does not exist|relation/i.test((e && e.message) || "");
+  function profPush() {
+    if (!state.user || profTable === false || state.offline) return;
+    clearTimeout(profPushT);
+    profPushT = setTimeout(async () => {
+      const p = jget(PROF, null); if (!p || !Array.isArray(p.convs)) return;
+      const m = psMeta(), rows = [];
+      p.convs.forEach(c => { if (!c.m || !c.m.length) return; const h = convHash(c); if (m.h[c.id] !== h) rows.push({ id: c.id, data: c, deleted: false, updated_at: new Date(convStamp(c) || Date.now()).toISOString(), h }); });
+      m.del.forEach(id => rows.push({ id, data: {}, deleted: true, updated_at: new Date().toISOString(), h: "x" }));
+      if (!rows.length) return;
+      try {
+        const r = await sb.from("prof_convs").upsert(rows.map(x => ({ user_id: state.user.id, id: x.id, data: x.data, deleted: x.deleted, updated_at: x.updated_at })));
+        if (r.error) { if (tableMissing(r.error)) profTable = false; return; }
+        profTable = true; const m2 = psMeta(); rows.forEach(x => { m2.h[x.id] = x.h; }); m2.del = m2.del.filter(id => !rows.some(x => x.deleted && x.id === id)); psSave(m2);
+      } catch (e) { /* hors ligne : renvoyé au prochain enregistrement */ }
+    }, 1200);
+  }
+  async function profPull() {
+    if (!state.user || profTable === false) return false;
+    let r; try { r = await sb.from("prof_convs").select("id,data,deleted,updated_at"); } catch (e) { return false; }
+    if (r.error) { if (tableMissing(r.error)) profTable = false; return false; }
+    profTable = true;
+    const p = jget(PROF, null) || { cur: null, convs: [] }; if (!Array.isArray(p.convs)) p.convs = [];
+    const m = psMeta(); let changed = false;
+    // Premier passage : on reprend l'ancien bloc (celui de cet appareil, sinon celui sauvegardé dans user_kv).
+    if (!m.migrated && !(r.data || []).length && !p.convs.some(c => c.m && c.m.length)) {
+      try { const k = await sb.from("user_kv").select("value").eq("user_id", state.user.id).eq("key", PROF).maybeSingle(); const old = k.data && JSON.parse(k.data.value); if (old && Array.isArray(old.convs)) { p.convs = old.convs.filter(c => c && Array.isArray(c.m)); changed = true; } } catch (e) { /* bloc illisible : rien à reprendre */ }
+    }
+    (r.data || []).forEach(row => {
+      const i = p.convs.findIndex(c => c.id === row.id);
+      if (row.deleted) { if (i >= 0 && !m.del.includes(row.id)) { p.convs.splice(i, 1); changed = true; } m.h[row.id] = "x"; return; }
+      const rc = row.data; if (!rc || !Array.isArray(rc.m) || m.del.includes(row.id)) return;
+      if (i < 0) { p.convs.push(rc); changed = true; m.h[row.id] = convHash(rc); }
+      else if (convStamp(rc) > convStamp(p.convs[i])) { p.convs[i] = Object.assign(rc, { pin: rc.pin }); changed = true; m.h[row.id] = convHash(rc); }
+    });
+    m.migrated = true; psSave(m);
+    if (changed) { p.convs.sort((a, b) => b.at - a.at); try { localStorage.setItem(PROF, JSON.stringify(p)); } catch (e) { /* plein */ } }
+    profPush();
+    return changed;
+  }
   function profSave(p) {
     p.convs = p.convs.filter(c => c.m.length || c.id === p.cur || c.ctx.ch.length || c.ctx.s.length).sort((a, b) => b.at - a.at).slice(0, PROF_MAX);
     p.convs.forEach(c => { if (c.m.length > MSG_MAX) c.m.splice(0, c.m.length - MSG_MAX); });
+    // Discussion modifiée (renommée, épinglée, nouveau message) : date de modification, pour que l'autre appareil la reprenne.
+    const m = psMeta(); p.convs.forEach(c => { if (c.m.length && m.h[c.id] !== convHash(c)) c.u = Date.now(); });
     let raw = JSON.stringify(p); while (raw.length > 900000 && p.convs.length > 1) { p.convs.pop(); raw = JSON.stringify(p); }
-    safeSet(PROF, raw);
+    if (profTable === true) { try { localStorage.setItem(PROF, raw); } catch (e) { /* plein */ } } else safeSet(PROF, raw);
+    profPush();
   }
+  function profTableOn() { try { return profTable === true; } catch (e) { return false; } }
+  function profForget(p, id) { const m = psMeta(); if (!m.del.includes(id)) m.del.push(id); psSave(m); }
   let profJustAnswered = false;
   const curConv = p => p.convs.find(c => c.id === p.cur);
   // Chapitres réellement envoyés : ceux cochés + tous ceux des matières liées (20 au plus).
@@ -4250,12 +4326,13 @@
     };
     $("exphoto").onchange = onPhoto; $("exfile").onchange = onFiles;
     if (conv.doc) showDoc();
-    $("pplus").onclick = () => sheet(`<h1>Ajouter</h1><div class="actgrid pact"><button class="actbtn" id="pa-cam">${I.cam}<span>Prendre une photo</span></button><button class="actbtn" id="pa-img">${I.up}<span>Joindre un fichier<small>PDF, PowerPoint, Word, photo…</small></span></button><button class="actbtn" id="pa-ctx">${I.book}<span>Lier un cours</span></button></div><span class="label">Demandes rapides</span><div class="pqchips">${EXO_QUICK.map((x, i) => x[1] ? `<button class="chip" data-pq="${i}">${x[0]}</button>` : "").join("")}</div>`, el => {
-      el.querySelectorAll("[data-pq]").forEach(b => b.onclick = () => { closeSheet(); q.value = EXO_QUICK[+b.dataset.pq][1]; send(); });
-      el.querySelector("#pa-cam").onclick = () => { closeSheet(); $("exphoto").click(); };
-      el.querySelector("#pa-img").onclick = () => { closeSheet(); $("exfile").click(); };
-      el.querySelector("#pa-ctx").onclick = () => { closeSheet(); $("pctx").click(); };
-    });
+    // « + » : petit menu au-dessus du bouton (comme ChatGPT ou Claude), plus une fenêtre en bas.
+    $("pplus").onclick = () => pressMenu($("pplus"), [
+      { label: "Prendre une photo", icon: I.cam, attr: 'id="pa-cam"', run: () => $("exphoto").click() },
+      { label: "Joindre un fichier", sub: "PDF, PowerPoint, Word, photo…", icon: I.up, attr: 'id="pa-img"', run: () => $("exfile").click() },
+      { label: "Lier un cours", icon: I.book, attr: 'id="pa-ctx"', run: () => $("pctx").click() },
+      { head: "Demandes rapides" },
+    ].concat(EXO_QUICK.map((x, i) => x[1] ? { label: x[0], attr: `data-pq="${i}"`, run: () => { q.value = x[1]; send(); } } : null).filter(Boolean)), { plain: true });
     if ($("exmic")) dictate($("exmic"), q, grow);
     app.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { const x = EXO_QUICK[+b.dataset.q]; if (!x[1]) { $("pplus").click(); return; } q.value = x[1]; send(); });
     $("exsend").onclick = () => send();
@@ -4394,7 +4471,7 @@
         { label: "Renommer", icon: I.edit, run: () => rename(c) },
         { label: "Supprimer", icon: I.trash, danger: true, run: async () => {
           if (!(await askConfirm("Supprimer cette discussion ?", "« " + (c.t || "Discussion") + " » sera effacée. Tu ne pourras pas la récupérer."))) return;
-          const wasCur = p.cur === c.id; p.convs = p.convs.filter(x => x.id !== c.id); if (wasCur) p.cur = null; profSave(p);
+          const wasCur = p.cur === c.id; p.convs = p.convs.filter(x => x.id !== c.id); profForget(p, c.id); if (wasCur) p.cur = null; profSave(p);
           after("del", wasCur); toast("Discussion supprimée.");
         } },
       ], { cloneBg: "var(--card)" });
@@ -4506,7 +4583,7 @@
   }
   async function screenQuestions(id, kind) {
     const ch = state.chapters.find(c => c.id === id); if (!ch) { location.hash = "#accueil"; return; }
-    tabs.hidden = true; app.innerHTML = `<p class="muted">Chargement…</p>`;
+    tabs.hidden = true; app.innerHTML = `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     const all = await chapterCards(id), back = "#chapitre-" + id, here = location.hash;
     const top = (t) => `<div class="row"><a class="iconbtn" href="${back}" aria-label="Fermer">${I.x}</a><div class="grow" style="text-align:center;font-weight:800">${t}</div><span style="width:44px"></span></div>`;
     if (kind === "controle" && mastery(cardsOf(id)) < 100) { app.innerHTML = top("Contrôle") + `<div class="card done"><div class="tutoicon">${I.lock}</div><h1>Pas encore débloqué</h1><p class="muted">Le contrôle s'ouvre quand tu atteins 100 % de maîtrise sur ce chapitre. Tu en es à ${mastery(cardsOf(id))} %.</p><div class="bar" style="width:100%"><i style="width:${mastery(cardsOf(id))}%"></i></div><a class="btn" href="#cartes-${id}">Réviser les cartes</a></div>`; return; }
@@ -4595,7 +4672,7 @@
   // cartes, celles déjà vues passent en dernier) ou « Rejouer la même ». Une erreur fait trembler les deux cases.
   const matchSeen = {};
   async function screenMatch(id, same) {
-    tabs.hidden = true; app.innerHTML = `<p class="muted">Chargement…</p>`;
+    tabs.hidden = true; app.innerHTML = `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     const all = await chapterCards(id), back = "#chapitre-" + id, bestKey = "merge.match." + id;
     const head = `<div class="row"><a class="iconbtn" href="${back}" aria-label="Fermer">${I.x}</a><div class="grow" style="text-align:center;font-weight:800">Associer</div><span style="width:44px"></span></div>`;
     if (all.length < 3) { app.innerHTML = head + `<div class="card done"><p class="muted">Il faut au moins 3 cartes pour ce jeu.</p><a class="btn" href="${back}">Retour</a></div>`; return; }
@@ -4659,7 +4736,7 @@
   }
   async function screenListen(id) {
     const ch = state.chapters.find(c => c.id === id); if (!ch) { location.hash = "#accueil"; return; }
-    tabs.hidden = true; app.innerHTML = `<p class="muted">Chargement…</p>`;
+    tabs.hidden = true; app.innerHTML = `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     // Écouter et Mains libres réunis : deux façons d'écouter, on passe de l'une à l'autre en haut de l'écran.
     const back = "#chapitre-" + id, head = `<div class="row"><a class="iconbtn" href="${back}" aria-label="Fermer">${I.x}</a><div class="grow" style="text-align:center;font-weight:800">Écouter</div><span style="width:44px"></span></div><div class="seg" role="tablist"><button role="tab" aria-selected="true">Lecture</button><a role="tab" aria-selected="false" href="#bus-${id}">Mains libres</a></div>`;
     if (!("speechSynthesis" in window) && !neuralWanted()) { app.innerHTML = head + `<div class="card done"><p class="muted">Ton navigateur ne sait pas lire à voix haute.</p><a class="btn" href="${back}">Retour</a></div>`; return; }
@@ -4813,7 +4890,7 @@
   // ---------- fiche de révision à imprimer ----------
   async function screenSheet(id) {
     const ch = state.chapters.find(c => c.id === id); if (!ch) { location.hash = "#accueil"; return; }
-    tabs.hidden = true; app.innerHTML = `<p class="muted">Chargement…</p>`;
+    tabs.hidden = true; app.innerHTML = `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     const { data: sum } = await sb.from("summaries").select("markdown").eq("chapter_id", id).maybeSingle(), cards = cardsOf(id), s = state.subjects.find(x => x.id === ch.subject_id);
     app.innerHTML = `<div class="row between noprint"><a class="iconbtn" href="#chapitre-${id}" aria-label="Retour au chapitre">${I.back}</a><button class="btn sm" id="print">Imprimer ou enregistrer en PDF</button></div>
       <div class="sheet"><p class="small muted">${esc(s ? s.name : "")}</p><h1>${esc(ch.name)}</h1>
@@ -5099,7 +5176,7 @@
     const ch = state.chapters.find(c => c.id === id); if (!ch) { location.hash = "#accueil"; return; }
     tabs.hidden = true; const here = location.hash, key = "merge.occl." + id, data = jget(key, {}), urls = {}, dir = state.user.id + "/" + id;
     let pages = Object.keys(data), cur = null, mode = "edit", open = new Set();
-    app.innerHTML = toolHead(id, "Schémas à légender") + '<p class="muted">Chargement…</p>';
+    app.innerHTML = toolHead(id, "Schémas à légender") + '<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>';
     try { const r = await sb.storage.from("cours").list(dir, { limit: 200 }); (r.data || []).forEach(f => { const p = dir + "/" + f.name; if (/\.(jpe?g|png|webp)$/i.test(f.name) && !pages.includes(p)) pages.push(p); }); } catch (e) { /* liste indisponible */ }
     if (location.hash !== here) return;
     const urlOf = async (p) => { if (urls[p] !== undefined) return urls[p]; try { const { data: d, error } = await sb.storage.from("cours").createSignedUrl(p, 3600); urls[p] = !error && d ? d.signedUrl : null; } catch (e) { urls[p] = null; } return urls[p]; };
@@ -5626,14 +5703,14 @@
     const ch = chId ? state.chapters.find(c => c.id === chId) : null; if (chId && !ch) { location.hash = "#accueil"; return; }
     if (ch) tabs.hidden = true; else drawTabs("progres");
     const head = ch ? toolHead(chId, "Carnet d'erreurs") : `<div class="row"><a class="iconbtn" href="#progres" aria-label="Retour">${I.back}</a><h1>Carnet d'erreurs</h1></div>`, here = location.hash;
-    app.innerHTML = head + '<p class="muted">Chargement…</p>';
+    app.innerHTML = head + '<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>';
     let rows = [];
     try { if (!state.offline) { let q = sb.from("mistakes").select("*").eq("user_id", state.user.id); if (chId) q = q.eq("chapter_id", chId); const r = await q.order("updated_at", { ascending: false }).limit(200); if (!r.error) rows = r.data || []; } } catch (e) { /* carnet local seulement */ }
     rows = rows.concat(localMistakes().filter(m => !chId || m.chapter_id === chId)).filter(m => state.chapters.some(c => c.id === m.chapter_id));
     if (location.hash !== here) return;
     const patch = async (m, o) => { Object.assign(m, o); if (String(m.id).startsWith("local-")) { const l = localMistakes(), x = l.find(y => y.id === m.id); if (x) { Object.assign(x, o); safeSet(errKey(), JSON.stringify(l)); } } else await sb.from("mistakes").update(o).eq("id", m.id); };
     function draw() {
-      app.innerHTML = head + (ch ? `<h1>${mx(ch.name)}</h1>` : "") + `<p class="muted">${rows.length ? plural(rows.length, "erreur gardée", "erreurs gardées") + ". Touche « Pourquoi ? » pour comprendre, puis retire l'erreur quand c'est acquis." : "Aucune erreur pour l'instant. Tes réponses fausses (cartes, quiz, jeux) viendront se ranger ici."}</p>
+      app.innerHTML = head + (ch ? `<h1>${mx(ch.name)}</h1>` : "") + (rows.length ? `<p class="muted">${plural(rows.length, "erreur gardée", "erreurs gardées")}. Touche « Pourquoi ? » pour comprendre, puis retire l'erreur quand c'est acquis.</p>` : emptyState("check", "Aucune erreur pour l'instant", "Tes réponses fausses (cartes, quiz, jeux) viendront se ranger ici, avec l'explication.")) + `
         <div class="stack" id="ml">${rows.map((m, k) => { const c = state.chapters.find(x => x.id === m.chapter_id); return `<div class="card pad stack mistake" data-k="${k}"><div class="row between"><span class="small muted">${mx(c ? c.name : "")} · ${mx(m.mode || "")}</span>${(m.times || 1) > 1 ? `<span class="pill warn">Ratée ${m.times} fois</span>` : ""}</div><b>${mx(m.question)}</b>${m.given ? `<p class="given"><span class="label">Ta réponse</span>${mx(m.given)}</p>` : ""}<p class="expected">${mx(m.expected)}</p><div class="why">${m.explanation ? `<div class="md">${md(m.explanation)}</div>` : ""}</div><div class="row" style="flex-wrap:wrap">${m.explanation ? "" : `<button class="btn sm" data-why="${k}">Pourquoi ?</button>`}<button class="btn sm ghost" data-rm="${k}">J'ai compris, retirer</button></div></div>`; }).join("")}</div>`;
       app.querySelectorAll("[data-why]").forEach(b => b.onclick = async () => {
         const m = rows[+b.dataset.why], box = b.closest(".mistake").querySelector(".why"); b.disabled = true; box.innerHTML = '<p class="muted" role="status">Merge prépare l\'explication…</p>';
@@ -5656,7 +5733,7 @@
   function route() {
     app.classList.remove("enter"); void app.offsetWidth; app.classList.add("enter"); clearTimeout(enterT); enterT = setTimeout(() => app.classList.remove("enter"), 700);
     document.body.classList.remove("nav"); app.classList.toggle("profmode", /^#exos/.test(location.hash)); app.classList.toggle("planmode", /^#(calendrier|journee)/.test(location.hash));
-    const pd = document.getElementById("pdrawer"); if (pd) pd.remove(); document.body.classList.remove("typing");
+    const pd = document.getElementById("pdrawer"); if (pd) pd.remove(); const pmw = document.getElementById("pmwrap"); if (pmw) pmw.remove(); document.body.classList.remove("typing");
     // Section de Réglages ouverte : refermée quand on change d'écran, gardée quand le même écran est redessiné (réglage enregistré, synchro).
     if (location.hash !== lastHash) app.removeAttribute("data-sec"); lastHash = location.hash;
     if (location.hash.startsWith("#partage-")) return screenShared(location.hash.slice(9));

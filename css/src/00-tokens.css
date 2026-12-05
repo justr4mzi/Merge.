@@ -1,0 +1,19 @@
+/* ==========================================================================================
+   Merge. V2 — système de design (5 déc. 2026)
+   Ce fichier et 20-composants-v2.css sont la référence. Les règles ne se rajoutent plus « à la fin » du CSS :
+   on modifie le composant concerné. css/app.css est GÉNÉRÉ (node tools/build-app.js) à partir de css/src/.
+   ========================================================================================== */
+:root{
+  /* Espacements : toujours un de ces pas. */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px;
+  /* Arrondis. */
+  --r-sm:10px; --r-md:14px; --r-lg:18px; --r-xl:24px; --r-pill:999px;
+  /* Tailles de texte : 6 seulement. */
+  --fs-xs:.78rem; --fs-sm:.88rem; --fs-md:1rem; --fs-lg:1.15rem; --fs-xl:1.4rem; --fs-2xl:1.85rem;
+  /* Mouvement. */
+  --ease:cubic-bezier(.2,.8,.2,1); --ease-pop:cubic-bezier(.2,.9,.3,1.25); --t-1:.12s; --t-2:.2s; --t-3:.32s;
+  /* Violet de la marque : réservé à l'action principale, à l'onglet actif et aux progressions. */
+  --brand:#4b39c8; --brand-2:#9483ff;
+  --surface:var(--card); --surface-2:var(--card2); --text:var(--fg);
+  --press:scale(.98);
+}

@@ -1,0 +1,101 @@
+/* ==========================================================================================
+   Composants V2. Règle : le violet seulement en touche (bouton principal, onglet actif, barres de progression).
+   Les grandes surfaces sont neutres (couleur de carte), avec une bordure fine.
+   ========================================================================================== */
+
+/* ---------- Appui : toutes les surfaces touchables réagissent pareil ---------- */
+.card[href],a.card,.short,.mrow,.mmain,.ctrlline,.hsub,.revbig,.btn{transition:transform var(--t-1) var(--ease),background-color var(--t-2) var(--ease),border-color var(--t-2) var(--ease)}
+.card[href]:active,a.card:active,.short:active,.mrow:active,.mmain:active,.ctrlline:active,.hsub:active,.revbig:active,.btn:active{transform:var(--press)}
+
+/* ---------- Accueil : carte du jour neutre, seul le bouton est violet ---------- */
+.hello h1{font-size:var(--fs-xl)}
+
+/* Prochains contrôles : une liste compacte. */
+.upnext h2{margin:0;font-size:var(--fs-lg)}
+.ctrllist{display:flex;flex-direction:column;padding:var(--sp-1) 0;border-radius:var(--r-lg)}
+.ctrlline{display:flex;align-items:center;gap:var(--sp-3);min-height:60px;padding:var(--sp-2) var(--sp-4);color:var(--fg);text-decoration:none}
+.ctrlline + .ctrlline{border-top:1px solid var(--line)}
+.ctrlline .jx{flex:none;min-width:48px;height:36px;padding:0 var(--sp-2);border-radius:var(--r-sm);display:grid;place-items:center;font-weight:800;font-size:var(--fs-sm);
+  color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.ctrlline b{display:block}
+.ctrlline .ready{flex:none;width:92px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.ctrlline .ready .bar{width:100%;height:5px}
+.emptyrow{display:flex;align-items:center;gap:var(--sp-3);text-decoration:none}
+.emptyrow svg{width:22px;height:22px;color:var(--muted);flex:none}
+
+/* ---------- Chapitre : un bouton, trois raccourcis, le reste rangé ---------- */
+.revbig{min-height:64px;padding:var(--sp-3) var(--sp-5) var(--sp-3) var(--sp-3);border-radius:var(--r-lg);gap:var(--sp-3);background:var(--brand);box-shadow:none}
+.revbig b{font-size:var(--fs-lg)}
+.revbig .small{font-size:var(--fs-sm)}
+.revgo{width:44px;height:44px;background:rgba(255,255,255,.16);color:#fff}
+.revgo svg{width:20px;height:20px;margin-left:2px}
+.shorts{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:var(--sp-2)}
+.short{flex-direction:column;justify-content:center;gap:6px;min-height:76px;padding:var(--sp-3) var(--sp-2);text-align:center;border-radius:var(--r-lg)}
+.short .mico{width:36px;height:36px}
+.short b{font-size:var(--fs-sm)}
+.moremodes{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);padding:0}
+.moremodes>summary{gap:var(--sp-3);min-height:64px;padding:var(--sp-2) var(--sp-4)}
+.moremodes>summary::after{display:none}
+.moremodes .mtxt b{display:block;font-size:var(--fs-md)}
+.moremodes .mtxt .small{display:block;color:var(--muted);font-weight:600}
+.moremodes>.modesbox{padding:0 var(--sp-3) var(--sp-3);gap:var(--sp-4)}
+.mcat .label{margin:0 0 var(--sp-2) var(--sp-1)}
+.mlist2{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:var(--surface-2)}
+.mlist2 .mtile{border:0;border-radius:0;background:transparent;padding:0 var(--sp-1) 0 0;flex-wrap:nowrap}
+.mlist2 .mtile + .mtile{border-top:1px solid var(--line)}
+.mlist2 .mmain{min-height:56px;padding:var(--sp-2) var(--sp-3)}
+.mchev{flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);margin-right:var(--sp-1)}
+.moremodes>summary .mchev{transform:rotate(45deg) translateY(-2px);transition:transform var(--t-2) var(--ease)}
+.moremodes[open]>summary .mchev{transform:rotate(225deg) translateY(-2px)}
+@media (min-width:900px){.shorts{grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}.short{flex-direction:row;justify-content:flex-start;text-align:left;min-height:64px;padding:var(--sp-3) var(--sp-4)}}
+
+/* ---------- « Moi » ---------- */
+.mehead{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-1)}
+.mehead h1{margin:0;font-size:var(--fs-xl);line-height:1.15}
+.meav{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.4rem;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand-2))}
+.mestats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
+.mestat{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:var(--sp-3);border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line);min-width:0}
+.mestat b{font-size:var(--fs-xl);line-height:1.1}
+.mestat span{font-size:var(--fs-xs);color:var(--muted);font-weight:600}
+.mestat svg{width:18px;height:18px;color:var(--brand-2)}
+.mlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:var(--surface)}
+.mrow{display:flex;align-items:center;gap:var(--sp-3);min-height:58px;padding:var(--sp-2) var(--sp-4);border:0;background:transparent;color:var(--fg);font:inherit;text-align:left;text-decoration:none;cursor:pointer;width:100%}
+.mrow + .mrow{border-top:1px solid var(--line)}
+.mrow b{display:block;font-weight:700}
+.mrow .small{display:block}
+.mrow .mico{width:36px;height:36px}
+.mesec{margin:var(--sp-2) 0 0;font-size:var(--fs-lg)}
+@media (hover:hover){.mrow:hover,.mmain:hover,.ctrlline:hover{background:var(--surface-2)}}
+
+/* ---------- Chargement : formes grises animées au lieu de « Chargement… » ---------- */
+.skel{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-2) 0}
+.skel i{display:block;height:64px;border-radius:var(--r-lg);background:linear-gradient(90deg,var(--surface) 0,var(--surface-2) 40%,var(--surface) 80%);background-size:300% 100%;animation:skel 1.3s ease-in-out infinite}
+.skel i:nth-child(2){height:44px;width:82%}
+.skel i:nth-child(3){height:44px;width:64%}
+@keyframes skel{from{background-position:100% 0}to{background-position:0 0}}
+
+/* ---------- Écrans vides illustrés ---------- */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--sp-3);padding:var(--sp-6) var(--sp-4)}
+.empty svg.art{width:150px;height:auto}
+.empty h2{margin:0;font-size:var(--fs-lg)}
+.empty p{margin:0;color:var(--muted);max-width:34ch}
+
+/* ---------- Entrée des écrans : fondu + léger glissement ---------- */
+#app.enter > *{animation:v2in var(--t-3) var(--ease) both}
+#app.enter > *:nth-child(2){animation-delay:.03s} #app.enter > *:nth-child(3){animation-delay:.06s} #app.enter > *:nth-child(n+4){animation-delay:.09s}
+@keyframes v2in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.sheet{animation:v2sheet var(--t-3) var(--ease) both}
+@keyframes v2sheet{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+@media (min-width:900px){.sheet{animation-name:v2sheetpc}}
+@keyframes v2sheetpc{from{transform:scale(.97);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#app.enter > *,.sheet,.skel i{animation:none}}
+.tiles.tiles3{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* ---------- Menus : une seule famille ----------
+   Règle V2 : actions sur un élément ou un bouton « + » / « … » = petit menu ancré (.pmenu) ;
+   formulaire ou choix à remplir = fenêtre du bas (.sheet) ; « Tu es sûr ? » = confirmation (#confirm). */
+.pmwrap.plain,.pmwrap.plain.open{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+.pmh{margin:var(--sp-2) var(--sp-3) var(--sp-1);font-size:var(--fs-xs);font-weight:700;color:var(--muted);text-transform:none}
+.pmi small{display:block;font-size:var(--fs-xs);font-weight:600;color:var(--muted)}
+.pmi>span{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.pmenu{max-height:calc(100vh - 32px);overflow-y:auto}

@@ -1,7 +1,7 @@
   // ---------- session de cartes ----------
   // Une carte marquée fausse revient dans la file jusqu'à ce qu'elle soit réussie. Chaque carte réussie fait monter la jauge.
   async function screenSession(scope, hard, subj) {
-    tabs.hidden = true; app.innerHTML = `<p class="muted">Chargement…</p>`;
+    tabs.hidden = true; app.innerHTML = `<div class="skel" role="status" aria-label="Chargement…"><i></i><i></i><i></i></div>`;
     // Révision combinée : tout un dossier (« g:<id> ») ou ce que l'élève a coché dans « Choisir quoi réviser » (« mixte »).
     let chIds = null, backX = null, training = false;
     if (scope === "mixte") { const v = jget("merge.mixsel", null); chIds = (v && Array.isArray(v.ids) ? v.ids : []); backX = "#perso"; }

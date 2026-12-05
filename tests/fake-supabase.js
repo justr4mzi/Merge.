@@ -6,8 +6,9 @@
   let quotaLeft = opt("quota") == null ? 40 : +opt("quota"), calls = 0, n = 0;
   const id = p => (p || "id") + "-" + (++n);
   const DB = { profiles: [], subjects: [], groups: [], chapters: [], cards: [], sources: [], summaries: [], study_sessions: [], quizzes: [], quiz_results: [], exams: [], push_subscriptions: [], ai_cache: [], mistakes: [], import_jobs: [], gift_access: [], gift_claims: [], user_kv: [], chapter_shares: [] };
-  const PK = { profiles: ["user_id"], study_sessions: ["user_id", "day"], ai_cache: ["chapter_id", "kind"], summaries: ["chapter_id"], push_subscriptions: ["endpoint"], user_kv: ["user_id", "key"], chapter_shares: ["chapter_id"] };
+  const PK = { profiles: ["user_id"], study_sessions: ["user_id", "day"], ai_cache: ["chapter_id", "kind"], summaries: ["chapter_id"], push_subscriptions: ["endpoint"], user_kv: ["user_id", "key"], prof_convs: ["user_id", "id"], chapter_shares: ["chapter_id"] };
   if (opt("trash") === "1") DB.card_trash = [];
+  if (opt("noprofconvs") !== "1") DB.prof_convs = [];
   const NEWCOLS = { cards: ["mastered", "mnemonic"], subjects: ["free_revision"] }, NEWTABLES = ["ai_cache", "mistakes", "import_jobs", "user_kv"];
   const defaults = (t, r) => {
     const base = { user_id: UID, created_at: new Date(Date.now() + n).toISOString() };

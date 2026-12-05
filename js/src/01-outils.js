@@ -5,6 +5,15 @@
   const needPdf = () => needLib("vendor/pdf.min.js", () => !!window.pdfjsLib), needZip = () => needLib("vendor/jszip.min.js", () => !!window.JSZip);
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   let toastT;
+  // ---------- Écrans vides illustrés (V2, 5 déc.) ----------
+  // Dessins maison (pas d'images), aux couleurs de l'appli. emptyState(dessin, titre, texte, boutons HTML).
+  const ART = {
+    livres: '<svg class="art" viewBox="0 0 160 110" aria-hidden="true"><ellipse cx="80" cy="100" rx="58" ry="6" fill="var(--track)"/><rect x="28" y="56" width="104" height="18" rx="5" fill="var(--brand-2)" opacity=".35"/><rect x="36" y="38" width="92" height="18" rx="5" fill="var(--brand)"/><rect x="24" y="74" width="112" height="20" rx="5" fill="var(--surface-2)" stroke="var(--line)"/><path d="M46 47h40M36 84h56" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/><circle cx="126" cy="26" r="13" fill="var(--brand-2)"/><path d="M126 20v12M120 26h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+    calendrier: '<svg class="art" viewBox="0 0 160 110" aria-hidden="true"><ellipse cx="80" cy="102" rx="54" ry="5" fill="var(--track)"/><rect x="34" y="20" width="92" height="76" rx="12" fill="var(--surface-2)" stroke="var(--line)"/><rect x="34" y="20" width="92" height="22" rx="12" fill="var(--brand)"/><rect x="34" y="32" width="92" height="10" fill="var(--brand)"/><g fill="var(--track)"><rect x="46" y="52" width="14" height="12" rx="3"/><rect x="66" y="52" width="14" height="12" rx="3"/><rect x="86" y="52" width="14" height="12" rx="3"/><rect x="46" y="70" width="14" height="12" rx="3"/><rect x="66" y="70" width="14" height="12" rx="3"/></g><rect x="86" y="70" width="14" height="12" rx="3" fill="var(--brand-2)"/></svg>',
+    check: '<svg class="art" viewBox="0 0 160 110" aria-hidden="true"><ellipse cx="80" cy="102" rx="46" ry="5" fill="var(--track)"/><circle cx="80" cy="52" r="38" fill="var(--surface-2)" stroke="var(--line)"/><circle cx="80" cy="52" r="26" fill="var(--brand)"/><path d="M68 52l8 8 16-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="124" cy="22" r="5" fill="var(--brand-2)"/><circle cx="34" cy="30" r="4" fill="var(--brand-2)" opacity=".6"/></svg>',
+    corbeille: '<svg class="art" viewBox="0 0 160 110" aria-hidden="true"><ellipse cx="80" cy="102" rx="40" ry="5" fill="var(--track)"/><rect x="50" y="34" width="60" height="62" rx="10" fill="var(--surface-2)" stroke="var(--line)"/><rect x="44" y="24" width="72" height="12" rx="6" fill="var(--brand)"/><path d="M68 50v30M80 50v30M92 50v30" stroke="var(--track)" stroke-width="4" stroke-linecap="round"/></svg>',
+  };
+  const emptyState = (art, title, text, action) => `<div class="card empty">${ART[art] || ""}<h2>${title}</h2>${text ? `<p>${text}</p>` : ""}${action || ""}</div>`;
   // ---------- Menu « appui long », comme dans l'appli Claude (2 déc.) ----------
   // L'élément touché se soulève (léger agrandissement), le reste de l'écran s'assombrit et se floute, et un petit menu
   // apparaît juste en dessous (ou au-dessus s'il n'y a pas la place). items : [{ icon, label, danger, run }].
@@ -18,11 +27,12 @@
     const old = document.getElementById("pmwrap"); if (old) old.remove();
     const r = target.getBoundingClientRect(), W = innerWidth, H = innerHeight;
     const wrap = document.createElement("div"); wrap.id = "pmwrap"; wrap.className = "pmwrap";
-    const clone = target.cloneNode(true); clone.removeAttribute("id"); clone.classList.add("pmclone"); clone.classList.remove("pressing");
-    clone.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;` + (opts.cloneBg ? `background:${opts.cloneBg};` : "");
+    if (opts.plain) wrap.classList.add("plain");
     const menu = document.createElement("div"); menu.className = "pmenu"; menu.setAttribute("role", "menu");
-    menu.innerHTML = items.map((it, k) => `<button type="button" role="menuitem" class="pmi${it.danger ? " danger" : ""}" data-pmi="${k}"><span>${esc(it.label)}</span>${it.icon || ""}</button>`).join("");
-    wrap.appendChild(clone); wrap.appendChild(menu); document.body.appendChild(wrap);
+    menu.innerHTML = items.map((it, k) => it.head ? `<p class="pmh">${esc(it.head)}</p>` : `<button type="button" role="menuitem" class="pmi${it.danger ? " danger" : ""}" data-pmi="${k}"${it.attr ? " " + it.attr : ""}><span>${esc(it.label)}${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span>${it.icon || ""}</button>`).join("");
+    if (!opts.plain) { const clone = target.cloneNode(true); clone.removeAttribute("id"); clone.classList.add("pmclone"); clone.classList.remove("pressing");
+      clone.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;` + (opts.cloneBg ? `background:${opts.cloneBg};` : ""); wrap.appendChild(clone); }
+    wrap.appendChild(menu); document.body.appendChild(wrap);
     const mw = Math.min(260, W - 24), mh = menu.offsetHeight || items.length * 50;
     let left = opts.alignRight ? r.right - mw : r.left; left = Math.max(12, Math.min(W - mw - 12, left));
     let top = r.bottom + 10; if (top + mh > H - 16) top = Math.max(16, r.top - mh - 10);
@@ -30,9 +40,12 @@
     if (top < 16 || top + mh > H - 16) top = H - mh - 24;
     menu.style.cssText = `left:${left}px;top:${top}px;width:${mw}px;transform-origin:${opts.alignRight ? "top right" : "top left"}`;
     requestAnimationFrame(() => wrap.classList.add("open"));
-    const close = () => { wrap.classList.remove("open"); setTimeout(() => wrap.remove(), 160); };
+    const esc_ = e => { if (e.key === "Escape") close(); };
+    const close = () => { document.removeEventListener("keydown", esc_); wrap.classList.remove("open"); wrap.style.pointerEvents = "none"; setTimeout(() => wrap.remove(), 160); };
+    document.addEventListener("keydown", esc_);
     wrap.addEventListener("click", e => { if (!e.target.closest(".pmenu")) close(); });
-    menu.querySelectorAll("[data-pmi]").forEach(b => b.onclick = () => { close(); const it = items[+b.dataset.pmi]; if (it && it.run) setTimeout(it.run, 120); });
+    // L'action part tout de suite (pas après l'animation) : ouvrir l'appareil photo ou un fichier doit rester dans le geste.
+    menu.querySelectorAll("[data-pmi]").forEach(b => b.onclick = () => { close(); const it = items[+b.dataset.pmi]; if (it && it.run) it.run(); });
     try { window.getSelection().removeAllRanges(); } catch (e) { /* rien */ }
   }
   // Branche l'appui long (téléphone) et le clic droit (PC) sur un élément. Pendant l'appui, l'élément rétrécit un peu.
@@ -63,7 +76,9 @@
   }
   async function kvFlush() {
     clearTimeout(kvTimer); if (!state.user || kvOff) return;
-    const rows = Object.entries(kvQueue).map(([key, value]) => ({ user_id: state.user.id, key, value: value.slice(0, 190000), updated_at: new Date(kvTs[key] || Date.now()).toISOString() })); kvQueue = {};
+    // Jamais de valeur coupée (V2, 5 déc.) : un JSON tronqué devenait illisible sur l'autre appareil. Trop gros → gardé ici seulement.
+    // merge.prof passe par la table prof_convs quand elle existe (09c-exos.js).
+    const rows = Object.entries(kvQueue).filter(([key, value]) => value.length <= 190000 && !(key === "merge.prof" && profTableOn())).map(([key, value]) => ({ user_id: state.user.id, key, value, updated_at: new Date(kvTs[key] || Date.now()).toISOString() })); kvQueue = {};
     if (!rows.length) return;
     try { const r = await sb.from("user_kv").upsert(rows); if (r.error) { if (/user_kv|schema cache|does not exist/i.test(r.error.message || "")) kvOff = true; else rows.forEach(x => { if (kvQueue[x.key] == null) kvQueue[x.key] = x.value; }); } }
     catch (e) { rows.forEach(x => { if (kvQueue[x.key] == null) kvQueue[x.key] = x.value; }); }
@@ -76,10 +91,13 @@
     state.kvOk = true; let changed = false; const remote = {};
     (r.data || []).forEach(row => {
       const ts = Date.parse(row.updated_at) || 0; remote[row.key] = ts; if (!SYNC.test(row.key)) return;
+      if (row.key === "merge.prof" && profTableOn()) return;
       if (!kvTs[row.key] || ts > kvTs[row.key]) { try { if (localStorage.getItem(row.key) !== row.value) { localStorage.setItem(row.key, row.value); changed = true; } } catch (e) { /* rien */ } kvTs[row.key] = ts; }
     });
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!SYNC.test(k)) continue; if (remote[k] == null || (kvTs[k] || 0) > remote[k]) { if (!kvTs[k]) kvTs[k] = Date.now(); kvQueue[k] = localStorage.getItem(k); } } } catch (e) { /* rien */ }
-    kvSaveTs(); kvFlush(); return changed;
+    kvSaveTs(); kvFlush();
+    let pc = false; try { pc = await profPull(); } catch (e) { /* prochain passage */ }
+    return changed || pc;
   }
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") return void kvFlush();
