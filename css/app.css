@@ -334,7 +334,6 @@ table.vs tbody th{color:var(--muted);font-size:.9em;width:26%}
   --today-bg:#4b39c8; --btn-fg:#ffffff;
   --btn-bg:#4b39c8; --accent-fg:#14151c;
   --accent:#9483ff;--bg:#0d0e15;--card:#171924;--card2:#1e2130;--line:#282b3b;--fg:#f3f4f9;--muted:#9da4bb;--track:#2a2d3e;--accent-soft:#252150;--glow:rgba(148,131,255,.25)}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(70vw 55vh at 105% -10%,color-mix(in srgb,var(--accent) 5%,transparent),transparent 70%)}
 .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--line)}
 h1{font-weight:800;line-height:1.2;text-wrap:balance;font-size:1.75em;letter-spacing:-.02em}
 h2{font-weight:800;font-size:1.1em;letter-spacing:-.01em}
@@ -552,7 +551,7 @@ body:has(.app.profmode) .jobchip{bottom:calc(176px + env(safe-area-inset-bottom,
 
 /* v9 : retours du 13 nov. (téléphone) */
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased;padding-top:env(safe-area-inset-top,0px);min-height:100dvh}
-.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));justify-content:stretch;transform:translateZ(0)}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:stretch;transform:translateZ(0)}
 .tabs a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.75em;font-weight:700;color:var(--muted);text-decoration:none;border-radius:14px;max-width:none;margin:4px 0;min-width:0}
 .tabs .side{display:none}
 @media (max-width:899px){.tabs .sidefoot{display:none}}

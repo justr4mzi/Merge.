@@ -2100,6 +2100,9 @@ async function profDirect(browser) {
 // V2 (5 déc.) : règle des menus partout — appui long (clic droit) sur une matière ou un chapitre.
 async function menusPartout(browser) {
   const page = await open(browser, { w: 390, h: 844, theme: "dark" }), tag = "menus V2";
+  const tb = await page.evaluate(() => { const a = [...document.querySelectorAll("#tabs a")].map(x => x.getBoundingClientRect()); return { n: a.length, right: Math.round(a[a.length - 1].right), w: innerWidth }; });
+  ok(tb.n === 5 && tb.right >= tb.w - 24, tag + " : les 5 onglets prennent toute la largeur (bug du 5 déc.)", JSON.stringify(tb));
+  ok(await page.evaluate(() => !document.querySelector(".topfill") || getComputedStyle(document.body, "::before").backgroundImage === "none"), tag + " : pas de dégradé de fond coupé par la bande du haut");
   await go(page, "#matiere-s1", 500);
   await page.locator('[data-lp="ch:c1"]').dispatchEvent("contextmenu"); await page.waitForTimeout(250);
   ok((await page.locator("#pmwrap .pmenu").innerText()).includes("Renommer") && await page.locator("#pmwrap .pmi.danger").count() === 1, tag + " : chapitre → Renommer, Couleur, Supprimer");
