@@ -5,6 +5,10 @@
   const needPdf = () => needLib("vendor/pdf.min.js", () => !!window.pdfjsLib), needZip = () => needLib("vendor/jszip.min.js", () => !!window.JSZip);
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   let toastT;
+  // ---------- Bouton de lancement (V2, 5 déc.) ----------
+  // Le même partout (accueil, matière, chapitre) : dégradé violet, carré arrondi avec une flèche qui glisse vers la droite,
+  // titre et petite ligne d'info. cls : classes en plus (gardées pour les tests et le placement).
+  const goBtn = (href, title, sub, cls) => `<a class="go${cls ? " " + cls : ""}" href="${href}"><span class="goic" aria-hidden="true">${I.arrowR}</span><span class="got"><b>${title}</b>${sub ? `<span>${sub}</span>` : ""}</span></a>`;
   // ---------- Écrans vides illustrés (V2, 5 déc.) ----------
   // Dessins maison (pas d'images), aux couleurs de l'appli. emptyState(dessin, titre, texte, boutons HTML).
   const ART = {

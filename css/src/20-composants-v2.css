@@ -4,8 +4,8 @@
    ========================================================================================== */
 
 /* ---------- Appui : toutes les surfaces touchables réagissent pareil ---------- */
-.card[href],a.card,.short,.mrow,.mmain,.ctrlline,.hsub,.revbig,.btn{transition:transform var(--t-1) var(--ease),background-color var(--t-2) var(--ease),border-color var(--t-2) var(--ease)}
-.card[href]:active,a.card:active,.short:active,.mrow:active,.mmain:active,.ctrlline:active,.hsub:active,.revbig:active,.btn:active{transform:var(--press)}
+.card[href],a.card,.short,.mrow,.mmain,.ctrlline,.hsub,.go,.btn{transition:transform var(--t-1) var(--ease),background-color var(--t-2) var(--ease),border-color var(--t-2) var(--ease)}
+.card[href]:active,a.card:active,.short:active,.mrow:active,.mmain:active,.ctrlline:active,.hsub:active,.go:active,.btn:active{transform:var(--press)}
 
 /* ---------- Accueil : carte du jour neutre, seul le bouton est violet ---------- */
 
@@ -21,6 +21,21 @@
 .ctrlline .ready .bar{width:100%;height:5px}
 .emptyrow{display:flex;align-items:center;gap:var(--sp-3);text-decoration:none}
 .emptyrow svg{width:22px;height:22px;color:var(--muted);flex:none}
+
+/* ---------- Bouton de lancement « Réviser » (un seul modèle pour tout le site) ----------
+   Dégradé violet, carré arrondi à gauche avec une flèche qui glisse doucement vers la droite, titre + une ligne d'info. */
+.go{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:64px;padding:var(--sp-2) var(--sp-5) var(--sp-2) var(--sp-2);border-radius:var(--r-lg);
+  background:linear-gradient(120deg,var(--brand),#6b55e8);color:#fff;text-decoration:none;text-align:left;box-shadow:none;border:0}
+.goic{flex:none;width:48px;height:48px;border-radius:var(--r-md);background:rgba(255,255,255,.16);display:grid;place-items:center}
+.goic svg{width:22px;height:22px;stroke-width:2.2;animation:goarrow 2.4s var(--ease) infinite}
+.got{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.got b{font-size:var(--fs-lg);font-weight:700}
+.got span{font-size:var(--fs-sm);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes goarrow{0%,55%,100%{transform:translateX(0)}70%{transform:translateX(5px)}85%{transform:translateX(-1px)}}
+@media (hover:hover) and (pointer:fine){.go:hover{filter:brightness(1.07)}.go:hover .goic svg{animation-duration:1.2s}}
+@media (min-width:900px){.go{min-height:72px}.got b{font-size:var(--fs-xl)}}
+@media (prefers-reduced-motion:reduce){.goic svg{animation:none}}
+.todaycard .go{margin-top:var(--sp-3)}
 
 /* ---------- Chapitre : un bouton, trois raccourcis, le reste rangé ---------- */
 .moremodes .mtxt b{display:block;font-size:var(--fs-md)}

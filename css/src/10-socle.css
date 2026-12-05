@@ -1230,7 +1230,6 @@ body[data-flame="bonbon"] .streak,[data-flameprev="bonbon"]{background:linear-gr
 .chhead p{margin:4px 0 0}
 .chring{flex:none;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c,var(--accent)) calc(var(--p) * 1%),var(--line) 0)}
 .chring b{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:var(--bg);font-size:.9rem}
-.revbig svg{width:26px;height:26px;flex:none}
 .shorts{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:var(--sp-2)}
 .short{display:flex;align-items:center;background:var(--card);border:1px solid var(--line);color:var(--fg);text-decoration:none;min-width:0;flex-direction:column;justify-content:center;gap:6px;min-height:76px;padding:var(--sp-3) var(--sp-2);text-align:center;border-radius:var(--r-lg)}
 .short .mico{flex:none;width:36px;height:36px}
@@ -1322,8 +1321,6 @@ body[data-flame="bonbon"] .streak,[data-flameprev="bonbon"]{background:linear-gr
 .mstreak{display:flex;align-items:center;gap:6px;font-size:.88rem;font-weight:700;color:var(--muted);margin-top:6px!important}
 .mstreak svg{width:17px;height:17px}
 .mstreak.on{color:#f5a35c}
-.mgo{min-height:54px;font-size:1.02rem;gap:10px}
-.mgo .big{font:inherit}
 .nexam{display:flex;align-items:center;gap:12px;color:var(--fg);text-decoration:none;min-height:48px}
 .nexam b{display:block;font-size:1.05rem}
 .hsico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,var(--card));color:var(--c);font-weight:900;font-size:.85rem}
@@ -1346,13 +1343,7 @@ body[data-flame="bonbon"] .streak,[data-flameprev="bonbon"]{background:linear-gr
 .schema .schhit{position:absolute;border:2.5px solid #2bc48a;border-radius:6px;background:rgba(43,196,138,.12)}
 
 /* Chapitre : « Réviser maintenant » est LE bouton de l'écran : grand, avec un gros rond « lecture » à droite. */
-.revbig{display:flex;align-items:center;background:var(--brand);color:#fff;text-decoration:none;min-height:64px;padding:var(--sp-3) var(--sp-5) var(--sp-3) var(--sp-3);border-radius:var(--r-lg);gap:var(--sp-3);box-shadow:none}
-.revbig b{display:block;font-size:var(--fs-lg)}
-.revbig .small{display:block;opacity:.85;font-size:var(--fs-sm);margin-top:2px}
-.revgo{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);color:#fff}
-.revgo svg{width:20px;height:20px;margin-left:2px}
 
-@media (hover:hover) and (pointer:fine){.revbig:hover{filter:brightness(1.08)}}
 
 /* Fenêtre « Nouveau chapitre » : gros bouton Créer, lien discret pour les dossiers. */
 #addCh.big{width:100%;min-height:54px;font-size:1.05rem;margin-top:4px}
@@ -1482,14 +1473,9 @@ body[data-flame="bonbon"] .streak,[data-flameprev="bonbon"]{background:linear-gr
 .today.mission .mring::before{background:var(--surface)}
 .today.mission .mring b{color:var(--fg)}
 .today.mission .mstreak{color:var(--muted)}.today.mission .mstreak.on{color:#e8963a}
-.today.mission .btn.mgo{font-size:1.15rem;background:var(--brand);color:#fff;min-height:72px;border-radius:var(--r-lg);justify-content:center;gap:14px;padding:10px 20px}
-.today.mission .btn.mgo svg{width:28px;height:28px;flex:none}
-.mgot{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;min-width:0}
-.mgot b{font-size:1.4rem;font-weight:900}
-.mgot span{font-size:.92rem;font-weight:700;color:rgba(255,255,255,.82);white-space:nowrap}
 .today.mission .btn.ghost{background:var(--surface-2);color:var(--fg);border:1px solid var(--line)}
 .today.mission h2{font-size:1.3rem}
-@media (min-width:900px){.today.mission{padding:26px 30px}.today.mission .btn.mgo{font-size:1.3rem;min-height:84px}.mgot b{font-size:1.6rem}.mgot span{font-size:1.05rem}.today.mission .mring{width:108px;height:108px}}
+@media (min-width:900px){.today.mission{padding:26px 30px}.today.mission .mring{width:108px;height:108px}}
 
 /* Écran d'un chapitre (17 nov., 2e version) : « Plus d'outils » est grand et à part (on s'en sert souvent) ;
    « Ajouter un cours », « Gérer le chapitre » et « Les cartes du chapitre » forment un petit groupe plus discret en dessous. */
@@ -1578,10 +1564,6 @@ details.drop#tools[open],details.drop#cardsdrop[open]{padding-bottom:14px}
 }
 /* Matière (17 nov.) : le bouton Réviser reprend celui de l'accueil (grand bouton blanc sur toute la largeur), sans la ligne
    « N cartes · environ X min » puisque la carte l'indique déjà juste au-dessus. */
-.todaycard .todogo{font-size:1.15rem;background:var(--brand);color:#fff;justify-content:center;min-height:88px;border-radius:24px;gap:14px;padding:10px 20px;margin-top:14px;max-width:none}
-.todaycard .todogo svg{width:28px;height:28px;flex:none}
-.todaycard .todogo b{font-size:1.6rem;font-weight:900;color:inherit}
-@media (min-width:900px){.todaycard .todogo{min-height:104px;max-width:none}.todaycard .todogo b{font-size:1.9rem}}
 /* Fluidité (17 nov.) : le flou derrière les fenêtres (et derrière le menu latéral) se recalculait à chaque survol de la souris,
    d'où le lag dans les menus sur PC. On le remplace par un fond sombre opaque : même rendu, aucun recalcul. */
 .sheetwrap{position:fixed;inset:0;z-index:60;display:grid;grid-template-columns:minmax(0,1fr);place-items:end center;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom,0px));backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(5,6,12,.78)}

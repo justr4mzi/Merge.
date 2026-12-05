@@ -1601,7 +1601,7 @@ async function saison(browser) {
 async function revisionControle(browser) {
   // Avant un contrôle (SVT dans 9 jours) : les cartes de ses chapitres reviennent tous les jours, même réussies.
   const page = await open(browser, { w: 390, h: 844, theme: "dark" });
-  const dueTxt = async () => parseInt((await page.locator(".today .mgot span, .today .big").first().innerText()), 10);
+  const dueTxt = async () => parseInt((await page.locator(".today .got span, .today .big").first().innerText()), 10);
   await page.evaluate(() => localStorage.setItem("merge.boostj", "0")); await go(page, "#calendrier", 200); await go(page, "#accueil", 400); const base = await dueTxt();
   await page.evaluate(() => localStorage.setItem("merge.boostj", "7")); await go(page, "#calendrier", 200); await go(page, "#accueil", 400);
   ok(await dueTxt() === base, "contrôle proche : à 9 jours, rien en plus avec le réglage 7 jours");

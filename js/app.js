@@ -118,6 +118,7 @@
     day: svg('<path d="M21 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M16 2v4M8 2v4M3 10h6"/><circle cx="16.5" cy="16.5" r="5.5"/><path d="M16.5 14v2.5l1.5 1"/>'),
     duo: svg('<circle cx="9" cy="8" r="3.6"/><circle cx="16.5" cy="8.6" r="2.9"/><path d="M3.5 20a5.5 5.5 0 0111 0M14.5 15.3A4.6 4.6 0 0120.5 20"/>'),
     palette: svg('<path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-2a2 2 0 0 0-1.5 3.3A2 2 0 0 1 12 22z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/>'),
+    arrowR: svg('<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>'),
     me: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
     flame: svg('<path d="M12 22a7 7 0 0 0 7-7c0-3-2-5.5-3.5-7-.5 2-1.5 3-3 3.5C13 8 12 5 9 2c0 4-4 6.5-4 12a7 7 0 0 0 7 8z"/>'),
     chat: svg('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'),
@@ -212,6 +213,10 @@
   const needPdf = () => needLib("vendor/pdf.min.js", () => !!window.pdfjsLib), needZip = () => needLib("vendor/jszip.min.js", () => !!window.JSZip);
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   let toastT;
+  // ---------- Bouton de lancement (V2, 5 déc.) ----------
+  // Le même partout (accueil, matière, chapitre) : dégradé violet, carré arrondi avec une flèche qui glisse vers la droite,
+  // titre et petite ligne d'info. cls : classes en plus (gardées pour les tests et le placement).
+  const goBtn = (href, title, sub, cls) => `<a class="go${cls ? " " + cls : ""}" href="${href}"><span class="goic" aria-hidden="true">${I.arrowR}</span><span class="got"><b>${title}</b>${sub ? `<span>${sub}</span>` : ""}</span></a>`;
   // ---------- Écrans vides illustrés (V2, 5 déc.) ----------
   // Dessins maison (pas d'images), aux couleurs de l'appli. emptyState(dessin, titre, texte, boutons HTML).
   const ART = {
@@ -1624,7 +1629,7 @@
     const p = state.profile, goal = Math.max(1, +p.daily_goal_value || 1), pct = Math.min(100, Math.round(doneVal / goal * 100));
     const rst = restedChapters(), extra = due - state.cards.filter(c => fsrsDue(c) && !rst.has(c.chapter_id)).length, mins = Math.max(1, Math.round(due * 0.5));
     return `<div class="card today mission"><div class="mtop"><div class="ring mring" style="--p:${pct}"><b>${doneVal}/${goal}</b></div><div class="grow"><h2>${pct >= 100 ? "Objectif du jour atteint" : "À réviser aujourd'hui"}</h2><p class="small muted">${pct >= 100 ? "Objectif atteint, bravo." : `${doneVal} ${unit} sur ${goal}`}</p><p class="mstreak${st ? " on" : ""}">${I.bolt}${st ? plural(st, "jour", "jours") + " d'affilée" : "Révise aujourd'hui pour lancer ta série"}</p></div></div>
-      ${due ? `<a class="btn mgo" href="#cartes-jour">${I.play}<span class="mgot"><b>Réviser</b><span>${plural(due, "carte", "cartes")} · environ ${mins} min</span></span></a>${extra > 0 ? `<p class="small muted">dont ${extra} pour ton prochain contrôle</p>` : ""}`
+      ${due ? `${goBtn("#cartes-jour", "Réviser", plural(due, "carte", "cartes") + " · environ " + mins + " min", "mgo")}${extra > 0 ? `<p class="small muted">dont ${extra} pour ton prochain contrôle</p>` : ""}`
         : `<p class="small muted"><span class="big">0 carte</span> à revoir : ${state.cards.length ? "tu es à jour." : "importe un cours pour avoir tes cartes."}</p>`}
       ${state.cards.length > 3 ? `<details class="moreways"><summary class="btn ghost">${due ? "Autres façons de réviser" : "Réviser quand même"}</summary><div class="stack"><a class="btn ghost mixbtn" href="#melange">Révision mélangée<span class="small">${state.subjects.some(x => x.exam_date && daysUntil(x.exam_date) >= 0) ? "priorité aux contrôles proches" : "toutes tes matières"}</span></a><a class="btn ghost mixbtn" href="#perso">Choisir quoi réviser<span class="small">matières, dossiers ou chapitres au choix</span></a></div></details>` : ""}</div>`;
   }
@@ -1707,7 +1712,7 @@
     const head = isFree(s) ? "Révision libre" : ups.length ? (daysUntil(ups[0].d) === 0 ? "Contrôle aujourd'hui" : `Contrôle dans ${plural(daysUntil(ups[0].d), "jour", "jours")}`) : "Pas de contrôle prévu";
     app.innerHTML = `<div class="row"><a class="iconbtn" href="#matieres" aria-label="Retour aux matières">${I.back}</a><span class="grow"></span><button class="iconbtn flat" id="sSet" aria-label="Réglages et outils de la matière" title="Réglages">${I.gear}</button></div>
       <div class="subhead" style="--c:${esc(s.color)}"><span class="hsico big">${ic || esc(s.name.slice(0, 2).toUpperCase())}</span><div class="grow" style="min-width:0"><h1>${esc(s.name)}</h1><p class="small muted">${head} · ${plural(chs.length, "chapitre", "chapitres")}</p></div></div>
-      ${todo ? `<div class="card todaycard"><span class="small">À réviser aujourd'hui</span><b>${esc(todo.c.name)}</b><span class="small">${todo.due ? plural(todo.due, "carte à revoir", "cartes à revoir") : "Entraînement"} · ${Math.max(0, todo.m)} % maîtrisé</span><a class="btn todogo" href="#cartes-${todo.c.id}">${I.play}<b>Réviser</b></a>${chs.filter(c => cardsOf(c.id).length).length > 1 ? `<a class="revall" href="#revision-${id}">${I.cards}Ou réviser toute la matière (${chs.filter(c => cardsOf(c.id).length).length} chapitres)</a>` : ""}</div>` : ""}
+      ${todo ? `<div class="card todaycard"><span class="small">À réviser aujourd'hui</span><b>${esc(todo.c.name)}</b><span class="small">${todo.due ? plural(todo.due, "carte à revoir", "cartes à revoir") : "Entraînement"} · ${Math.max(0, todo.m)} % maîtrisé</span>${goBtn("#cartes-" + todo.c.id, "Réviser", todo.due ? plural(todo.due, "carte", "cartes") : "Entraînement", "todogo")}${chs.filter(c => cardsOf(c.id).length).length > 1 ? `<a class="revall" href="#revision-${id}">${I.cards}Ou réviser toute la matière (${chs.filter(c => cardsOf(c.id).length).length} chapitres)</a>` : ""}</div>` : ""}
       <div class="stack"><div class="row between"><h2>Chapitres</h2><span class="row" style="gap:8px"><button class="btn sm ghost" id="addG" aria-expanded="false" title="Ranger les chapitres dans des dossiers">${I.folder}<span class="hidexs">Dossiers</span></button><button class="btn sm" id="sAdd" aria-label="Ajouter un chapitre" title="Ajouter un chapitre">${I.plus}Nouveau</button></span></div>
         ${sorted.length ? `<p class="small muted" style="margin:0">Du moins au plus maîtrisé : commence par le haut.</p><div class="chlist">${sorted.map(x => `<a class="chline" href="#chapitre-${x.c.id}" data-lp="ch:${x.c.id}"><span class="mpill ${tone(x.m)}">${x.n ? x.m + " %" : "–"}</span><span class="grow" style="min-width:0"><b>${esc(x.c.name)}</b><span class="small muted">${x.n ? plural(x.n, "carte", "cartes") : x.c.auto_name ? "Le nom viendra de ton cours" : "Cours à importer"}${gname(x.c) ? " · " + esc(gname(x.c)) : ""}</span></span>${x.due ? `<span class="pill">${x.due} à revoir</span>` : ""}<span class="chev">${I.back}</span></a>`).join("")}</div>` : `<p class="muted">Aucun chapitre pour l'instant.</p>`}
         ${sorted.length ? "" : `<button class="addline" id="sAdd2">${I.plus}Nouveau chapitre</button>`}
@@ -1889,7 +1894,7 @@
       if (k === "boss" && safeGet("merge.boss." + id)) sub = "Vaincu";
       return `<div class="mtile"><a class="mmain" href="#${k}-${id}"><span class="mico">${icon}</span><span class="mtxt"><b>${M.n}</b><span class="small">${sub}</span></span></a><button class="mbtn" data-info="${k}" aria-label="Comment marche ${M.n} ?">${I.info}</button></div>`;
     };
-    const modesHtml = () => `<a class="revbig" href="#cartes-${id}"><span class="revgo" aria-hidden="true">${I.play}</span><span class="grow"><b>Réviser</b><span class="small">${due ? plural(due, "carte à revoir", "cartes à revoir") : "Entraînement sur tes cartes"} · environ ${revMin} min</span></span></a>`
+    const modesHtml = () => goBtn("#cartes-" + id, "Réviser", (due ? plural(due, "carte à revoir", "cartes à revoir") : "Entraînement sur tes cartes") + " · environ " + revMin + " min", "revbig")
       + shortsHtml()
       + `<details class="moremodes"${safeGet("merge.moremodes") === "1" ? " open" : ""}><summary><span class="mico">${I.grid}</span><span class="grow mtxt"><b>Autres façons de réviser</b><span class="small">S'entraîner, comprendre, fiches, oral, jeux</span></span><span class="mchev" aria-hidden="true"></span></summary><div class="stack modesbox">${MODE_CATS.map(c => `<div class="mcat"><p class="label">${c[0]}</p><div class="mlist2">${c[1].filter(k => MODES[k] && (k !== "difficiles" || hard)).map(row).join("")}</div></div>`).join("")}</div></details>`;
     function wireModes() {
