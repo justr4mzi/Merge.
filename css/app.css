@@ -2201,3 +2201,4 @@ body.pomo .topfill{display:none}
 .pmi small{display:block;font-size:var(--fs-xs);font-weight:600;color:var(--muted)}
 .pmi>span{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .pmenu{max-height:calc(100vh - 32px);overflow-y:auto}
+[data-lp]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

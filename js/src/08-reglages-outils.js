@@ -34,7 +34,7 @@
         <div class="field"><span class="label">Objectif par jour</span>${chips("k", [["minutes", "En minutes"], ["cards", "En cartes"]], p.daily_goal_kind)}<input id="val" type="number" inputmode="numeric" min="1" max="500" value="${p.daily_goal_value}" aria-label="Valeur de l'objectif"></div>
         <button class="btn" id="saveP">Enregistrer</button></div>
       <div class="card pad stack" data-sec-card="apparence"><h2>Apparence</h2>
-        <div class="field"><span class="label">Thème</span>${chips("t", [["light", "Clair"], ["dark", "Sombre"], ["system", "Comme mon téléphone"]], p.theme)}</div>
+        <div class="field"><span class="label">Thème</span>${chips("t", [["dark", "Sombre"], ["light", "Clair"]], p.theme === "light" ? "light" : "dark")}</div>
         <div class="field"><span class="label">Taille du texte</span>${chips("s", [["small", "Petit"], ["normal", "Normal"], ["large", "Grand"]], p.text_size)}</div>
         ${colorField()}</div>
       <div class="card pad stack" data-sec-card="revision"><h2>Révision</h2>

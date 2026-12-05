@@ -18,7 +18,7 @@
   function screenOnboarding() {
     tabs.hidden = true;
     const meta = state.user.user_metadata || {}, N = 4;
-    const d = { step: 0, remind: false, rtime: "18:00", prenom: (meta.given_name || (meta.full_name || "").split(" ")[0] || ""), classe: "Terminale générale", matieres: new Set(["Maths", "Physique-chimie", "SVT"]), touched: false, extra: [], shared: [], sharedFor: null, exams: {}, cur: null, kind: "minutes", value: 15, theme: "system" };
+    const d = { step: 0, remind: false, rtime: "18:00", prenom: (meta.given_name || (meta.full_name || "").split(" ")[0] || ""), classe: "Terminale générale", matieres: new Set(["Maths", "Physique-chimie", "SVT"]), touched: false, extra: [], shared: [], sharedFor: null, exams: {}, cur: null, kind: "minutes", value: 15, theme: "dark" };
     const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
     const props = () => { const out = matieresFor(d.classe).slice(); d.shared.concat(d.extra, [...d.matieres]).forEach(m => { if (!out.some(x => same(x, m))) out.push(m); }); return out; };
     function addOwn() {
@@ -62,7 +62,7 @@
         <div class="field"><label for="val">${d.kind === "minutes" ? "Minutes par jour" : "Cartes par jour"}</label><input id="val" type="number" inputmode="numeric" min="1" max="500" value="${d.value}"></div>
         <div class="card pad stack soft"><h2>Un petit rappel chaque jour ?</h2><p class="small">Merge t'envoie une notification à l'heure choisie, plus un rappel avant chaque contrôle. Tu peux l'arrêter quand tu veux dans Réglages.</p>
           <div class="row"><label class="small muted" for="rtime">Chaque jour à</label><input id="rtime" type="time" value="${esc(d.rtime)}" style="max-width:150px"></div><button class="btn" id="remon"${d.remind ? " disabled" : ""}>${d.remind ? "Rappels activés" : "Activer les rappels"}</button><p class="note" id="remmsg" role="status"></p></div>
-        <div class="field"><span class="label">Apparence</span><div class="chips">${[["light", "Clair"], ["dark", "Sombre"], ["system", "Comme mon téléphone"]].map(t => `<button class="chip" data-t="${t[0]}" aria-pressed="${d.theme === t[0]}">${t[1]}</button>`).join("")}</div></div>`;
+        <div class="field"><span class="label">Apparence</span><div class="chips">${[["dark", "Sombre"], ["light", "Clair"]].map(t => `<button class="chip" data-t="${t[0]}" aria-pressed="${d.theme === t[0]}">${t[1]}</button>`).join("")}</div></div>`;
       app.innerHTML = `<div class="center">${d.step ? `<p class="small muted">Étape ${d.step} sur ${N}</p><div class="bar"><i style="width:${d.step / N * 100}%"></i></div>` : ""}${body}
         ${d.step ? '<p class="note">Tu pourras tout changer plus tard.</p>' : ""}
         <div class="row">${d.step > 0 ? '<button class="btn ghost" id="prev">Retour</button>' : ""}<button class="btn grow" id="next">${d.step === 0 ? "C'est parti" : d.step < N ? "Continuer" : "Commencer"}</button></div></div>`;

@@ -112,7 +112,7 @@
     let col = s.color;
     if (!$("ssave")) return;
     if ($("scol")) wireColor($("scol"), c => { col = c; });
-    $("ssave").onclick = async () => { const name = $("sn").value.trim(); if (!name) return toast("Le nom ne peut pas être vide."); const { error } = await sb.from("subjects").update({ name, color: col }).eq("id", s.id); if (error) return fail(error, "Matière non enregistrée"); closeSheet(); await loadAll(); screenSubject(s.id); toast("Matière enregistrée."); };
+    $("ssave").onclick = async () => { const name = $("sn").value.trim(); if (!name) return toast("Le nom ne peut pas être vide."); const { error } = await sb.from("subjects").update({ name, color: col }).eq("id", s.id); if (error) return fail(error, "Matière non enregistrée"); closeSheet(); await loadAll(); route(); void (s.id); toast("Matière enregistrée."); };
     $("sdel").onclick = async () => {
       if (!(await askConfirm("Supprimer cette matière ?", "« " + s.name + " » et tous ses chapitres vont dans la corbeille (récupérables pendant 30 jours)."))) return;
       await (async () => { const { error } = await trashRow("subjects", s.id); if (error) return fail(error, "Suppression impossible"); await loadAll(); closeSheet(); location.hash = "#matieres"; })();
@@ -127,7 +127,7 @@
     drawTabs("matieres");
     const tile = s => {
       const chs = state.chapters.filter(c => c.subject_id === s.id), cs = state.cards.filter(k => chs.some(c => c.id === k.chapter_id)), m = mastery(cs), nc = nextCtrl(s);
-      return `<a class="stile" style="--c:${esc(s.color)}" href="#matiere-${s.id}"><span class="sico${subjIcon(s.name) ? " ic" : ""}">${subjIcon(s.name) || esc(subjInitials(s.name))}</span><b>${esc(s.name)}</b><span class="small muted">${chs.length} chap. · ${plural(cs.length, "carte", "cartes")}</span>${nc ? `<span class="spill">${jx(nc.d) === "Auj." ? "Contrôle aujourd'hui" : "Contrôle " + jx(nc.d)}</span>` : ""}<span class="srow"><span class="bar grow"><i style="width:${m}%"></i></span><span class="small muted">${m} %</span></span></a>`;
+      return `<a class="stile" style="--c:${esc(s.color)}" href="#matiere-${s.id}" data-lp="s:${s.id}"><span class="sico${subjIcon(s.name) ? " ic" : ""}">${subjIcon(s.name) || esc(subjInitials(s.name))}</span><b>${esc(s.name)}</b><span class="small muted">${chs.length} chap. · ${plural(cs.length, "carte", "cartes")}</span>${nc ? `<span class="spill">${jx(nc.d) === "Auj." ? "Contrôle aujourd'hui" : "Contrôle " + jx(nc.d)}</span>` : ""}<span class="srow"><span class="bar grow"><i style="width:${m}%"></i></span><span class="small muted">${m} %</span></span></a>`;
     };
     app.innerHTML = `<div class="row between"><h1>Matières</h1><div class="row"><button class="iconbtn flat" data-qs aria-label="Recherche rapide">${I.search}</button><a class="iconbtn addround" href="#nouvelle-matiere" aria-label="Ajouter une matière">${I.plus}</a></div></div>
       ${state.subjects.length ? `<div class="stiles">${state.subjects.map(tile).join("")}<a class="stile sadd" href="#nouvelle-matiere"><span>${I.plus}Matière</span></a></div>` : `<div class="card empty"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="14" y="22" width="58" height="50" rx="8" fill="var(--accent-soft)"/><rect x="34" y="12" width="58" height="50" rx="8" fill="var(--btn-bg)"/><path d="M48 30h30M48 40h22M48 50h26" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="98" cy="68" r="10" fill="var(--accent)"/><path d="M98 63v10M93 68h10" stroke="var(--accent-fg)" stroke-width="3" stroke-linecap="round"/></svg><b>Aucune matière. Ajoute ta première matière.</b><p class="small muted">Crée une matière, ajoute un chapitre, importe ton cours : tes cartes et ton résumé arrivent tout seuls.</p><a class="btn" href="#nouvelle-matiere">${I.plus}Ajouter une matière</a></div>`}`;
@@ -295,3 +295,46 @@
     $("stop").onclick = async () => { const r = await sb.rpc("revoke_share", { link: p.link_id }); if (r.error) return fail(r.error, "Arrêt impossible"); toast("Partage arrêté."); screenDuo(); };
   }
 
+
+  // ---------- Règle des menus (V2, 5 déc.) : appui long (ou clic droit) sur une matière ou un chapitre ----------
+  // Même geste et même petit menu que pour les discussions du Prof et tes messages. Les formulaires (nom, couleur) s'ouvrent
+  // en fenêtre du bas ; supprimer demande toujours confirmation.
+  function chapterMenu(ch, el) {
+    const s = state.subjects.find(x => x.id === ch.subject_id);
+    pressMenu(el, [
+      { label: "Renommer", icon: I.edit, run: () => sheet(`<h1>Renommer le chapitre</h1><div class="stack"><div class="field"><label for="lprn">Nom du chapitre</label><input id="lprn" type="text" maxlength="80" value="${esc(ch.name)}"></div><button class="btn" id="lprok">Enregistrer</button></div>`, sh => {
+        const inp = sh.querySelector("#lprn"); setTimeout(() => { inp.focus(); inp.select(); }, 50);
+        const ok = async () => { const name = inp.value.trim(); if (!name) return toast("Le nom ne peut pas être vide."); const { error } = await sb.from("chapters").update({ name, auto_name: false }).eq("id", ch.id); if (error) return fail(error, "Nom non enregistré"); ch.name = name; ch.auto_name = false; closeSheet(); route(); };
+        sh.querySelector("#lprok").onclick = ok; inp.onkeydown = e => { if (e.key === "Enter") ok(); };
+      }) },
+      { label: "Couleur", icon: I.palette, run: () => sheet(`<h1>Couleur du chapitre</h1><div id="lpcol">${colorPick(okColor(ch.color) ? ch.color : (s && s.color))}</div>`, sh => {
+        wireColor(sh.querySelector("#lpcol"), async c => { const { error } = await sb.from("chapters").update({ color: c }).eq("id", ch.id); if (error) return fail(error, "Couleur non enregistrée"); ch.color = c; closeSheet(); route(); });
+      }) },
+      { label: "Supprimer", icon: I.trash, danger: true, run: async () => {
+        if (!(await askConfirm("Supprimer ce chapitre ?", "« " + ch.name + " » et ses cartes vont dans la corbeille (récupérables pendant 30 jours)."))) return;
+        const { error } = await trashRow("chapters", ch.id); if (error) return fail(error, "Suppression impossible"); await loadAll(); state.cards = state.cards.filter(c => c.chapter_id !== ch.id); toast("Chapitre mis à la corbeille."); route();
+      } },
+    ], { cloneBg: "var(--card)" });
+  }
+  function subjectMenu(sj, el) {
+    pressMenu(el, [
+      { label: "Ouvrir", icon: I.book, run: () => { location.hash = "#matiere-" + sj.id; } },
+      { label: "Nom et couleur", icon: I.edit, run: () => sheet(subjectSettingsHtml(sj), () => wireSubjectTools(sj)) },
+      { label: "Supprimer", icon: I.trash, danger: true, run: async () => {
+        if (!(await askConfirm("Supprimer cette matière ?", "« " + sj.name + " » et tous ses chapitres vont dans la corbeille (récupérables pendant 30 jours)."))) return;
+        const { error } = await trashRow("subjects", sj.id); if (error) return fail(error, "Suppression impossible"); await loadAll(); toast("Matière mise à la corbeille."); route();
+      } },
+    ], { cloneBg: "var(--card)" });
+  }
+  // Un seul écouteur pour toute l'appli : les éléments marqués data-lp="ch:<id>" ou "s:<id>".
+  (function () {
+    let t = null, el = null, sx = 0, sy = 0, fired = false;
+    const open = target => { const [k, id] = target.dataset.lp.split(":"); if (k === "ch") { const ch = state.chapters.find(x => x.id === id); if (ch) chapterMenu(ch, target); } else if (k === "s") { const sj = state.subjects.find(x => x.id === id); if (sj) subjectMenu(sj, target); } };
+    const cancel = () => { if (t) { clearTimeout(t); t = null; } if (el) el.classList.remove("pressing"); };
+    app.addEventListener("contextmenu", e => { const x = e.target.closest("[data-lp]"); if (!x) return; e.preventDefault(); open(x); });
+    app.addEventListener("touchstart", e => { const x = e.target.closest("[data-lp]"); if (!x) return; el = x; fired = false; const q = e.touches[0]; sx = q.clientX; sy = q.clientY; x.classList.add("pressing");
+      t = setTimeout(() => { t = null; fired = true; x.classList.remove("pressing"); if (navigator.vibrate) haptic(); open(x); }, 450); }, { passive: true });
+    app.addEventListener("touchmove", e => { const q = e.touches[0]; if (t && Math.hypot(q.clientX - sx, q.clientY - sy) > 10) cancel(); }, { passive: true });
+    app.addEventListener("touchend", e => { if (fired) { e.preventDefault(); fired = false; if (!navigator.vibrate) haptic(); } cancel(); });
+    app.addEventListener("touchcancel", cancel);
+  })();

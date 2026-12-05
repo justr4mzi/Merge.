@@ -117,6 +117,7 @@
     cup: svg('<path d="M5 9h11v4.5a5.5 5.5 0 01-5.5 5.5h0A5.5 5.5 0 015 13.5V9zM16 10.5h1.5a2.5 2.5 0 010 5H16M8.5 3.5v2.5M12 3v3"/>'),
     day: svg('<path d="M21 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M16 2v4M8 2v4M3 10h6"/><circle cx="16.5" cy="16.5" r="5.5"/><path d="M16.5 14v2.5l1.5 1"/>'),
     duo: svg('<circle cx="9" cy="8" r="3.6"/><circle cx="16.5" cy="8.6" r="2.9"/><path d="M3.5 20a5.5 5.5 0 0111 0M14.5 15.3A4.6 4.6 0 0120.5 20"/>'),
+    palette: svg('<path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-2a2 2 0 0 0-1.5 3.3A2 2 0 0 1 12 22z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/>'),
     me: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
     flame: svg('<path d="M12 22a7 7 0 0 0 7-7c0-3-2-5.5-3.5-7-.5 2-1.5 3-3 3.5C13 8 12 5 9 2c0 4-4 6.5-4 12a7 7 0 0 0 7 8z"/>'),
     chat: svg('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'),
@@ -340,8 +341,9 @@
   window.__mergeSync = { pull: kvPull, flush: kvFlush, set: (k, v) => safeSet(k, v), synced: k => SYNC.test(k) };
   function applyLook(p) {
     const r = document.documentElement;
-    const theme = (p && p.theme) || safeGet("merge.theme") || "system";
-    if (theme === "system") r.removeAttribute("data-theme"); else r.dataset.theme = theme;
+    // V2 (5 déc.) : sombre par défaut. L'ancien choix « Comme mon téléphone » (system) devient sombre aussi.
+    let theme = (p && p.theme) || safeGet("merge.theme") || "dark"; if (theme !== "light") theme = "dark";
+    r.dataset.theme = theme;
     r.dataset.size = (p && p.text_size) || "normal";
     safeSet("merge.theme", theme);
   }
@@ -892,7 +894,7 @@
   function screenOnboarding() {
     tabs.hidden = true;
     const meta = state.user.user_metadata || {}, N = 4;
-    const d = { step: 0, remind: false, rtime: "18:00", prenom: (meta.given_name || (meta.full_name || "").split(" ")[0] || ""), classe: "Terminale générale", matieres: new Set(["Maths", "Physique-chimie", "SVT"]), touched: false, extra: [], shared: [], sharedFor: null, exams: {}, cur: null, kind: "minutes", value: 15, theme: "system" };
+    const d = { step: 0, remind: false, rtime: "18:00", prenom: (meta.given_name || (meta.full_name || "").split(" ")[0] || ""), classe: "Terminale générale", matieres: new Set(["Maths", "Physique-chimie", "SVT"]), touched: false, extra: [], shared: [], sharedFor: null, exams: {}, cur: null, kind: "minutes", value: 15, theme: "dark" };
     const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
     const props = () => { const out = matieresFor(d.classe).slice(); d.shared.concat(d.extra, [...d.matieres]).forEach(m => { if (!out.some(x => same(x, m))) out.push(m); }); return out; };
     function addOwn() {
@@ -936,7 +938,7 @@
         <div class="field"><label for="val">${d.kind === "minutes" ? "Minutes par jour" : "Cartes par jour"}</label><input id="val" type="number" inputmode="numeric" min="1" max="500" value="${d.value}"></div>
         <div class="card pad stack soft"><h2>Un petit rappel chaque jour ?</h2><p class="small">Merge t'envoie une notification à l'heure choisie, plus un rappel avant chaque contrôle. Tu peux l'arrêter quand tu veux dans Réglages.</p>
           <div class="row"><label class="small muted" for="rtime">Chaque jour à</label><input id="rtime" type="time" value="${esc(d.rtime)}" style="max-width:150px"></div><button class="btn" id="remon"${d.remind ? " disabled" : ""}>${d.remind ? "Rappels activés" : "Activer les rappels"}</button><p class="note" id="remmsg" role="status"></p></div>
-        <div class="field"><span class="label">Apparence</span><div class="chips">${[["light", "Clair"], ["dark", "Sombre"], ["system", "Comme mon téléphone"]].map(t => `<button class="chip" data-t="${t[0]}" aria-pressed="${d.theme === t[0]}">${t[1]}</button>`).join("")}</div></div>`;
+        <div class="field"><span class="label">Apparence</span><div class="chips">${[["dark", "Sombre"], ["light", "Clair"]].map(t => `<button class="chip" data-t="${t[0]}" aria-pressed="${d.theme === t[0]}">${t[1]}</button>`).join("")}</div></div>`;
       app.innerHTML = `<div class="center">${d.step ? `<p class="small muted">Étape ${d.step} sur ${N}</p><div class="bar"><i style="width:${d.step / N * 100}%"></i></div>` : ""}${body}
         ${d.step ? '<p class="note">Tu pourras tout changer plus tard.</p>' : ""}
         <div class="row">${d.step > 0 ? '<button class="btn ghost" id="prev">Retour</button>' : ""}<button class="btn grow" id="next">${d.step === 0 ? "C'est parti" : d.step < N ? "Continuer" : "Commencer"}</button></div></div>`;
@@ -1639,7 +1641,7 @@
   function homeSubjectsHtml() {
     const subs = state.subjects.filter(x => !x.archived);
     if (!subs.length) return "";
-    const tile = x => { const ids = state.chapters.filter(k => k.subject_id === x.id).map(k => k.id), m = mastery(state.cards.filter(k => ids.includes(k.chapter_id))), ic = subjIcon(x.name); return `<a class="hsub" href="#matiere-${x.id}" style="--c:${esc(x.color)}"><span class="hsico">${ic || esc(x.name.slice(0, 2).toUpperCase())}</span><b>${esc(x.name)}</b><span class="small muted">${m} %</span></a>`; };
+    const tile = x => { const ids = state.chapters.filter(k => k.subject_id === x.id).map(k => k.id), m = mastery(state.cards.filter(k => ids.includes(k.chapter_id))), ic = subjIcon(x.name); return `<a class="hsub" href="#matiere-${x.id}" style="--c:${esc(x.color)}" data-lp="s:${x.id}"><span class="hsico">${ic || esc(x.name.slice(0, 2).toUpperCase())}</span><b>${esc(x.name)}</b><span class="small muted">${m} %</span></a>`; };
     return `<div class="stack"><div class="row between"><h2>Mes matières</h2>${subs.length > 6 ? `<a class="linkbtn" href="#matieres">Tout voir</a>` : ""}</div><div class="hsubs">${subs.slice(0, 6).map(tile).join("")}</div></div>`;
   }
 
@@ -1707,7 +1709,7 @@
       <div class="subhead" style="--c:${esc(s.color)}"><span class="hsico big">${ic || esc(s.name.slice(0, 2).toUpperCase())}</span><div class="grow" style="min-width:0"><h1>${esc(s.name)}</h1><p class="small muted">${head} · ${plural(chs.length, "chapitre", "chapitres")}</p></div></div>
       ${todo ? `<div class="card todaycard"><span class="small">À réviser aujourd'hui</span><b>${esc(todo.c.name)}</b><span class="small">${todo.due ? plural(todo.due, "carte à revoir", "cartes à revoir") : "Entraînement"} · ${Math.max(0, todo.m)} % maîtrisé</span><a class="btn todogo" href="#cartes-${todo.c.id}">${I.play}<b>Réviser</b></a>${chs.filter(c => cardsOf(c.id).length).length > 1 ? `<a class="revall" href="#revision-${id}">${I.cards}Ou réviser toute la matière (${chs.filter(c => cardsOf(c.id).length).length} chapitres)</a>` : ""}</div>` : ""}
       <div class="stack"><div class="row between"><h2>Chapitres</h2><span class="row" style="gap:8px"><button class="btn sm ghost" id="addG" aria-expanded="false" title="Ranger les chapitres dans des dossiers">${I.folder}<span class="hidexs">Dossiers</span></button><button class="btn sm" id="sAdd" aria-label="Ajouter un chapitre" title="Ajouter un chapitre">${I.plus}Nouveau</button></span></div>
-        ${sorted.length ? `<p class="small muted" style="margin:0">Du moins au plus maîtrisé : commence par le haut.</p><div class="chlist">${sorted.map(x => `<a class="chline" href="#chapitre-${x.c.id}"><span class="mpill ${tone(x.m)}">${x.n ? x.m + " %" : "–"}</span><span class="grow" style="min-width:0"><b>${esc(x.c.name)}</b><span class="small muted">${x.n ? plural(x.n, "carte", "cartes") : x.c.auto_name ? "Le nom viendra de ton cours" : "Cours à importer"}${gname(x.c) ? " · " + esc(gname(x.c)) : ""}</span></span>${x.due ? `<span class="pill">${x.due} à revoir</span>` : ""}<span class="chev">${I.back}</span></a>`).join("")}</div>` : `<p class="muted">Aucun chapitre pour l'instant.</p>`}
+        ${sorted.length ? `<p class="small muted" style="margin:0">Du moins au plus maîtrisé : commence par le haut.</p><div class="chlist">${sorted.map(x => `<a class="chline" href="#chapitre-${x.c.id}" data-lp="ch:${x.c.id}"><span class="mpill ${tone(x.m)}">${x.n ? x.m + " %" : "–"}</span><span class="grow" style="min-width:0"><b>${esc(x.c.name)}</b><span class="small muted">${x.n ? plural(x.n, "carte", "cartes") : x.c.auto_name ? "Le nom viendra de ton cours" : "Cours à importer"}${gname(x.c) ? " · " + esc(gname(x.c)) : ""}</span></span>${x.due ? `<span class="pill">${x.due} à revoir</span>` : ""}<span class="chev">${I.back}</span></a>`).join("")}</div>` : `<p class="muted">Aucun chapitre pour l'instant.</p>`}
         ${sorted.length ? "" : `<button class="addline" id="sAdd2">${I.plus}Nouveau chapitre</button>`}
         </div>
       ${groups.length ? `<div class="foldline">${groups.map(g => { const gc = chs.filter(c => c.group_id === g.id); return `<a class="folder" style="--c:${esc(okColor(g.color) ? g.color : s.color)}" href="#dossier-${g.id}">${I.folder}${esc(g.name)} · ${gc.length}</a>`; }).join("")}</div>` : ""}
@@ -2798,7 +2800,7 @@
         <div class="field"><span class="label">Objectif par jour</span>${chips("k", [["minutes", "En minutes"], ["cards", "En cartes"]], p.daily_goal_kind)}<input id="val" type="number" inputmode="numeric" min="1" max="500" value="${p.daily_goal_value}" aria-label="Valeur de l'objectif"></div>
         <button class="btn" id="saveP">Enregistrer</button></div>
       <div class="card pad stack" data-sec-card="apparence"><h2>Apparence</h2>
-        <div class="field"><span class="label">Thème</span>${chips("t", [["light", "Clair"], ["dark", "Sombre"], ["system", "Comme mon téléphone"]], p.theme)}</div>
+        <div class="field"><span class="label">Thème</span>${chips("t", [["dark", "Sombre"], ["light", "Clair"]], p.theme === "light" ? "light" : "dark")}</div>
         <div class="field"><span class="label">Taille du texte</span>${chips("s", [["small", "Petit"], ["normal", "Normal"], ["large", "Grand"]], p.text_size)}</div>
         ${colorField()}</div>
       <div class="card pad stack" data-sec-card="revision"><h2>Révision</h2>
@@ -3422,7 +3424,7 @@
     let col = s.color;
     if (!$("ssave")) return;
     if ($("scol")) wireColor($("scol"), c => { col = c; });
-    $("ssave").onclick = async () => { const name = $("sn").value.trim(); if (!name) return toast("Le nom ne peut pas être vide."); const { error } = await sb.from("subjects").update({ name, color: col }).eq("id", s.id); if (error) return fail(error, "Matière non enregistrée"); closeSheet(); await loadAll(); screenSubject(s.id); toast("Matière enregistrée."); };
+    $("ssave").onclick = async () => { const name = $("sn").value.trim(); if (!name) return toast("Le nom ne peut pas être vide."); const { error } = await sb.from("subjects").update({ name, color: col }).eq("id", s.id); if (error) return fail(error, "Matière non enregistrée"); closeSheet(); await loadAll(); route(); void (s.id); toast("Matière enregistrée."); };
     $("sdel").onclick = async () => {
       if (!(await askConfirm("Supprimer cette matière ?", "« " + s.name + " » et tous ses chapitres vont dans la corbeille (récupérables pendant 30 jours)."))) return;
       await (async () => { const { error } = await trashRow("subjects", s.id); if (error) return fail(error, "Suppression impossible"); await loadAll(); closeSheet(); location.hash = "#matieres"; })();
@@ -3437,7 +3439,7 @@
     drawTabs("matieres");
     const tile = s => {
       const chs = state.chapters.filter(c => c.subject_id === s.id), cs = state.cards.filter(k => chs.some(c => c.id === k.chapter_id)), m = mastery(cs), nc = nextCtrl(s);
-      return `<a class="stile" style="--c:${esc(s.color)}" href="#matiere-${s.id}"><span class="sico${subjIcon(s.name) ? " ic" : ""}">${subjIcon(s.name) || esc(subjInitials(s.name))}</span><b>${esc(s.name)}</b><span class="small muted">${chs.length} chap. · ${plural(cs.length, "carte", "cartes")}</span>${nc ? `<span class="spill">${jx(nc.d) === "Auj." ? "Contrôle aujourd'hui" : "Contrôle " + jx(nc.d)}</span>` : ""}<span class="srow"><span class="bar grow"><i style="width:${m}%"></i></span><span class="small muted">${m} %</span></span></a>`;
+      return `<a class="stile" style="--c:${esc(s.color)}" href="#matiere-${s.id}" data-lp="s:${s.id}"><span class="sico${subjIcon(s.name) ? " ic" : ""}">${subjIcon(s.name) || esc(subjInitials(s.name))}</span><b>${esc(s.name)}</b><span class="small muted">${chs.length} chap. · ${plural(cs.length, "carte", "cartes")}</span>${nc ? `<span class="spill">${jx(nc.d) === "Auj." ? "Contrôle aujourd'hui" : "Contrôle " + jx(nc.d)}</span>` : ""}<span class="srow"><span class="bar grow"><i style="width:${m}%"></i></span><span class="small muted">${m} %</span></span></a>`;
     };
     app.innerHTML = `<div class="row between"><h1>Matières</h1><div class="row"><button class="iconbtn flat" data-qs aria-label="Recherche rapide">${I.search}</button><a class="iconbtn addround" href="#nouvelle-matiere" aria-label="Ajouter une matière">${I.plus}</a></div></div>
       ${state.subjects.length ? `<div class="stiles">${state.subjects.map(tile).join("")}<a class="stile sadd" href="#nouvelle-matiere"><span>${I.plus}Matière</span></a></div>` : `<div class="card empty"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="14" y="22" width="58" height="50" rx="8" fill="var(--accent-soft)"/><rect x="34" y="12" width="58" height="50" rx="8" fill="var(--btn-bg)"/><path d="M48 30h30M48 40h22M48 50h26" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="98" cy="68" r="10" fill="var(--accent)"/><path d="M98 63v10M93 68h10" stroke="var(--accent-fg)" stroke-width="3" stroke-linecap="round"/></svg><b>Aucune matière. Ajoute ta première matière.</b><p class="small muted">Crée une matière, ajoute un chapitre, importe ton cours : tes cartes et ton résumé arrivent tout seuls.</p><a class="btn" href="#nouvelle-matiere">${I.plus}Ajouter une matière</a></div>`}`;
@@ -3605,6 +3607,49 @@
     $("stop").onclick = async () => { const r = await sb.rpc("revoke_share", { link: p.link_id }); if (r.error) return fail(r.error, "Arrêt impossible"); toast("Partage arrêté."); screenDuo(); };
   }
 
+
+  // ---------- Règle des menus (V2, 5 déc.) : appui long (ou clic droit) sur une matière ou un chapitre ----------
+  // Même geste et même petit menu que pour les discussions du Prof et tes messages. Les formulaires (nom, couleur) s'ouvrent
+  // en fenêtre du bas ; supprimer demande toujours confirmation.
+  function chapterMenu(ch, el) {
+    const s = state.subjects.find(x => x.id === ch.subject_id);
+    pressMenu(el, [
+      { label: "Renommer", icon: I.edit, run: () => sheet(`<h1>Renommer le chapitre</h1><div class="stack"><div class="field"><label for="lprn">Nom du chapitre</label><input id="lprn" type="text" maxlength="80" value="${esc(ch.name)}"></div><button class="btn" id="lprok">Enregistrer</button></div>`, sh => {
+        const inp = sh.querySelector("#lprn"); setTimeout(() => { inp.focus(); inp.select(); }, 50);
+        const ok = async () => { const name = inp.value.trim(); if (!name) return toast("Le nom ne peut pas être vide."); const { error } = await sb.from("chapters").update({ name, auto_name: false }).eq("id", ch.id); if (error) return fail(error, "Nom non enregistré"); ch.name = name; ch.auto_name = false; closeSheet(); route(); };
+        sh.querySelector("#lprok").onclick = ok; inp.onkeydown = e => { if (e.key === "Enter") ok(); };
+      }) },
+      { label: "Couleur", icon: I.palette, run: () => sheet(`<h1>Couleur du chapitre</h1><div id="lpcol">${colorPick(okColor(ch.color) ? ch.color : (s && s.color))}</div>`, sh => {
+        wireColor(sh.querySelector("#lpcol"), async c => { const { error } = await sb.from("chapters").update({ color: c }).eq("id", ch.id); if (error) return fail(error, "Couleur non enregistrée"); ch.color = c; closeSheet(); route(); });
+      }) },
+      { label: "Supprimer", icon: I.trash, danger: true, run: async () => {
+        if (!(await askConfirm("Supprimer ce chapitre ?", "« " + ch.name + " » et ses cartes vont dans la corbeille (récupérables pendant 30 jours)."))) return;
+        const { error } = await trashRow("chapters", ch.id); if (error) return fail(error, "Suppression impossible"); await loadAll(); state.cards = state.cards.filter(c => c.chapter_id !== ch.id); toast("Chapitre mis à la corbeille."); route();
+      } },
+    ], { cloneBg: "var(--card)" });
+  }
+  function subjectMenu(sj, el) {
+    pressMenu(el, [
+      { label: "Ouvrir", icon: I.book, run: () => { location.hash = "#matiere-" + sj.id; } },
+      { label: "Nom et couleur", icon: I.edit, run: () => sheet(subjectSettingsHtml(sj), () => wireSubjectTools(sj)) },
+      { label: "Supprimer", icon: I.trash, danger: true, run: async () => {
+        if (!(await askConfirm("Supprimer cette matière ?", "« " + sj.name + " » et tous ses chapitres vont dans la corbeille (récupérables pendant 30 jours)."))) return;
+        const { error } = await trashRow("subjects", sj.id); if (error) return fail(error, "Suppression impossible"); await loadAll(); toast("Matière mise à la corbeille."); route();
+      } },
+    ], { cloneBg: "var(--card)" });
+  }
+  // Un seul écouteur pour toute l'appli : les éléments marqués data-lp="ch:<id>" ou "s:<id>".
+  (function () {
+    let t = null, el = null, sx = 0, sy = 0, fired = false;
+    const open = target => { const [k, id] = target.dataset.lp.split(":"); if (k === "ch") { const ch = state.chapters.find(x => x.id === id); if (ch) chapterMenu(ch, target); } else if (k === "s") { const sj = state.subjects.find(x => x.id === id); if (sj) subjectMenu(sj, target); } };
+    const cancel = () => { if (t) { clearTimeout(t); t = null; } if (el) el.classList.remove("pressing"); };
+    app.addEventListener("contextmenu", e => { const x = e.target.closest("[data-lp]"); if (!x) return; e.preventDefault(); open(x); });
+    app.addEventListener("touchstart", e => { const x = e.target.closest("[data-lp]"); if (!x) return; el = x; fired = false; const q = e.touches[0]; sx = q.clientX; sy = q.clientY; x.classList.add("pressing");
+      t = setTimeout(() => { t = null; fired = true; x.classList.remove("pressing"); if (navigator.vibrate) haptic(); open(x); }, 450); }, { passive: true });
+    app.addEventListener("touchmove", e => { const q = e.touches[0]; if (t && Math.hypot(q.clientX - sx, q.clientY - sy) > 10) cancel(); }, { passive: true });
+    app.addEventListener("touchend", e => { if (fired) { e.preventDefault(); fired = false; if (!navigator.vibrate) haptic(); } cancel(); });
+    app.addEventListener("touchcancel", cancel);
+  })();
   // ---------- Journée : planning de révision en frise, façon « Structured » (onglet de la barre du bas) ----------
   // merge.journee (synchronisé) = { setup, blocks: { "AAAA-MM-JJ": [bloc] }, weekly: [bloc avec wd 0-6 = lundi-dimanche], off: { jour: true }, done: { "jour|id": true } }
   // bloc = { id, start "HH:MM", dur (min), s (matière), ch (chapitre ou null = choisi par Merge), act, title }

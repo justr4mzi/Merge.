@@ -134,8 +134,9 @@
   window.__mergeSync = { pull: kvPull, flush: kvFlush, set: (k, v) => safeSet(k, v), synced: k => SYNC.test(k) };
   function applyLook(p) {
     const r = document.documentElement;
-    const theme = (p && p.theme) || safeGet("merge.theme") || "system";
-    if (theme === "system") r.removeAttribute("data-theme"); else r.dataset.theme = theme;
+    // V2 (5 déc.) : sombre par défaut. L'ancien choix « Comme mon téléphone » (system) devient sombre aussi.
+    let theme = (p && p.theme) || safeGet("merge.theme") || "dark"; if (theme !== "light") theme = "dark";
+    r.dataset.theme = theme;
     r.dataset.size = (p && p.text_size) || "normal";
     safeSet("merge.theme", theme);
   }

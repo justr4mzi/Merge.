@@ -28,7 +28,7 @@ async function open(browser, { w, h, theme, seed = "plein", legacy, quota, maste
   page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|fonts\.g/.test(m.text())) page.errors.push(m.text()); });
   await page.route("**/vendor/supabase.js", r => r.fulfill({ path: path.join(__dirname, "fake-supabase.js"), contentType: "text/javascript" }));
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
-  await page.addInitScript(o => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1"); localStorage.clear(); if (!o.oldSeason) localStorage.setItem("merge.rewards", JSON.stringify({ season: 2, xp0: 0 })); else localStorage.setItem("merge.rewards", JSON.stringify({ buys: [{ id: "c-sakura", price: 0, level: 2 }, { id: "c-cerise", price: 150 }], equip: { couleur: "c-cerise" }, lvl: 4 })); localStorage.setItem("fake.seed", o.seed); Object.entries(o.extra || {}).forEach(([k, v]) => localStorage.setItem("fake." + k, v)); localStorage.setItem("fake.theme", o.theme); localStorage.setItem("merge.tuto", "1"); if (o.legacy) localStorage.setItem("fake.legacy", "1"); if (o.quota != null) localStorage.setItem("fake.quota", String(o.quota)); if (o.mastered) localStorage.setItem("fake.mastered", "1"); if (o.xp) localStorage.setItem("fake.xp", String(o.xp)); if (o.trash) localStorage.setItem("fake.trash", "1"); }, { seed, theme, legacy, quota, mastered, xp, trash, oldSeason, extra });
+  await page.addInitScript(o => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1"); localStorage.clear(); if (!o.oldSeason) localStorage.setItem("merge.rewards", JSON.stringify({ season: 2, xp0: 0 })); else localStorage.setItem("merge.rewards", JSON.stringify({ buys: [{ id: "c-sakura", price: 0, level: 2 }, { id: "c-cerise", price: 150 }], equip: { couleur: "c-cerise" }, lvl: 4 })); localStorage.setItem("fake.seed", o.seed); Object.entries(o.extra || {}).forEach(([k, v]) => localStorage.setItem("fake." + k, v)); localStorage.setItem("fake.theme", o.theme); localStorage.setItem("merge.tuto", "1"); if (o.legacy) localStorage.setItem("fake.legacy", "1"); if (o.quota != null) localStorage.setItem("fake.quota", String(o.quota)); if (o.mastered) localStorage.setItem("fake.mastered", "1"); if (o.xp) localStorage.setItem("fake.xp", String(o.xp)); if (o.trash) localStorage.setItem("fake.trash", "1"); if (o.theme === "light") localStorage.setItem("merge.theme", "light"); }, { seed, theme, legacy, quota, mastered, xp, trash, oldSeason, extra });
   await page.goto(BASE + "/"); try { await page.waitForSelector("#app > *"); } catch (e) { throw new Error("l'appli ne s'affiche pas : " + page.errors.slice(0, 3).join(" | ")); }
   return page;
 }
@@ -591,7 +591,7 @@ async function petitEcran(browser) {
 
 // Captures pour relecture visuelle (pas lancée par défaut) : ONLY=apercu SHOTS=/tmp/shots node tests/run.js
 async function apercu(browser) {
-  for (const [w, h] of [[393, 852], [1440, 900], [1920, 1080]]) {
+  for (const [w, h] of [[393, 852], [1440, 900], [1920, 1080]].filter(x => !process.env.SIZES || process.env.SIZES.split(",").includes(String(x[0])))) {
     const page = await open(browser, { w, h, theme: process.env.THEME || "dark", extra: process.env.FAKE ? Object.fromEntries(process.env.FAKE.split(",").map(x => [x, "1"])) : undefined });
     if (process.env.EDT) { await page.evaluate(() => { const d = (new Date().getDay() + 6) % 7; localStorage.setItem("merge.edt", JSON.stringify({ slots: [["07:55", "09:50", "SVT"], ["10:10", "11:10", "Physique-chimie"], ["13:10", "15:05", "SVT"], ["15:25", "17:25", "Physique-chimie"]].map(([a, b, s]) => ({ day: d, start: a, end: b, subject: s, room: "B12", week: "" })), ab: false })); }); await page.evaluate(() => location.reload()); await page.waitForSelector("#app > *"); }
     for (const r of (process.env.ROUTES || "accueil,matieres,matiere-s1,chapitre-c1,reglages,progres,exos-c1,flash-c1,associer-c1,ecouter-c1,bus-c1,interro-c1,blanc-c1,cartes-c1,journee").split(",")) {
@@ -2097,6 +2097,21 @@ async function profDirect(browser) {
   ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
 }
 
+// V2 (5 déc.) : règle des menus partout — appui long (clic droit) sur une matière ou un chapitre.
+async function menusPartout(browser) {
+  const page = await open(browser, { w: 390, h: 844, theme: "dark" }), tag = "menus V2";
+  await go(page, "#matiere-s1", 500);
+  await page.locator('[data-lp="ch:c1"]').dispatchEvent("contextmenu"); await page.waitForTimeout(250);
+  ok((await page.locator("#pmwrap .pmenu").innerText()).includes("Renommer") && await page.locator("#pmwrap .pmi.danger").count() === 1, tag + " : chapitre → Renommer, Couleur, Supprimer");
+  await page.click("#pmwrap .pmi >> nth=0"); await page.waitForTimeout(300); await page.fill("#lprn", "Mitose et méiose"); await page.click("#lprok"); await page.waitForTimeout(500);
+  ok(await page.evaluate(() => window.__fake.DB.chapters.find(c => c.id === "c1").name === "Mitose et méiose") && (await txt(page)).includes("Mitose et méiose"), tag + " : renommer un chapitre depuis l'appui long");
+  await go(page, "#matieres", 500);
+  await page.locator('[data-lp="s:s1"]').first().dispatchEvent("contextmenu"); await page.waitForTimeout(250);
+  ok((await page.locator("#pmwrap .pmenu").innerText()).includes("Nom et couleur"), tag + " : matière → Ouvrir, Nom et couleur, Supprimer");
+  await page.click("#pmwrap .pmi.danger"); await page.waitForTimeout(250); ok(await page.locator("#confirm").count() === 1, tag + " : supprimer demande confirmation"); await page.click('#confirm [data-c="0"]');
+  ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
+}
+
 // V2 (5 déc.) : discussions du Prof synchronisées une par une (table prof_convs), plus jamais de bloc coupé.
 async function profSync(browser) {
   const tag = "synchro du prof";
@@ -2301,7 +2316,7 @@ let BASE;
   try {
     const only = process.env.ONLY ? process.env.ONLY.split(",") : null, want = n => only ? only.includes(n) : n !== "chasse" && n !== "apercu";
     if (want("sweep")) await Promise.all([[390, 844, "light"], [390, 844, "dark"], [1280, 800, "light"], [1280, 800, "dark"]].map(([w, h, theme]) => sweep(browser, w, h, theme)));
-    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, fichiersChap, profDirect, profSync, accueilV2, icones, edtReprise, audit, chasse };
+    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, fichiersChap, profDirect, profSync, menusPartout, accueilV2, icones, edtReprise, audit, chasse };
     const todo = Object.entries(SUITES).filter(([n]) => want(n)), jobs = Math.max(1, +(process.env.JOBS || 4));
     let idx = 0;
     await Promise.all(Array.from({ length: Math.min(jobs, todo.length) }, async () => { while (idx < todo.length) { const [, f] = todo[idx++]; await f(browser); } }));
