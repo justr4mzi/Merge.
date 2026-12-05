@@ -1363,7 +1363,7 @@
       app.innerHTML = `<div class="row"><a class="iconbtn" href="#recompenses" aria-label="Retour aux récompenses">${I.back}</a><h1 class="grow">Boutique</h1></div>
         <div class="card pad stack coinhero"><div class="row"><span class="mico big">${I.coin}</span><div class="grow"><b class="big">${bal} pièces</b><p class="small muted">Gagnées en révisant : 1 pièce tous les ${COIN_PTS} points (environ 1 pour 2 ou 3 bonnes réponses), et ${LVL_COINS * (lv + 1)} en bonus au niveau ${lv + 1}.</p></div></div>
           ${access && nextGift ? `<div class="stack"><div class="row between small"><span>Prochain cadeau : <b>${esc(nextGift.n)}</b></span><span class="muted">${bal} / ${nextGift.price}</span></div><div class="bar"><i style="width:${Math.min(100, bal / nextGift.price * 100)}%"></i></div></div>` : ""}</div>
-        <button class="card pad roueentry" id="roue"><span class="mico big">${I.coin}</span><span class="grow"><b>La roue</b><span class="small muted">Mise tes pièces et tente ta chance (×2, ×4, ×10). Difficile !</span></span><span class="chev">${I.back}</span></button>
+        <button class="card pad roueentry" id="roue"><span class="mico big">${I.coin}</span><span class="grow"><b>La roue</b><span class="small muted">Mise tes pièces et tente ta chance (×2, ×4, ×10). Difficile !</span></span><span class="mchev" aria-hidden="true"></span></button>
         ${access ? `<div class="stack"><h2>${I.gift}Cadeaux en vrai</h2>
           ${claims.length ? `<div class="card pad stack"><h3>Mes bons</h3>${claims.map(c => { const g = GIFTS.find(x => x.id === c.gift) || { n: c.gift }; return `<button class="row between voucher" data-bon="${esc(c.id)}"><span><b>${esc(g.n)}</b><span class="small muted"> · ${esc(fmtDate(String(c.created_at).slice(0, 10)))}</span></span><span class="pill${c.given_at ? "" : " warn"}">${c.given_at ? "Offert" : "À envoyer à " + GIFT_GIVER}</span></button>`; }).join("")}</div>` : ""}
           ${GIFT_SHELVES.map(([title, lo, hi], si) => `<h3>${title}</h3><div class="giftgrid">${GIFTS.filter(g => g.price >= lo && g.price <= hi).map(g => { const can = bal >= g.price; return `<div class="giftcard s${si + 1}${can ? " ready" : ""}"><b>${esc(g.n)}</b><span class="small">${esc(g.d)}</span><div class="bar"><i style="width:${Math.min(100, bal / g.price * 100)}%"></i></div><button class="btn sm" data-gift="${g.id}" ${can ? "" : "disabled"}>${can ? "Échanger " + g.price + " pièces" : "Encore " + (g.price - bal) + " pièces"}</button></div>`; }).join("")}</div>`).join("")}</div>` : ""}
@@ -2793,7 +2793,7 @@
       <button class="btn ghost" id="logout">Se déconnecter</button>
       <p class="note">${esc(state.user.email || "")}</p></div>
       <button type="button" class="linkbtn setback" id="setback">${I.back}Réglages</button>`;
-    app.innerHTML = `<h1>Réglages</h1>${menu}
+    app.innerHTML = `<div class="row"><a class="iconbtn" href="#progres" aria-label="Retour à Moi">${I.back}</a><h1 class="grow" style="margin:0">Réglages</h1></div>${menu}
       <div class="card pad stack" data-sec-card="profil"><h2>Ton profil</h2>
         <div class="field"><label for="prenom">Prénom</label><input id="prenom" type="text" value="${esc(p.display_name || "")}"></div>
         <div class="field"><label for="classe">Classe</label><select id="classe">${classOpts(p.classe)}</select>${classeFree()}</div>

@@ -27,7 +27,7 @@
       <button class="btn ghost" id="logout">Se déconnecter</button>
       <p class="note">${esc(state.user.email || "")}</p></div>
       <button type="button" class="linkbtn setback" id="setback">${I.back}Réglages</button>`;
-    app.innerHTML = `<h1>Réglages</h1>${menu}
+    app.innerHTML = `<div class="row"><a class="iconbtn" href="#progres" aria-label="Retour à Moi">${I.back}</a><h1 class="grow" style="margin:0">Réglages</h1></div>${menu}
       <div class="card pad stack" data-sec-card="profil"><h2>Ton profil</h2>
         <div class="field"><label for="prenom">Prénom</label><input id="prenom" type="text" value="${esc(p.display_name || "")}"></div>
         <div class="field"><label for="classe">Classe</label><select id="classe">${classOpts(p.classe)}</select>${classeFree()}</div>
