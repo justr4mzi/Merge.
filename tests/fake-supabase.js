@@ -123,6 +123,7 @@
     if (quotaLeft <= 0) return fail(429, { error: "quota", calls, quota: calls });
     if (b.action === "bac") { window.__fake.bacStudio = (window.__fake.bacStudio || 0) + 1; if (window.__fake.bacDelay) await new Promise(r => setTimeout(r, window.__fake.bacDelay)); return aiCall(b); }
     if (b.action === "libre") { quotaLeft--; calls++; return { data: { answer: "## Ce que tu as demandé\n- La mitose donne **deux cellules** identiques.\n- La méiose donne quatre cellules haploïdes.", usage: { calls, quota: calls + quotaLeft } }, error: null }; }
+    if (b.action === "exochat" && window.__fake.aiBusy) { window.__fake.aiBusy--; return fail(503, { error: "ia_occupee", detail: 'vertex: { "error": { "code": 429, "message": "Resource exhausted." } }' }); }
     if (b.action === "exochat") {
       window.__fake.exo = Object.assign({ chapter_ids: [], matieres: [], schemas: [] }, b);
       const last = String((b.messages || []).slice(-1)[0] && b.messages.slice(-1)[0].t || "");

@@ -2094,6 +2094,14 @@ async function profDirect(browser) {
   if (process.env.PSHOT) await page.screenshot({ path: process.env.PSHOT + "/profdirect.png" });
   await page.waitForTimeout(1200);
   ok(await page.locator(".exmsg.ai.wait").count() === 0 && await page.locator(".exmsg.ai").count() >= 1, tag + " : la réponse finale remplace l'écriture en direct");
+  // 8 déc. : Google saturé (429) → phrase claire, jamais le JSON brut, et un bouton Réessayer qui renvoie le même message.
+  await page.evaluate(() => { window.__fake.liveText = null; window.__fake.aiBusy = 1; });
+  await page.fill("#exq", "Donne toutes les réponses"); await page.click("#exsend"); await page.waitForTimeout(600);
+  const er = await page.evaluate(() => { const w = document.querySelector(".exmsg.aierr"); return w ? w.innerText : ""; });
+  ok(/très demandée/.test(er) && !/vertex|\{|429/.test(er) && await page.locator(".aiagain").count() === 1, tag + " : IA saturée → message clair + Réessayer", er);
+  await page.click(".aiagain"); await page.waitForTimeout(900);
+  const after = await page.evaluate(() => ({ err: document.querySelectorAll(".exmsg.aierr").length, me: [...document.querySelectorAll(".exmsg.me")].filter(x => /Donne toutes les réponses/.test(x.innerText)).length, ai: document.querySelectorAll(".exmsg.ai:not(.wait)").length }));
+  ok(after.err === 0 && after.me === 1 && after.ai >= 2, tag + " : Réessayer renvoie le message une seule fois et obtient la réponse", JSON.stringify(after));
   ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
 }
 

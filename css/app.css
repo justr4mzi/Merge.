@@ -2047,3 +2047,9 @@ body.pomo .topfill{display:none}
 .pmi small{display:block;font-size:var(--fs-xs);font-weight:600;color:var(--muted)}
 .pmi>span{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 [data-lp]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* Réponse du prof en erreur : texte discret + bouton Réessayer */
+.exmsg.aierr{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-2);color:var(--muted)}
+.exmsg.aierr p{margin:0}
+.aiagain{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px}
+.aiagain svg{width:18px;height:18px}

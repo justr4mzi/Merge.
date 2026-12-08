@@ -650,12 +650,16 @@
     if (!error) return data;
     let j = null; try { j = await error.context.json(); } catch (e) { /* pas de détail */ }
     const code = j && j.error;
-    const msg = code === "quota" ? QUOTA_MSG
-      : code === "config" ? "L'IA n'est pas encore branchée : la clé Google manque dans Supabase."
-      : code === "ia_indisponible" ? "L'IA est coupée pour l'instant (plafond du mois ou accès Google). Tes révisions continuent de marcher."
-      : code === "requete" ? j.detail
-      : "L'IA n'a pas répondu" + (j && j.detail ? " : " + j.detail : ". Réessaie dans un instant.");
-    const e = new Error(msg); e.code = code; throw e;
+    const e = new Error(aiErrMsg(code, j && j.detail)); e.code = code; throw e;
+  }
+  // Un seul texte par erreur d'IA, partout. Le détail technique de Google (JSON brut) n'est jamais montré à l'élève.
+  function aiErrMsg(code, detail) {
+    if (code === "quota") return QUOTA_MSG;
+    if (code === "config") return "L'IA n'est pas encore branchée : la clé Google manque dans Supabase.";
+    if (code === "ia_occupee") return "L'IA est très demandée en ce moment. Réessaie dans une minute.";
+    if (code === "ia_indisponible") return "L'IA est coupée pour l'instant. Tes révisions continuent de marcher.";
+    if (code === "requete" && detail && !/vertex|\{/.test(detail)) return detail;
+    return "L'IA n'a pas répondu. Réessaie dans un instant.";
   }
 
   // ---------- quota, erreurs IA et cache des contenus générés ----------
@@ -4242,7 +4246,7 @@
     if (!res.ok || ctype.includes("application/json")) {
       let j = null; try { j = await res.json(); } catch (e) {}
       if (j && !j.error && res.ok) return j;
-      const code = j && j.error, e = new Error(code === "quota" ? QUOTA_MSG : code === "requete" ? j.detail : code === "ia_indisponible" ? "L'IA est coupée pour l'instant. Tes révisions continuent de marcher." : "L'IA n'a pas répondu. Réessaie dans un instant."); e.code = code; throw e;
+      const code = j && j.error, e = new Error(aiErrMsg(code, j && j.detail)); e.code = code; throw e;
     }
     const rd = res.body.getReader(), dec = new TextDecoder(); let raw = "", last = 0;
     for (;;) {
@@ -4252,7 +4256,7 @@
     }
     const k = raw.indexOf("\u0001"); if (k < 0) throw new Error("La réponse a été coupée. Réessaie.");
     const j = JSON.parse(raw.slice(k + 1));
-    if (j.error) { const e = new Error(j.error === "quota" ? QUOTA_MSG : "L'IA n'a pas répondu" + (j.detail ? " : " + j.detail : ". Réessaie.")); e.code = j.error; throw e; }
+    if (j.error) { const e = new Error(aiErrMsg(j.error, j.detail)); e.code = j.error; throw e; }
     return j;
   }
   // Barre de progression du chapitre (explication étape par étape) : étapes validées, étape en cours, examen final.
@@ -4461,7 +4465,18 @@
         const sug = (Array.isArray(r.suites) ? r.suites : []).map(x => String(x).slice(0, 60)).filter(Boolean).slice(0, 3);
         msgs.push(Object.assign({ r: "a", t: String(r.answer || "").slice(0, 16000) }, sug.length ? { s: sug } : {}, qcm.length ? { q: qcm } : Array.isArray(r.fields) && r.fields.length ? { f: r.fields.map(x => String(x).slice(0, 120)).slice(0, 6) } : {})); save();
         profJustAnswered = true; if (location.hash.startsWith("#exos")) screenExos();
-      } catch (e) { const w = th.querySelector(".wait"); if (w) { w.classList.remove("wait"); w.textContent = e.message || "L'IA n'a pas répondu. Réessaie."; } $("exsend").disabled = false; }
+      } catch (e) {
+        const w = th.querySelector(".wait"); $("exsend").disabled = false;
+        if (!w) return;
+        w.classList.remove("wait", "live"); w.classList.add("aierr"); w.textContent = "";
+        w.insertAdjacentHTML("beforeend", `<p>${esc(e.message || "L'IA n'a pas répondu. Réessaie.")}</p>`);
+        // Réessayer : renvoie le même dernier message, sans le retaper.
+        const u = msgs[msgs.length - 1];
+        if (e.code !== "quota" && u && u.r === "u" && !u.img) {
+          w.insertAdjacentHTML("beforeend", `<button type="button" class="btn small aiagain">${I.refresh} Réessayer</button>`);
+          w.querySelector(".aiagain").onclick = () => { msgs.pop(); save(); screenExos(); const q2 = $("exq"); if (q2) { q2.value = u.t; $("exsend").click(); } };
+        }
+      }
     }
   }
   // Choisir les cours liés : des matières entières et/ou des chapitres, dans n'importe quelle matière.

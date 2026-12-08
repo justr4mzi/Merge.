@@ -73,12 +73,16 @@
     if (!error) return data;
     let j = null; try { j = await error.context.json(); } catch (e) { /* pas de détail */ }
     const code = j && j.error;
-    const msg = code === "quota" ? QUOTA_MSG
-      : code === "config" ? "L'IA n'est pas encore branchée : la clé Google manque dans Supabase."
-      : code === "ia_indisponible" ? "L'IA est coupée pour l'instant (plafond du mois ou accès Google). Tes révisions continuent de marcher."
-      : code === "requete" ? j.detail
-      : "L'IA n'a pas répondu" + (j && j.detail ? " : " + j.detail : ". Réessaie dans un instant.");
-    const e = new Error(msg); e.code = code; throw e;
+    const e = new Error(aiErrMsg(code, j && j.detail)); e.code = code; throw e;
+  }
+  // Un seul texte par erreur d'IA, partout. Le détail technique de Google (JSON brut) n'est jamais montré à l'élève.
+  function aiErrMsg(code, detail) {
+    if (code === "quota") return QUOTA_MSG;
+    if (code === "config") return "L'IA n'est pas encore branchée : la clé Google manque dans Supabase.";
+    if (code === "ia_occupee") return "L'IA est très demandée en ce moment. Réessaie dans une minute.";
+    if (code === "ia_indisponible") return "L'IA est coupée pour l'instant. Tes révisions continuent de marcher.";
+    if (code === "requete" && detail && !/vertex|\{/.test(detail)) return detail;
+    return "L'IA n'a pas répondu. Réessaie dans un instant.";
   }
 
   // ---------- quota, erreurs IA et cache des contenus générés ----------

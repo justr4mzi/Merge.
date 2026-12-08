@@ -88,6 +88,21 @@ type Part = { text: string } | { inlineData: { mimeType: string; data: string } 
 // Rangée par appel (AsyncLocalStorage) : une autre demande traitée en même temps n'est pas concernée.
 const LIMIT = new AsyncLocalStorage<{ dl: number }>();
 const timedOut = (e: unknown) => /abort|timeout/i.test(String((e as Any)?.name) + String((e as Any)?.message));
+// Google renvoie parfois 429 « Resource exhausted » (capacité partagée saturée quelques secondes) ou 500/503 :
+// on réessaie jusqu'à 3 fois en attendant un peu plus à chaque fois, sans dépasser l'heure limite de l'étape.
+const RETRY = [1500, 4000, 9000];
+const retryable = (st: number) => st === 429 || st === 500 || st === 503;
+const waitRetry = async (i: number, dl?: number) => {
+  const ms = RETRY[i] + Math.floor(Math.random() * 500);
+  if (dl && Date.now() + ms + 5000 > dl) return false;
+  await new Promise((r) => setTimeout(r, ms));
+  return true;
+};
+const vertexErr = (st: number, detail: string) => {
+  const err: Any = new Error("vertex: " + detail.slice(0, 400));
+  err.code = st === 429 || st === 503 ? "ia_occupee" : st === 403 ? "ia_indisponible" : "erreur";
+  return err;
+};
 async function gemini(sa: Any, system: string, parts: Part[], wantJson: boolean, temperature: number, thinking: string, search = false) {
   const token = await accessToken(sa);
   const host = LOCATION === "global" ? "aiplatform.googleapis.com" : `${LOCATION}-aiplatform.googleapis.com`;
@@ -97,14 +112,12 @@ async function gemini(sa: Any, system: string, parts: Part[], wantJson: boolean,
   // Recherche Google (vrais sujets d'examen) : incompatible avec la sortie JSON imposée, le JSON est alors demandé dans le texte.
   if (search) body.tools = [{ googleSearch: {} }];
   const send = () => fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: LIMIT.getStore()?.dl ? AbortSignal.timeout(Math.max(3000, LIMIT.getStore()!.dl - Date.now())) : undefined });
+  const read = async (r: Response) => { try { return await r.json(); } catch (_) { return {}; } };
   let res = await send();
-  let data = await res.json();
-  if (res.status === 400 && /thinking/i.test(JSON.stringify(data))) { delete body.generationConfig.thinkingConfig; res = await send(); data = await res.json(); }
-  if (!res.ok) {
-    const err: Any = new Error("vertex: " + JSON.stringify(data).slice(0, 400));
-    err.code = res.status === 429 || res.status === 403 ? "ia_indisponible" : "erreur";
-    throw err;
-  }
+  let data = await read(res);
+  if (res.status === 400 && /thinking/i.test(JSON.stringify(data))) { delete body.generationConfig.thinkingConfig; res = await send(); data = await read(res); }
+  for (let i = 0; !res.ok && retryable(res.status) && i < RETRY.length && await waitRetry(i, LIMIT.getStore()?.dl); i++) { res = await send(); data = await read(res); }
+  if (!res.ok) throw vertexErr(res.status, JSON.stringify(data));
   const text = (data.candidates?.[0]?.content?.parts ?? []).map((p: Any) => p.text ?? "").join("");
   const sources = (data.candidates?.[0]?.groundingMetadata?.groundingChunks ?? []).map((c: Any) => c.web).filter((w: Any) => w && w.uri).map((w: Any) => ({ uri: String(w.uri), title: String(w.title ?? "") }));
   return { text, sources, tin: data.usageMetadata?.promptTokenCount ?? 0, tout: data.usageMetadata?.candidatesTokenCount ?? 0 };
@@ -116,8 +129,12 @@ async function geminiStream(sa: Any, system: string, parts: Part[], temperature:
   const host = LOCATION === "global" ? "aiplatform.googleapis.com" : `${LOCATION}-aiplatform.googleapis.com`;
   const url = `https://${host}/v1/projects/${sa.project_id}/locations/${LOCATION}/publishers/google/models/${MODEL}:streamGenerateContent?alt=sse`;
   const body: Any = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts }], generationConfig: { temperature, responseMimeType: "application/json", thinkingConfig: { thinkingLevel: thinking } } };
-  const res = await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(140000) });
-  if (!res.ok || !res.body) { const d = await res.text(); const err: Any = new Error("vertex: " + d.slice(0, 400)); err.code = res.status === 429 || res.status === 403 ? "ia_indisponible" : "erreur"; throw err; }
+  const dl = Date.now() + 140000;
+  const send = () => fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(Math.max(5000, dl - Date.now())) });
+  let res = await send();
+  // Rien n'a encore été écrit à l'élève tant que la réponse n'a pas commencé : on peut réessayer sans risque.
+  for (let i = 0; !res.ok && retryable(res.status) && i < RETRY.length && await waitRetry(i, dl); i++) { await res.body?.cancel(); res = await send(); }
+  if (!res.ok || !res.body) throw vertexErr(res.status, await res.text());
   const rd = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buf = "", text = "", tin = 0, tout = 0;
   for (;;) {
@@ -770,6 +787,7 @@ Deno.serve(async (req) => {
     const code = (e as Any).code;
     if (code === "quota") return json({ error: "quota", quota: QUOTA }, 429);
     if (code === "config") return json({ error: "config", detail: (e as Error).message }, 500);
+    if (code === "ia_occupee") return json({ error: "ia_occupee", detail: String((e as Error).message).slice(0, 300) }, 503);
     if (code === "ia_indisponible") return json({ error: "ia_indisponible", detail: String((e as Error).message).slice(0, 300) }, 503);
     return json({ error: "erreur", detail: String((e as Error).message).slice(0, 400) }, 500);
   }
