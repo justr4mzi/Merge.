@@ -2105,6 +2105,32 @@ async function profDirect(browser) {
   ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
 }
 
+// 8 déc. : fiche de synthèse dense avec formules → les formules gardent une taille lisible et l'impression tient sur UNE page A4.
+async function ficheA4(browser) {
+  const page = await open(browser, { w: 1440, h: 900, theme: "dark" }), tag = "fiche A4";
+  const F = (nom, formule) => ({ nom, formule });
+  await page.evaluate(F2 => { window.__fake.ficheOverride = F2; }, {
+    essentiel: ["Le nombre dérivé $f'(a)$ est la limite du taux d'accroissement $\\frac{f(a+h)-f(a)}{h}$ quand $h \\to 0$.", "La tangente en $a$ a pour équation $y = f'(a)(x-a) + f(a)$.", "La dérivée d'une fonction composée $v \\circ u$ vaut $u' \\times (v' \\circ u)$, ce qui permet de dériver $e^{u}$, $\\ln u$, $u^{n}$ et $\\sqrt{u}$.", "Pour une fonction deux fois dérivable sur $I$, la convexité équivaut à $f'$ croissante, $f'' \\geq 0$ et $\\mathcal{C}_f$ au-dessus de ses tangentes.", "Un point d'inflexion est un point où $\\mathcal{C}_f$ traverse sa tangente, ce qui équivaut à un changement de convexité."],
+    definitions: [["Taux d'accroissement", "Entre $a$ et $a+h$ (avec $h \\neq 0$), c'est le réel $\\tau = \\frac{f(a+h)-f(a)}{h}$, coefficient directeur de la sécante."], ["Fonction dérivable en $a$", "Si $\\lim_{h\\to 0} \\frac{f(a+h)-f(a)}{h} = \\ell$ avec $\\ell \\in \\mathbb{R}$, alors $f'(a) = \\ell$."], ["Fonction dérivée", "$f$ est dérivable sur $I$ lorsqu'elle est dérivable en tout réel $x$ de $I$."], ["Dérivées successives", "$f''$ désigne la dérivée de $f'$, $f^{(3)}$ celle de $f''$."], ["Fonction composée $v \\circ u$", "Pour $u$ définie sur $I$ et $v$ sur $J$ avec $u(x) \\in J$ : $v \\circ u(x) = v(u(x))$."], ["Fonction convexe", "$f$ est convexe sur $I$ si pour tous points $A$ et $B$ de $\\mathcal{C}_f$, le segment $[AB]$ est au-dessus."], ["Fonction concave", "$f$ est concave sur $I$ si le segment $[AB]$ est au-dessous de $\\mathcal{C}_f$."], ["Point d'inflexion", "Un point $A$ de $\\mathcal{C}_f$ où la courbe traverse sa tangente."]].map(([terme, definition]) => ({ terme, definition })),
+    formules: [["Taux d'accroissement", "$\\tau = \\frac{f(a+h)-f(a)}{h}$"], ["Nombre dérivé en $a$", "$f'(a) = \\lim_{h \\to 0} \\frac{f(a+h)-f(a)}{h}$"], ["Équation de la tangente en $a$", "$y = f'(a)(x-a) + f(a)$"], ["Signe de $f'$ et variations sur $I$", "$f' > 0$ : croissante ; $f' < 0$ : décroissante"], ["Extremum local", "$f'$ s'annule en $a$ en changeant de signe"], ["Dérivées usuelles", "$(x^{n})' = nx^{n-1}$, $(\\sqrt{x})' = \\frac{1}{2\\sqrt{x}}$"], ["Dérivées usuelles (exp, ln)", "$(e^{x})' = e^{x}$ ; $(\\ln x)' = \\frac{1}{x}$"], ["Opérations", "$(u+v)' = u'+v'$, $(uv)' = u'v+uv'$"], ["Quotient", "$\\left(\\frac{u}{v}\\right)' = \\frac{u'v-uv'}{v^{2}}$"], ["Dérivée d'une composée", "$(v \\circ u)' = u' \\times (v' \\circ u)$"], ["Composées fondamentales", "$(e^{u})' = u'e^{u}$, $(\\ln u)' = \\frac{u'}{u}$"], ["Convexité", "$f'' \\geq 0$ sur $I$ ⇔ $f$ convexe"], ["Inflexion en $a$", "$f''$ s'annule et change de signe en $a$"]].map(([nom, formule]) => F(nom, formule)),
+    pieges: ["Confondre $u \\circ v$ et $v \\circ u$ en général.", "Oublier le facteur $u'$ en dérivant une composée (par exemple écrire $e^{u}$ au lieu de $u'e^{u}$).", "Négliger les conditions de dérivabilité : $\\sqrt{x}$ n'est pas dérivable en 0.", "Conclure à un extremum local dès que $f'(a) = 0$ : il faut aussi un changement de signe."],
+    mnemos: ["Pour $v \\circ u$, on applique d'abord la fonction la plus proche de $x$ ($u$), puis celle de l'extérieur ($v$).", "Pour la convexité : penser à la parabole $y = x^{2}$ (convexe) et à $y = \\sqrt{x}$ (concave).", "Signe de $f''$ et tangentes : $f''$ positive, courbe au-dessus des tangentes."]
+  });
+  await go(page, "#synthese-c1", 500); if (await page.locator("#mk").count()) { await page.click("#mk"); await page.waitForTimeout(800); }
+  await page.waitForFunction(() => document.querySelectorAll(".synth .fcard .katex").length > 5, null, { timeout: 10000 }).catch(() => {});
+  const sz = await page.evaluate(() => { const one = sel => { const k = document.querySelector(sel); return k ? Math.round(parseFloat(getComputedStyle(k.querySelector(".mord") || k).fontSize)) : 0; }; return { formule: one(".synth .fcard > b .katex"), def: one(".synth .def .katex"), texte: Math.round(parseFloat(getComputedStyle(document.querySelector(".synth .def span")).fontSize)) }; });
+  ok(sz.formule >= sz.texte && sz.def >= sz.texte - 1, tag + " : formules de la même taille que le texte (plus de formules microscopiques)", JSON.stringify(sz));
+  if (process.env.PSHOT) await page.screenshot({ path: process.env.PSHOT + "/fiche-formules.png", fullPage: true });
+  // Même chemin que le bouton : mise à la taille A4, puis vraie impression en PDF (média print).
+  await page.evaluate(() => { window.print = () => {}; }); await page.click("#print"); await page.waitForTimeout(300);
+  await page.emulateMedia({ media: "print" });
+  const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true, printBackground: true });
+  const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+  if (process.env.PSHOT) fs.writeFileSync(process.env.PSHOT + "/fiche.pdf", pdf);
+  ok(pages === 1, tag + " : la fiche s'imprime sur une seule page A4", pages + " pages");
+  ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
+}
+
 // V2 (5 déc.) : règle des menus partout — appui long (clic droit) sur une matière ou un chapitre.
 async function menusPartout(browser) {
   const page = await open(browser, { w: 390, h: 844, theme: "dark" }), tag = "menus V2";
@@ -2327,7 +2353,7 @@ let BASE;
   try {
     const only = process.env.ONLY ? process.env.ONLY.split(",") : null, want = n => only ? only.includes(n) : n !== "chasse" && n !== "apercu";
     if (want("sweep")) await Promise.all([[390, 844, "light"], [390, 844, "dark"], [1280, 800, "light"], [1280, 800, "dark"]].map(([w, h, theme]) => sweep(browser, w, h, theme)));
-    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, fichiersChap, profDirect, profSync, menusPartout, accueilV2, icones, edtReprise, audit, chasse };
+    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, fichiersChap, profDirect, ficheA4, profSync, menusPartout, accueilV2, icones, edtReprise, audit, chasse };
     const todo = Object.entries(SUITES).filter(([n]) => want(n)), jobs = Math.max(1, +(process.env.JOBS || 4));
     let idx = 0;
     await Promise.all(Array.from({ length: Math.min(jobs, todo.length) }, async () => { while (idx < todo.length) { const [, f] = todo[idx++]; await f(browser); } }));

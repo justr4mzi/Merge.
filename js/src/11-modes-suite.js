@@ -199,7 +199,7 @@
     finally { if (ifr) ifr.remove(); }
   }
   function fitA4(el) {
-    if (!el) return; const maxH = 281 * 96 / 25.4 - 4; el.classList.add("fit");
+    if (!el) return; const maxH = (281 - 7) * 96 / 25.4; // 7 mm de marge : Chrome sur Windows peut rendre un peu plus haut qu'à la mesure el.classList.add("fit");
     let pt = 9.5; el.style.setProperty("--pfs", pt + "pt");
     while (el.scrollHeight > maxH && pt > 6) { pt -= 0.25; el.style.setProperty("--pfs", pt + "pt"); }
     el.classList.remove("fit");
