@@ -241,6 +241,15 @@ async function v7(browser) {
   let t = await txt(page);
   ok(["2I2D", "SIN", "ITEC", "EE", "AC"].every(m => t.includes(m)), "v7 inscription : matières STI2D proposées");
   ok(t.includes("Chinois"), "v7 inscription : matières partagées par la classe proposées");
+  { // 12 déc. : Terminale STL avec ses deux options ; l'option n'est pas cochée d'office.
+    const p2 = await open(browser, { w: 393, h: 852, theme: "dark", seed: "vide" });
+    await p2.click("#next"); await p2.waitForTimeout(100);
+    await p2.fill("#prenom", "Sam"); await p2.selectOption("#classe", "Terminale STL"); await p2.click("#next"); await p2.waitForTimeout(250);
+    const r = await p2.evaluate(() => { const c = [...document.querySelectorAll("[data-m]")]; return { all: c.map(b => b.dataset.m), on: c.filter(b => b.getAttribute("aria-pressed") === "true").map(b => b.dataset.m) }; });
+    ok(["Physique-chimie et maths", "Biochimie-biologie-biotechnologies", "SPCL", "Philosophie", "ETLV", "Grand oral", "EMC", "EPS"].every(m => r.all.includes(m)) && new Set(r.all).size === r.all.length, "inscription STL : toutes les matières de terminale des deux options, sans doublon", r.all.join(", "));
+    ok(r.on.join("|") === "Maths|Physique-chimie et maths|Philosophie", "inscription STL : l'option (BBB ou SPCL) n'est pas cochée d'office", r.on.join(", "));
+    await p2.context().close();
+  }
   ok(await page.locator('[data-m="2I2D"][aria-pressed="true"]').count() === 1, "v7 inscription : sélection par défaut adaptée à la classe");
   await page.fill("#newm", "Arts plastiques"); await page.click("#addm"); await page.waitForTimeout(150);
   ok(await page.locator('[data-m="Arts plastiques"][aria-pressed="true"]').count() === 1, "v7 inscription : matière perso ajoutée et choisie");

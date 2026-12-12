@@ -503,6 +503,7 @@ async function stepRun(id: string) {
 // Rien n'est inventé : sans page trouvée, on répond « introuvable ».
 const EPREUVES = `Noms officiels des épreuves à connaître (le nom de la matière de l'élève n'est souvent PAS le nom de l'épreuve) :
 - STI2D : les spécialités SIN, ITEC, AC et EE n'ont pas d'épreuve à leur nom. L'épreuve écrite s'appelle « Ingénierie, innovation et développement durable » (2I2D), avec une partie commune et une partie spécifique (SIN, ITEC, AC ou EE). Cherche par exemple « sujet bac STI2D 2I2D SIN 2024 » ou « bac STI2D spécialité 2I2D SIN sujet ». Pour « Physique-chimie » en STI2D, l'épreuve est « Physique-chimie et mathématiques ».
+- STL : deux épreuves écrites de spécialité : « Physique-chimie et mathématiques » (commune) et, selon l'option, « Biochimie-biologie-biotechnologie » (BBB) ou « Sciences physiques et chimiques en laboratoire » (SPCL), chacune avec une partie pratique. Cherche par exemple « sujet bac STL SPCL 2024 » ou « sujet bac STL biochimie biologie biotechnologie 2024 ».
 - STMG : « Management, sciences de gestion et numérique » (avec l'enseignement spécifique : mercatique, RHC, GF, SIG) et « Droit et économie ».
 - Voie générale : épreuves de spécialité (Mathématiques, Physique-chimie, SVT, SES, HGGSP, HLP, LLCER, NSI, SI…), philosophie, grand oral ; en Première, épreuve anticipée de français (et de mathématiques à partir de 2026).
 - Brevet (3e) : français, mathématiques, histoire-géographie-EMC, sciences.

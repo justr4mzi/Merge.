@@ -10,7 +10,7 @@
   const toastEl = document.getElementById("toast");
   const state = { user: null, profile: null, subjects: [], groups: [], chapters: [], cards: [], sessions: [], legacy: false };
 
-  const CLASSES = ["Terminale générale", "Terminale STI2D", "Première STD2A", "PASS (1re année de médecine)", "Médecine 2e année", "Médecine 3e année"];
+  const CLASSES = ["Terminale générale", "Terminale STI2D", "Terminale STL", "Première STD2A", "PASS (1re année de médecine)", "Médecine 2e année", "Médecine 3e année"];
   // Une classe choisie avant la réduction de la liste reste proposée à celui qui l'a.
   const classOpts = (cur) => (cur && !CLASSES.includes(cur) ? [cur] : []).concat(CLASSES).map(c => `<option${c === cur ? " selected" : ""}>${esc(c)}</option>`).join("") + '<option value="__autre">Autre formation (à écrire)…</option>';
   // Classe : liste + champ libre si « Autre formation » est choisi.
@@ -29,7 +29,10 @@
     "Terminale ST2S": ["Maths", "STSS", "BPH", "Chimie", "Physique-chimie pour la santé", "ETLV", "Grand oral"].concat(TRONC),
     // Première STD2A (design et arts appliqués) : les 3 spécialités de première, puis le tronc commun de la voie technologique.
     "Première STD2A": ["Design et métiers d'art", "Outils et langages numériques", "Physique-chimie", "Français", "Maths", "Histoire-géo", "Anglais", "Espagnol", "Allemand", "ETLV", "EPS"],
-    "Terminale STL": ["Maths", "Physique-chimie", "Biochimie-biologie", "Biotechnologies", "SPCL", "ETLV", "Grand oral"].concat(TRONC),
+    // Terminale STL : tronc commun + « Physique-chimie et maths » (commune aux deux), puis la spécialité propre à chaque option :
+    // Biochimie-biologie-biotechnologies (option biotechnologies) ou SPCL (option sciences physiques et chimiques en laboratoire).
+    // Philosophie en 3e position : les 3 premières matières sont cochées d'office, l'option (BBB ou SPCL) est choisie par l'élève.
+    "Terminale STL": ["Maths", "Physique-chimie et maths", "Philosophie", "Biochimie-biologie-biotechnologies", "SPCL", "ETLV", "Grand oral", "EMC"].concat(TRONC.filter(m => m !== "Philosophie")),
   };
   const MED = ["Sémiologie", "Cardiologie", "Pneumologie", "Appareil digestif", "Neurologie", "Néphrologie", "Hématologie", "Immunologie", "Bactériologie-virologie", "Pharmacologie", "Anatomie pathologique", "Génétique", "Endocrinologie-nutrition", "Anglais médical"];
   MATIERES["PASS (1re année de médecine)"] = ["Chimie-biochimie", "Biologie cellulaire", "Biophysique", "Histologie-embryologie", "Anatomie", "Physiologie", "Biostatistiques", "Pharmacologie", "Santé publique et SHS", "Anglais", "Mineure"];
