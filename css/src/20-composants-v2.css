@@ -104,3 +104,13 @@
 .exmsg.aierr p{margin:0}
 .aiagain{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px}
 .aiagain svg{width:18px;height:18px}
+
+/* PC (souris) : barre de défilement fine et discrète sur la conversation du Prof, pour se repérer et remonter.
+   Sur téléphone elle reste cachée comme partout ailleurs. */
+.exthread:focus{outline:none}
+@media (hover:hover) and (pointer:fine){
+  .exthread{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--fg) 30%,transparent) transparent}
+  .exthread::-webkit-scrollbar{display:block;width:8px;height:auto}
+  .exthread::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--fg) 30%,transparent);border-radius:var(--r-pill)}
+  .exthread::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--fg) 50%,transparent)}
+}

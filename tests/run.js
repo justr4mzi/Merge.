@@ -2140,6 +2140,29 @@ async function ficheA4(browser) {
   ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
 }
 
+// 20 déc. : Prof sur PC — le clavier fait défiler la conversation (flèches, Page haut/bas, Début/Fin) et une barre fine est visible.
+async function profClavier(browser) {
+  const page = await open(browser, { w: 1440, h: 900, theme: "dark" }), tag = "prof clavier";
+  await go(page, "#exos", 300);
+  await page.fill("#exq", "Comment bien réviser ?"); await page.click("#exsend"); await page.waitForTimeout(500);
+  await page.evaluate(() => { const th = document.getElementById("exth"); for (let i = 0; i < 40; i++) th.insertAdjacentHTML("beforeend", `<div class="exmsg ai">Ligne de remplissage ${i} pour allonger la conversation et pouvoir défiler vers le haut.</div>`); th.scrollTop = th.scrollHeight; });
+  const st = () => page.evaluate(() => Math.round(document.getElementById("exth").scrollTop));
+  // Le Chromium de test cache toutes les barres (--hide-scrollbars) : on vérifie donc le style demandé, pas la largeur mesurée.
+  const bar = await page.evaluate(() => { const th = document.getElementById("exth"); return { w: getComputedStyle(th).scrollbarWidth, wk: getComputedStyle(th, "::-webkit-scrollbar").width, body: getComputedStyle(document.querySelector(".app")).scrollbarWidth }; });
+  ok(bar.w === "thin" && bar.wk === "8px" && bar.body === "none", tag + " : barre fine sur la conversation (PC), cachée ailleurs", JSON.stringify(bar));
+  let a = await st(); await page.focus("#exq"); await page.keyboard.press("ArrowUp"); let b = await st();
+  ok(b < a, tag + " : flèche haut depuis la zone de texte vide remonte la conversation", a + " → " + b);
+  await page.keyboard.press("PageUp"); let c = await st(); ok(c < b - 300, tag + " : Page haut remonte d'un écran", b + " → " + c);
+  await page.keyboard.press("PageDown"); let d = await st(); ok(d > c + 300, tag + " : Page bas redescend", c + " → " + d);
+  await page.fill("#exq", "ligne un"); await page.keyboard.press("ArrowUp"); let e = await st();
+  ok(e === d, tag + " : avec du texte, la flèche déplace le curseur et ne défile pas", d + " → " + e);
+  await page.fill("#exq", ""); await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press("Home"); let f = await st(); ok(f === 0, tag + " : Début va tout en haut (focus hors zone de texte)", f + "");
+  await page.keyboard.press("End"); let g = await st(); ok(g > 500, tag + " : Fin va tout en bas", g + "");
+  await page.click("#exth", { position: { x: 700, y: 40 } }); await page.keyboard.press("ArrowUp"); let h = await st(); ok(h < g, tag + " : après un clic dans la conversation, les flèches la font défiler", g + " → " + h);
+  ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
+}
+
 // V2 (5 déc.) : règle des menus partout — appui long (clic droit) sur une matière ou un chapitre.
 async function menusPartout(browser) {
   const page = await open(browser, { w: 390, h: 844, theme: "dark" }), tag = "menus V2";
@@ -2362,7 +2385,7 @@ let BASE;
   try {
     const only = process.env.ONLY ? process.env.ONLY.split(",") : null, want = n => only ? only.includes(n) : n !== "chasse" && n !== "apercu";
     if (want("sweep")) await Promise.all([[390, 844, "light"], [390, 844, "dark"], [1280, 800, "light"], [1280, 800, "dark"]].map(([w, h, theme]) => sweep(browser, w, h, theme)));
-    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, fichiersChap, profDirect, ficheA4, profSync, menusPartout, accueilV2, icones, edtReprise, audit, chasse };
+    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, fichiersChap, profDirect, profClavier, ficheA4, profSync, menusPartout, accueilV2, icones, edtReprise, audit, chasse };
     const todo = Object.entries(SUITES).filter(([n]) => want(n)), jobs = Math.max(1, +(process.env.JOBS || 4));
     let idx = 0;
     await Promise.all(Array.from({ length: Math.min(jobs, todo.length) }, async () => { while (idx < todo.length) { const [, f] = todo[idx++]; await f(browser); } }));

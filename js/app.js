@@ -4318,7 +4318,7 @@
     // Sur grand écran (PC) : historique toujours visible à gauche, conversation sur tout le reste.
     app.innerHTML = `<aside class="pside" aria-label="Mes discussions"><button class="btn" id="psnew">${I.plus}Nouvelle discussion</button><div class="pdlist">${histRows(p)}</div></aside><div class="pmain"><div class="row profhead"><button class="iconbtn flat" id="phist" aria-label="Mes discussions" title="Mes discussions">${I.menu}</button><h1 class="grow ptitle">${esc(conv.t || "Prof")}</h1><div class="pctx${linked ? "" : " none"}">${ctxChips(conv.ctx)}<button class="pchip add" id="pctx" aria-label="${linked ? "Modifier les cours liés" : "Lier un cours"}" title="${linked ? "Modifier les cours liés" : "Lier un cours"}">${I.book}<span class="pctxl">${linked ? "Modifier" : "Lier un cours"}</span></button></div><button class="iconbtn flat" id="pnew" aria-label="Nouvelle discussion" title="Nouvelle discussion">${I.edit}</button></div>
       ${planHtml(conv.plan)}
-      <div class="exthread" id="exth">${msgs.length ? msgs.map((m, i) => `${m.r === "u" ? `<div class="urow">${msgActs(m, i, msgs)}` : ""}<div class="exmsg ${m.r === "u" ? "me" : "ai"}" data-mi="${i}">${m.r === "u" ? esc(m.t).replace(/\n/g, "<br>") + (m.img ? '<span class="small muted"> · photo envoyée</span>' : "") + (m.doc ? `<span class="small muted"> · ${esc(m.doc)}</span>` : "") : profMd(m.t) + qcmHtml(m, i) + fieldsHtml(m, i) + (i === msgs.length - 1 ? sugHtml(m) : "")}</div>${m.r === "u" ? "</div>" : msgActs(m, i, msgs)}`).join("") : `<div class="pempty"><span class="pico">${I.prof}</span><b>Pose-moi n'importe quelle question</b><p class="small muted">${linked ? "Je m'appuie sur tes cours liés." : "Un exercice, une explication ou un fichier joint avec&nbsp;+."}</p>${showTip ? `<div class="ptip" id="ptip"><span class="small grow">Lie un chapitre pour que le prof s'appuie sur ton cours.</span><button class="btn sm" id="ptipgo">Lier un cours</button><button class="iconbtn flat" id="ptipx" aria-label="Fermer">${I.x}</button></div>` : ""}${linked ? "" : recentChips()}</div>`}</div>
+      <div class="exthread" id="exth" tabindex="0" role="log" aria-label="Conversation avec le prof">${msgs.length ? msgs.map((m, i) => `${m.r === "u" ? `<div class="urow">${msgActs(m, i, msgs)}` : ""}<div class="exmsg ${m.r === "u" ? "me" : "ai"}" data-mi="${i}">${m.r === "u" ? esc(m.t).replace(/\n/g, "<br>") + (m.img ? '<span class="small muted"> · photo envoyée</span>' : "") + (m.doc ? `<span class="small muted"> · ${esc(m.doc)}</span>` : "") : profMd(m.t) + qcmHtml(m, i) + fieldsHtml(m, i) + (i === msgs.length - 1 ? sugHtml(m) : "")}</div>${m.r === "u" ? "</div>" : msgActs(m, i, msgs)}`).join("") : `<div class="pempty"><span class="pico">${I.prof}</span><b>Pose-moi n'importe quelle question</b><p class="small muted">${linked ? "Je m'appuie sur tes cours liés." : "Un exercice, une explication ou un fichier joint avec&nbsp;+."}</p>${showTip ? `<div class="ptip" id="ptip"><span class="small grow">Lie un chapitre pour que le prof s'appuie sur ton cours.</span><button class="btn sm" id="ptipgo">Lier un cours</button><button class="iconbtn flat" id="ptipx" aria-label="Fermer">${I.x}</button></div>` : ""}${linked ? "" : recentChips()}</div>`}</div>
       <div class="pcomp"><div id="eximg" class="pimg" hidden></div><div class="pbar"><button class="iconbtn flat" id="pplus" aria-label="Ajouter une photo, un cours ou une demande rapide">${I.plus}</button><textarea id="exq" rows="1" maxlength="8000" placeholder="Écris ton message…"></textarea>${canDictate() ? `<button class="iconbtn flat" id="exmic" aria-label="Dicter">${I.mic}</button>` : ""}<button class="iconbtn psend" id="exsend" aria-label="Envoyer">${I.send}</button></div>
       <input id="exphoto" type="file" accept="image/*" capture="environment" hidden><input id="exfile" type="file" accept="${FILE_ACCEPT}" multiple hidden></div></div>`;
     const save = () => { conv.at = Date.now(); profSave(p); };
@@ -4599,6 +4599,21 @@
     cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k); cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
     return { mime: "image/jpeg", data: cv.toDataURL("image/jpeg", 0.82).split(",")[1] };
   }
+
+// Clavier dans la conversation du Prof (PC). Le corps de la page ne défile pas dans cet écran : sans ceci, les flèches ne faisaient rien
+// et seule la souris marchait. Page haut/bas, Début/Fin et flèches font défiler la conversation ; depuis la zone de texte, les flèches
+// ne défilent que si elle est vide (sinon elles déplacent le curseur comme d'habitude).
+document.addEventListener("keydown", (e) => {
+  const th = document.getElementById("exth");
+  if (!th || e.defaultPrevented || e.altKey || e.metaKey || e.shiftKey) return;
+  const t = e.target, typing = t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.isContentEditable);
+  if (typing && !(t.tagName === "TEXTAREA" && !t.value) && !/^Page/.test(e.key)) return;
+  if (!typing && t && t !== th && t !== document.body && t.closest && t.closest("button,a,select,summary,[role=menu],.pmwrap")) return;
+  const page = th.clientHeight * 0.9, line = 56;
+  const to = { ArrowUp: th.scrollTop - line, ArrowDown: th.scrollTop + line, PageUp: th.scrollTop - page, PageDown: th.scrollTop + page, Home: 0, End: th.scrollHeight }[e.key];
+  if (to === undefined || ((e.key === "Home" || e.key === "End") && typing) || e.ctrlKey) return;
+  e.preventDefault(); th.scrollTo({ top: to, behavior: "auto" });
+});
   // ---------- modes : apprendre, quiz, contrôle ----------
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   // Mauvaises propositions qui ressemblent à la bonne réponse (quiz avec les cartes, mode Apprendre, textes à trous déjà générés) :
