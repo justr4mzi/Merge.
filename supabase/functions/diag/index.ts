@@ -13,7 +13,7 @@ import { groups, cropRect, maskPixels, checkCroppedSchema } from "../studio/sche
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const admin = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-4-hydrogen";
+const MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-helium";
 const LOCATION = Deno.env.get("GEMINI_LOCATION") ?? "global";
 // deno-lint-ignore no-explicit-any
 type Any = any;
@@ -254,7 +254,7 @@ async function modelTest(models: string[]) {
   const txt = (d: Any) => (d.candidates?.[0]?.content?.parts ?? []).filter((p: Any) => !p.thought).map((p: Any) => p.text ?? "").join("");
   const SYS = "Tu es un prof de lycée français. Tu réponds en français, sans emoji.";
   const icon = new Uint8Array(await (await fetch("https://raw.githubusercontent.com/justr4mzi/Merge./main/icons/icon-512.png")).arrayBuffer());
-  const out: Any = {};
+  const out: Any = { _modeleParDefaut: MODEL };
   for (const m of models) {
     const r: Any = (out[m] = {});
     const run = async (name: string, f: () => Promise<Any>) => { try { r[name] = await f(); } catch (e) { r[name] = { erreur: String((e as Error).message).slice(0, 300) }; } };
