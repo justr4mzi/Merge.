@@ -280,6 +280,53 @@ async function thinkBench(model: string, levels: string[], runs: number) {
   }
   return out;
 }
+
+// { action: "course_bench", kind: "read"|"cards", chapter: "<uuid>", pages: [0,1,2,3] } (23 déc.) : lecture de vraies photos de cahier et génération de vraies cartes
+// à low / medium / high ; un juge (high) relit les photos ou le cours et compte les erreurs de chaque version, sans savoir laquelle est laquelle.
+async function courseBench(body: Any) {
+  const raw = Deno.env.get("GCP_SERVICE_ACCOUNT_JSON");
+  if (!raw) return { error: "GCP_SERVICE_ACCOUNT_JSON absent" };
+  const sa = JSON.parse(raw), token = await accessToken(sa), model = String(body.model ?? MODEL);
+  const host = LOCATION === "global" ? "aiplatform.googleapis.com" : `${LOCATION}-aiplatform.googleapis.com`;
+  const url = `https://${host}/v1/projects/${sa.project_id}/locations/${LOCATION}/publishers/google/models/${model}:generateContent`;
+  const gen = async (parts: Any[], lvl: string, json: boolean, system = "Tu es un assistant de révision pour un élève français de Terminale.") => {
+    const t0 = Date.now();
+    const res = await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, signal: AbortSignal.timeout(130000),
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts }], generationConfig: { temperature: 0.2, thinkingConfig: { thinkingLevel: lvl }, ...(json ? { responseMimeType: "application/json" } : {}) } }) });
+    const d = await res.json(); if (!res.ok) throw new Error("vertex " + res.status + " " + JSON.stringify(d).slice(0, 150));
+    return { text: (d.candidates?.[0]?.content?.parts ?? []).filter((p: Any) => !p.thought).map((p: Any) => p.text ?? "").join(""), ms: Date.now() - t0, think: d.usageMetadata?.thoughtsTokenCount ?? 0, out: d.usageMetadata?.candidatesTokenCount ?? 0 };
+  };
+  const REGLE = "Base-toi UNIQUEMENT sur le cours fourni. N'invente rien et n'ajoute aucune connaissance extérieure : si une information n'est pas dans le cours, ne l'écris pas.";
+  const FORMULES = "FORMULES : écris toute formule en LaTeX entre $…$. Dans du JSON, double chaque barre oblique inverse.";
+  const LV = ["low", "medium", "high"];
+  const norm = (t: unknown) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const fits = (q: unknown, pn: string) => { const w = norm(q).split(" ").filter(Boolean); if (w.length < 3) return false; if (pn.includes(w.join(" "))) return true; let h = 0, t = 0; for (let i = 0; i + 3 <= w.length; i++) { t++; if (pn.includes(w.slice(i, i + 3).join(" "))) h++; } return t > 0 && h / t >= 0.7; };
+  const jparse = (t: string) => { const c = t.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim(); try { return JSON.parse(c); } catch (_) { return JSON.parse(c.replace(/\\(?![\\"\/bfnrtu])/g, "\\\\")); } };
+  if (body.kind === "read") {
+    const { data: list } = await admin.storage.from("cours").list(`${body.user}/${body.chapter}`, { limit: 100 });
+    const names = (list ?? []).map((o: Any) => o.name).sort(), pick = (body.pages as number[]).map((i) => names[i]).filter(Boolean);
+    const imgs = await Promise.all(pick.map(async (n: string) => { const dl = await admin.storage.from("cours").download(`${body.user}/${body.chapter}/${n}`); const b = new Uint8Array(await dl.data!.arrayBuffer()); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return { inlineData: { mimeType: "image/jpeg", data: btoa(s) } }; }));
+    const LECTURE = "Transcris fidèlement et INTÉGRALEMENT le contenu de ces pages de cours, dans l'ordre, en texte : chaque titre, paragraphe, encadré, légende et tableau, sans sauter aucune page ni aucune section. Décris en une ou deux phrases chaque schéma ou graphique. Écris les formules en LaTeX entre $…$. N'ajoute rien, ne résume pas, ne corrige pas le contenu. " + REGLE + " Sépare les pages par une ligne [[PAGE]]. CAHIER ÉCRIT À LA MAIN : lis lettre par lettre. Ne complète JAMAIS un mot, un nombre, une unité ou une formule à partir de ce que tu sais du sujet : écris seulement ce qui est réellement écrit. Si un mot est vraiment illisible, écris [illisible]. " + FORMULES;
+    const res = await Promise.all(LV.map(async (l) => { try { return { l, ...(await gen([{ text: LECTURE }, ...imgs], l, false)) }; } catch (e) { return { l, text: "", ms: 0, think: 0, out: 0, err: String((e as Error).message) }; } }));
+    const order = [2, 0, 1]; // ordre de présentation au juge, mélangé
+    const jp = [{ text: "Voici les photos de pages de cours, puis 3 transcriptions A, B, C. Compare CHAQUE transcription aux photos, mot à mot. Pour chacune, compte : \"fausses\" = mots, nombres, signes, unités ou formules lus de travers ou inventés (qui ne sont pas sur la photo) ; \"omis\" = passages ou lignes oubliés ; \"illisibles\" = nombre de [illisible] alors que le texte est en fait lisible sur la photo. Sois strict et précis. Réponds en JSON : {\"A\":{\"fausses\":0,\"omis\":0,\"illisibles\":0},\"B\":{...},\"C\":{...}}" }, ...imgs, ...order.map((k, i) => ({ text: `\n=== Transcription ${"ABC"[i]} ===\n${res[k].text}` }))];
+    const j = jparse((await gen(jp, "high", true)).text);
+    const out: Any = { pages: pick.length };
+    order.forEach((k, i) => { const r = res[k], jj = j["ABC"[i]] ?? {}; out[r.l] = { ms: r.ms, pensee: r.think, car: r.text.length, illisibles: (r.text.match(/\[illisible\]/gi) || []).length, fausses: jj.fausses, omis: jj.omis, illisiblesAbusifs: jj.illisibles, err: (r as Any).err }; });
+    return out;
+  }
+  if (body.kind === "cards") {
+    const { data: src } = await admin.from("sources").select("extracted_text").eq("chapter_id", body.chapter).order("created_at");
+    const text = (src ?? []).map((r: Any) => r.extracted_text).join("\n\n").slice(0, Number(body.max) || 30000), pn = norm(text), n = Number(body.n) || 30;
+    const P = `Voici le cours :\n<<<\n${text}\n>>>\n\n${REGLE}\nRéponds en JSON strict : {"cards":[{"front":"question courte","back":"réponse courte et exacte","source_quote":"phrase EXACTE du cours qui justifie la réponse, 200 caractères max"}]}\nCrée au maximum ${n} cartes en couvrant tout le cours. Une carte = une seule notion. Aucune carte sans source_quote tirée mot pour mot du cours. Ne crée AUCUNE carte sur un passage dont le sens n'est pas sûr. ${FORMULES}`;
+    const res = await Promise.all(LV.map(async (l) => { try { const g = await gen([{ text: P }], l, true); return { l, ...g, cards: (jparse(g.text).cards ?? []).filter((c: Any) => c && c.front && c.back) }; } catch (e) { return { l, text: "", ms: 0, think: 0, out: 0, cards: [], err: String((e as Error).message) }; } }));
+    const judged = await Promise.all(res.map(async (r) => { if (!r.cards.length) return {}; try { const jp = `Voici un cours puis des cartes de révision faites à partir de lui.\n<<<\n${text}\n>>>\n\nCartes :\n${JSON.stringify(r.cards.map((c: Any, i: number) => ({ i, front: c.front, back: c.back })))}\n\nPour chaque carte, juge si la réponse (back) est ENTIÈREMENT exacte ET justifiée par le cours (rien d'inventé, aucun chiffre ou terme faux). Réponds en JSON : {"fausses":[numéros des cartes fausses ou inventées],"imprecises":[numéros des cartes vagues, ambiguës ou mal posées],"importantes_oubliees":nombre de notions clés du cours que ces cartes ne couvrent pas (0 à 10)}`; return jparse((await gen([{ text: jp }], "high", true)).text); } catch (_) { return {}; } }));
+    const out: Any = { caracteresCours: text.length };
+    res.forEach((r, i) => { const ok = r.cards.filter((c: Any) => fits(c.source_quote, pn)).length, dup = r.cards.length - new Set(r.cards.map((c: Any) => norm(c.front))).size; out[r.l] = { ms: r.ms, pensee: r.think, cartes: r.cards.length, citationsExactes: ok, doublons: dup, fausses: (judged[i].fausses ?? []).length, imprecises: (judged[i].imprecises ?? []).length, notionsOubliees: judged[i].importantes_oubliees, err: (r as Any).err }; });
+    return out;
+  }
+  return { error: "kind inconnu" };
+}
 async function modelTest(models: string[]) {
   const raw = Deno.env.get("GCP_SERVICE_ACCOUNT_JSON");
   if (!raw) return { error: "GCP_SERVICE_ACCOUNT_JSON absent" };
@@ -344,6 +391,7 @@ Deno.serve(async (req) => {
   // { action: "sign", paths: [...] } : liens temporaires (10 min) vers des pages de cours, pour relire un schéma à l'œil.
   if (body.action === "sign") { for (const p of (body.paths ?? []).slice(0, 20)) { const { data: u } = await admin.storage.from("cours").createSignedUrl(String(p), 600); console.log("sign " + p + " " + (u?.signedUrl ?? "")); } return J({ ok: true }); }
   if (body.action === "think_bench") { const r = await thinkBench(String(body.model ?? MODEL), (body.levels ?? ["low"]).map(String).slice(0, 2), Math.min(3, Number(body.runs) || 2)); console.log("think_bench " + JSON.stringify(r)); return J(r); }
+  if (body.action === "course_bench") { const r = await courseBench(body); console.log("course_bench " + JSON.stringify(r)); return J(r); }
   if (body.action === "model_test") { const r = await modelTest((body.models ?? []).map(String).slice(0, 3)); console.log("model_test " + JSON.stringify(r)); return J(r); }
   if (body.action === "schema_recheck") {
     const r = await schemaRecheck(Number.isInteger(body.only) ? body.only : -1, !!body.dry, Number.isInteger(body.to) ? body.to : undefined);
