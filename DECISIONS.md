@@ -744,3 +744,11 @@ Le créateur a choisi les propositions A pour les trois écrans.
 - loadAll : la synchro des réglages (kvPull) part en même temps que les requêtes de données au lieu d'après.
 - Edge studio : quota + chapitres + classe lus en parallèle pour le Prof ; classe lue en même temps que le chapitre à chaque étape d'import ; un seul échange de jeton Google quand plusieurs lectures démarrent ensemble.
 - Volontairement NON fait : lancer l'IA à l'import (l'élève doit pouvoir retirer un mauvais fichier avant « envoyer à l'IA »), baisser le niveau de réflexion (« medium » minimum, choix du créateur).
+
+## 23 déc. 2026 — Niveaux de réflexion de Helium : on garde « medium »
+Bancs d'essai réels (diag : think_bench, course_bench), sur Helium, avec les cours de Déborah (photos de cahier, SVT, physique-chimie) :
+- 8 problèmes de lycée vérifiables : 16/16 à minimal, low, medium et high (3,2 s, 4,4 s, 4,5 s en moyenne pour low, medium, high). Trop facile pour départager.
+- Cartes (2 chapitres de 20 000 à 24 000 caractères) : 0 carte fausse et 100 % de citations exactes à tous les niveaux. low : 11 à 16 s mais 20 à 28 cartes ; medium : 32 à 36 s, 27 à 30 cartes ; high : 57 à 93 s, 30 cartes.
+- Lecture de photos manuscrites : pas de supériorité mesurable de high (5 puis 1 erreur sur les mêmes pages, bruit du juge) pour 2 à 3 fois plus de temps ; medium a une fois marqué 23 passages « illisible » à tort (rattrapé par la passe de déchiffrage).
+- Décision : medium partout (inchangé). high pas rentable ; low pour les cartes = environ 2 fois plus rapide mais 10 à 30 % de cartes en moins, donc pas activé.
+- À retenir : lancer ces bancs avec peu de photos à la fois (au-delà, WORKER_RESOURCE_LIMIT ou dépassement de délai).
