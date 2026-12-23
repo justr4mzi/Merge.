@@ -12,6 +12,7 @@
     await flushQueue();
     const uid = state.user.id; const since = new Date(); since.setDate(since.getDate() - 120);
     const allCards = async (cols) => { const out = []; for (let from = 0; ; from += 1000) { const r = await sb.from("cards").select(cols).eq("user_id", uid).order("created_at").range(from, from + 999); if (r.error) return r; out.push(...(r.data || [])); if ((r.data || []).length < 1000) return { data: out, error: null }; } };
+    const kvP = kvPull().catch(() => {}); // lancé en même temps que le reste : on n'attend plus l'un après l'autre
     let [p, s, c, k, ss, g] = await Promise.all([
       sb.from("profiles").select("*").eq("user_id", uid).maybeSingle(),
       sb.from("subjects").select("*").eq("archived", false).eq("user_id", uid).order("created_at"),
@@ -29,7 +30,7 @@
     state.chapters = state.chapters.filter(c => state.subjects.some(x => x.id === c.subject_id));
     state.cards = (k.data || []).filter(c => state.chapters.some(x => x.id === c.chapter_id));
     state.offline = false;
-    try { await kvPull(); } catch (e) { /* synchronisation au prochain passage */ }
+    await kvP;
     try { await ctrlSync(true); } catch (e) { /* refait au prochain chargement */ }
     try { seasonReset(); } catch (e) { /* refait au prochain chargement */ }
     safeSet("merge.cache." + uid, JSON.stringify({ profile: state.profile, subjects: state.subjects, groups: state.groups, chapters: state.chapters, cards: state.cards, sessions: state.sessions, legacy: state.legacy }));

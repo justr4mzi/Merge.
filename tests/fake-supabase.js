@@ -68,7 +68,7 @@
       if (this.one) { if (!out.length) return this.one === "single" ? err("no rows") : { data: null, error: null }; return { data: out[0], error: null }; }
       return { data: out, error: null };
     }
-    then(a, b) { return new Promise(r => setTimeout(() => r(this.run()), 5)).then(a, b); }
+    then(a, b) { return new Promise(r => setTimeout(() => r(this.run()), window.__slowQ || 5)).then(a, b); }
   }
 
   // ----- IA simulée -----

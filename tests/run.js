@@ -1203,6 +1203,28 @@ async function rappels(browser) {
 }
 
 // Mises à jour : le service worker demande toujours la dernière version au serveur (cache: "no-cache") et l'appli marche hors ligne.
+async function demarrage(browser) {
+  // Démarrage rapide (23 déc.) : l'accueil s'affiche tout de suite depuis les données gardées sur l'appareil, sans attendre le serveur ;
+  // la police Inter vient de l'appli (plus de requête vers Google) ; les données fraîches arrivent ensuite sans rien casser.
+  const tag = "démarrage", page = await open(browser, { w: 390, h: 844, theme: "dark" });
+  const ext = []; page.on("request", r => { if (/fonts\.(googleapis|gstatic)\.com/.test(r.url())) ext.push(r.url()); });
+  await page.waitForSelector(".tabs:not([hidden])", { timeout: 8000 }).catch(() => {});
+  await page.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith("merge.cache.")), null, { timeout: 8000 }).catch(() => {});
+  ok(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith("merge.cache."))), tag + " : les données sont gardées sur l'appareil");
+  await page.addInitScript(() => { window.__slowQ = 2500; });
+  const t0 = Date.now(); await page.reload();
+  await page.waitForSelector(".tabs:not([hidden])", { timeout: 1800 }).catch(() => {});
+  const fast = Date.now() - t0, shown = await page.evaluate(() => !!document.querySelector(".tabs:not([hidden])") && document.querySelector("#app").innerText.length > 40);
+  ok(shown, tag + " : l'accueil s'affiche avant la réponse du serveur (" + fast + " ms, serveur à 2,5 s)", await page.evaluate(() => document.querySelector("#app").innerText.slice(0, 120)));
+  await page.waitForTimeout(3500);
+  ok(await page.evaluate(() => !document.querySelector(".err") && document.querySelector("#app").innerText.length > 40), tag + " : les données fraîches arrivent sans erreur");
+  const font = await page.evaluate(() => document.fonts.ready.then(() => [...document.fonts].filter(f => f.family.includes("Inter") && f.status === "loaded").length));
+  ok(font >= 1, tag + " : la police Inter de l'appli est chargée (" + font + ")");
+  ok(!ext.length, tag + " : aucune requête vers les serveurs de polices Google", ext.join(" | "));
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  ok(!/rel="preload" href="js\/app\.js"/.test(html) && /<script defer src="js\/app\.min\.js">/.test(html), tag + " : pas de préchargement inutile, scripts en defer");
+  ok(!page.errors.length, tag + " : aucune erreur JavaScript", page.errors.slice(0, 3).join(" | ")); await page.context().close();
+}
 async function majSw(browser) {
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 } }), page = await ctx.newPage(); page.errors = [];
   page.on("pageerror", e => page.errors.push(String(e)));
@@ -2385,7 +2407,7 @@ let BASE;
   try {
     const only = process.env.ONLY ? process.env.ONLY.split(",") : null, want = n => only ? only.includes(n) : n !== "chasse" && n !== "apercu";
     if (want("sweep")) await Promise.all([[390, 844, "light"], [390, 844, "dark"], [1280, 800, "light"], [1280, 800, "dark"]].map(([w, h, theme]) => sweep(browser, w, h, theme)));
-    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, fichiersChap, profDirect, profClavier, ficheA4, profSync, menusPartout, accueilV2, icones, edtReprise, audit, chasse };
+    const SUITES = { apercu, resumeAudio, chapRepos, impAnnule, ecouterPerso, roueBoutique, profRiche, profFichier, profSchemas, schemaPlat, ongletRetour, paris, adminPage, schemasAnciens, cartesFormules, chronoBlanc, plusOptions, refonte, multiImport, demarrage, majSw, profPc, importRelance, importEta, schemasServeur, schemasCartes, flows, v7, v8, v10, sync, formules, interro, sup, musique, chapitre, tempsEcran, melange, recherche, horsligne, recompenses, edt, methodeBac, partage, petitEcran, voixMerge, retourFlottant, corbeille, vitesse, redressement, imageCarte, animations, fenetres, rappels, matieresTactile, nomAuto, annulerCarte, leurres, iphoneAppli, semaine, duoLien, pomodoroReglable, boutique, controleChapitres, boutiqueV2, genially, corbeillePartout, saison, revisionControle, journee, exos, progresClean, planningPlus, dicteeDirect, fichiersChap, profDirect, profClavier, ficheA4, profSync, menusPartout, accueilV2, icones, edtReprise, audit, chasse };
     const todo = Object.entries(SUITES).filter(([n]) => want(n)), jobs = Math.max(1, +(process.env.JOBS || 4));
     let idx = 0;
     await Promise.all(Array.from({ length: Math.min(jobs, todo.length) }, async () => { while (idx < todo.length) { const [, f] = todo[idx++]; await f(browser); } }));

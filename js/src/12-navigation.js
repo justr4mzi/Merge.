@@ -86,6 +86,20 @@
       const { data, error } = await sb.auth.getSession();
       if (error) throw error;
       state.user = data.session ? data.session.user : null;
+      // Accueil immédiat : on affiche d'abord les données gardées sur l'appareil, puis on les rafraîchit en arrière-plan.
+      let fast = false;
+      if (state.user && !location.hash.replace("#", "").match(/^(chapitre|import|exo|prof|quiz|revision|session)/)) { try { fast = loadCache() && !!(state.profile && state.profile.onboarded_at); } catch (e) { fast = false; } }
+      if (fast) {
+        state.offline = false; try { applyRewards(); } catch (e) { /* appliqué après la synchro */ }
+        route();
+        const h = location.hash;
+        loadAll().then(() => {
+          const LIST = /^#?(accueil|matieres|calendrier|progres|perso)?$/;
+          if (location.hash === h && LIST.test(h) && !document.getElementById("sheet") && !Object.values(IMPORTS).some(d => d.busy)) route();
+          if (state.profile && state.profile.onboarded_at) resumeJobs();
+        }).catch(e => { console.error(e); state.offline = true; });
+        return;
+      }
       if (state.user) await loadAll();
       route();
       if (state.user && state.profile && state.profile.onboarded_at) resumeJobs();
