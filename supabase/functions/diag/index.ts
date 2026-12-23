@@ -240,6 +240,46 @@ function cleanFrame(raw: unknown) {
 
 // { action: "model_test", models: ["gemini-4-hydrogen", "gemini-helium"] } (23 déc.) : même batterie de tests réels pour chaque modèle, sans rien changer
 // en production : JSON avec les 3 niveaux de réflexion, « minimal », antislash et retours à la ligne dans le JSON, recherche Google, SSE, image.
+
+// { action: "think_bench", model: "gemini-helium", levels: ["low"], runs: 2 } (23 déc.) : 8 problèmes à réponse vérifiable, posés à chaque niveau de réflexion.
+async function thinkBench(model: string, levels: string[], runs: number) {
+  const raw = Deno.env.get("GCP_SERVICE_ACCOUNT_JSON");
+  if (!raw) return { error: "GCP_SERVICE_ACCOUNT_JSON absent" };
+  const sa = JSON.parse(raw), token = await accessToken(sa);
+  const host = LOCATION === "global" ? "aiplatform.googleapis.com" : `${LOCATION}-aiplatform.googleapis.com`;
+  const url = `https://${host}/v1/projects/${sa.project_id}/locations/${LOCATION}/publishers/google/models/${model}:generateContent`;
+  const Q: [string, string, number][] = [
+    ["multiples", "Combien d'entiers entre 1 et 1000 inclus sont divisibles par 3 ou par 5, mais pas par 15 ?", 401],
+    ["vitesse", "Un trajet aller se fait à 60 km/h, le retour (même route) à 90 km/h. Quelle est la vitesse moyenne sur l'aller-retour, en km/h ?", 72],
+    ["soeurs", "Alice a 3 frères et 2 sœurs. Combien de sœurs a l'un des frères d'Alice ?", 3],
+    ["derivee", "Soit f(x) = x^x pour x > 0. Donne f'(2) avec 2 décimales.", 6.77],
+    ["chimie", "Quelle masse de NaCl (M = 58,5 g/mol) faut-il dissoudre pour obtenir 250 mL de solution à 0,20 mol/L ? Réponds en grammes avec 3 décimales.", 2.925],
+    ["proba", "On lance 4 dés équilibrés à 6 faces. Probabilité d'obtenir exactement deux 6 ? Réponds en décimal avec 4 décimales.", 0.1157],
+    ["suite", "u0 = 1 et u(n+1) = 2·u(n) + 3. Donne u10.", 4093],
+    ["batte", "Une batte et une balle coûtent 1,10 € ensemble. La batte coûte 1 € de plus que la balle. Prix de la balle en centimes ?", 5],
+  ];
+  const out: Any = { model };
+  for (const lvl of levels) {
+    const jobs: Promise<Any>[] = [];
+    for (let k = 0; k < runs; k++) for (const [id, q, ans] of Q) jobs.push((async () => {
+      const t0 = Date.now();
+      try {
+        const res = await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, signal: AbortSignal.timeout(100000),
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: q + "\nTermine par une dernière ligne exactement de la forme RESULTAT: <nombre>" }] }], generationConfig: { temperature: 0.2, thinkingConfig: { thinkingLevel: lvl } } }) });
+        const d = await res.json(); if (!res.ok) return { id, err: res.status };
+        const t = (d.candidates?.[0]?.content?.parts ?? []).filter((p: Any) => !p.thought).map((p: Any) => p.text ?? "").join("");
+        const m = t.match(/RESULTAT\s*:\s*([-0-9.,]+)/i); const v = m ? parseFloat(m[1].replace(",", ".")) : NaN;
+        return { id, ok: Math.abs(v - ans) <= Math.max(0.006, Math.abs(ans) * 0.0005), v, ms: Date.now() - t0, think: d.usageMetadata?.thoughtsTokenCount ?? 0 };
+      } catch (e) { return { id, err: String((e as Error).message).slice(0, 80) }; }
+    })());
+    const r = await Promise.all(jobs), good = r.filter((x) => !x.err);
+    out[lvl] = { justes: r.filter((x) => x.ok).length + "/" + r.length, erreurs: r.filter((x) => x.err).length,
+      msMoyen: Math.round(good.reduce((a, x) => a + x.ms, 0) / Math.max(1, good.length)), msMax: Math.max(0, ...good.map((x) => x.ms)),
+      penseeMoy: Math.round(good.reduce((a, x) => a + x.think, 0) / Math.max(1, good.length)),
+      rates: r.filter((x) => !x.ok).map((x) => x.id + (x.err ? ":err" + x.err : ":" + x.v)) };
+  }
+  return out;
+}
 async function modelTest(models: string[]) {
   const raw = Deno.env.get("GCP_SERVICE_ACCOUNT_JSON");
   if (!raw) return { error: "GCP_SERVICE_ACCOUNT_JSON absent" };
@@ -303,6 +343,7 @@ Deno.serve(async (req) => {
   const body = await req.json();
   // { action: "sign", paths: [...] } : liens temporaires (10 min) vers des pages de cours, pour relire un schéma à l'œil.
   if (body.action === "sign") { for (const p of (body.paths ?? []).slice(0, 20)) { const { data: u } = await admin.storage.from("cours").createSignedUrl(String(p), 600); console.log("sign " + p + " " + (u?.signedUrl ?? "")); } return J({ ok: true }); }
+  if (body.action === "think_bench") { const r = await thinkBench(String(body.model ?? MODEL), (body.levels ?? ["low"]).map(String).slice(0, 2), Math.min(3, Number(body.runs) || 2)); console.log("think_bench " + JSON.stringify(r)); return J(r); }
   if (body.action === "model_test") { const r = await modelTest((body.models ?? []).map(String).slice(0, 3)); console.log("model_test " + JSON.stringify(r)); return J(r); }
   if (body.action === "schema_recheck") {
     const r = await schemaRecheck(Number.isInteger(body.only) ? body.only : -1, !!body.dry, Number.isInteger(body.to) ? body.to : undefined);
