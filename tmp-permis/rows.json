@@ -1,0 +1,1023 @@
+[
+{
+"n": 2,
+"nums": [
+2
+],
+"zone": "ext",
+"old": true,
+"img": "img/002.jpg",
+"q1": "Montrez où s'effectue le remplissage du produit lave-glace.",
+"a1": "Le candidat ouvre le capot et montre le bocal. Si le candidat a des difficultés à l'ouvrir, l'accompagnateur peut lui indiquer comment procéder.",
+"q2": "Pourquoi est-il préférable d'utiliser un liquide lave-glace spécial en hiver ?",
+"a2": "Pour éviter le gel du liquide.",
+"q3": "Quels comportements adopter en cas de diffusion du signal d'alerte du Système d'Alerte et d'Information des Populations (SAIP) ?",
+"a3": "Se mettre en sécurité. S'informer grâce aux médias et sites internet des autorités dès que leur consultation est possible. Respecter les consignes des autorités."
+},
+{
+"n": 6,
+"nums": [
+6
+],
+"zone": "ext",
+"old": true,
+"img": "img/006.jpg",
+"q1": "Vérifiez l'état et la propreté des plaques d'immatriculation.",
+"a1": "Vérification des plaques à l'avant et à l'arrière, propres, lisibles et en bon état (toute anomalie doit être signalée).",
+"q2": "Quelles sont les précautions à prendre en cas d'installation d'un porte-vélo ?",
+"a2": "La plaque d'immatriculation et les feux doivent être visibles.",
+"q3": "Qu'est-ce qu'une perte de connaissance ?",
+"a3": "C'est lorsque la victime ne répond pas et ne réagit pas, mais respire."
+},
+{
+"n": 9,
+"nums": [
+9
+],
+"zone": "int",
+"old": true,
+"img": "img/009.jpg",
+"q1": "Vérifiez la présence du certificat d'immatriculation du véhicule (ou carte grise).",
+"a1": "Se trouve généralement dans la boîte à gants (la photocopie est acceptée).",
+"q2": "Quels sont les deux autres documents obligatoires à présenter en cas de contrôle par les forces de l'ordre ?",
+"a2": "- L'attestation d'assurance\n- Le permis de conduire",
+"q3": "Pourquoi l'alerte auprès des services de secours doit-elle être rapide et précise ?",
+"a3": "Pour permettre aux services de secours d'apporter les moyens adaptés aux victimes dans le délai le plus court."
+},
+{
+"n": 10,
+"nums": [
+10
+],
+"zone": "ext",
+"old": true,
+"img": "img/010.jpg",
+"q1": "Contrôlez l'état de tous les balais d'essuie-glace du véhicule.",
+"a1": "Prendre les balais d'essuie-glace dans les mains et vérifier son état.",
+"q2": "Quel est le risque de circuler avec des balais d'essuie-glace défectueux ?",
+"a2": "Une mauvaise visibilité en cas d'intempéries.",
+"q3": "Quels sont les numéros d'urgence à composer ?",
+"a3": "- Le 18, numéro d'appel des sapeurs-pompiers ;\n- Le 15, numéro d'appel des SAMU\n- Le 112, numéro de téléphone réservé aux appels d'urgence et valide dans l'ensemble de l'Union européenne."
+},
+{
+"n": 11,
+"nums": [
+11
+],
+"zone": "int",
+"old": true,
+"img": "img/011.jpg",
+"q1": "Montrez l'indicateur du niveau de carburant.",
+"a1": "",
+"q2": "Quelles sont les précautions à prendre lors du remplissage du réservoir ?",
+"a2": "Arrêter le moteur, ne pas fumer, ne pas téléphoner.",
+"q3": "Quels comportements adopter en présence d'une victime qui ne répond pas et ne réagit pas, mais respire ?",
+"a3": "La placer en position stable sur le côté ou position latérale de sécurité. Alerter les secours. Surveiller la respiration de la victime jusqu'à l'arrivée des secours."
+},
+{
+"n": 12,
+"nums": [
+12
+],
+"zone": "ext",
+"old": true,
+"img": "img/012.jpg",
+"q1": "Montrez où s'effectue le remplissage du liquide de refroidissement.",
+"a1": "",
+"q2": "Quel est le danger si l'on complète le niveau du liquide lorsque le moteur est chaud ?",
+"a2": "Un risque de brûlure.",
+"q3": "Comment arrêter une hémorragie ?",
+"a3": "En appuyant fortement sur l'endroit qui saigne avec les doigts ou avec la paume de la main, en mettant un tissu propre sur la plaie."
+},
+{
+"n": 16,
+"nums": [
+16
+],
+"zone": "ext",
+"old": true,
+"img": null,
+"q1": "Contrôlez l'état, la propreté et le fonctionnement du ou des feux de brouillard arrière.",
+"a1": "Allumer les feux : propres en bon état de fonctionnement (toute anomalie doit être signalée).",
+"q2": "Dans quel cas les utilise-t-on ?",
+"a2": "Par temps de brouillard et neige.",
+"q3": "Par quels moyens doit être réalisée l'alerte des secours ?",
+"a3": "L'alerte doit être donnée à l'aide d'un téléphone portable ou, à défaut, d'un téléphone fixe ou d'une borne d'appel d'urgence."
+},
+{
+"n": 19,
+"nums": [
+19
+],
+"zone": "int",
+"old": true,
+"img": "img/019.jpg",
+"q1": "Montrez la commande de réglage du volant.",
+"a1": "Le candidat montre l'emplacement (il ne lui est pas demandé de changer son réglage).",
+"q2": "Pourquoi est-il important de bien régler son volant ? Citez deux exemples",
+"a2": "- Le confort de conduite ;\n- l'accessibilité aux commandes ;\n- la visibilité du tableau de bord ;\n- l'efficacité des airbags.",
+"q3": "Dans quelle situation peut-on déplacer une victime ?",
+"a3": "En présence d'un danger réel, immédiat, non contrôlable. Le déplacement de la victime doit rester exceptionnel."
+},
+{
+"n": 20,
+"nums": [
+20
+],
+"zone": "ext",
+"old": true,
+"img": null,
+"q1": "Contrôlez l'état, la propreté et le fonctionnement des feux de route.",
+"a1": "Allumer les feux de route, propres en bon état de fonctionnement (toute anomalie doit être signalée).",
+"q2": "Citez un cas d'utilisation de l'appel lumineux.",
+"a2": "- Pour avertir de son approche ;\n- en cas de danger ;\n- à la place de l'avertisseur sonore.",
+"q3": "En cas de panne ou d'accident, quel équipement de sécurité doit être porté avant de quitter le véhicule ?",
+"a3": "Il faut porter le gilet de haute visibilité avant de sortir du véhicule."
+},
+{
+"n": 23,
+"nums": [
+23
+],
+"zone": "int",
+"old": true,
+"img": "img/023.jpg",
+"q1": "Montrez le voyant d'alerte signalant un défaut de batterie.",
+"a1": "Mettre le contact et montrer le voyant correspondant sur le tableau de bord.",
+"q2": "Qu'est-ce qui peut provoquer la décharge de la batterie, moteur éteint ?",
+"a2": "Les feux ou accessoires électriques en fonctionnement.",
+"q3": "À partir de quel âge peut-on suivre une formation aux premiers secours ?",
+"a3": "À partir de 10 ans."
+},
+{
+"n": 24,
+"nums": [
+24
+],
+"zone": "ext",
+"old": true,
+"img": "img/024.jpg",
+"q1": "Montrez l'emplacement de la batterie du véhicule",
+"a1": "Le candidat ouvre le capot et montre la batterie",
+"q2": "Quelle est la solution en cas de panne de batterie pour démarrer le véhicule sans le déplacer ?",
+"a2": "Brancher une deuxième batterie en parallèle (ou les « + » ensemble et les « - » ensemble) ou la remplacer.",
+"q3": "Pourquoi faut-il pratiquer immédiatement une réanimation cardio-pulmonaire sur une victime en arrêt cardiaque ?",
+"a3": "Car les lésions du cerveau surviennent dès les premières minutes."
+},
+{
+"n": 25,
+"nums": [
+25
+],
+"zone": "int",
+"old": true,
+"img": "img/025.jpg",
+"q1": "De quelle couleur est le voyant qui indique une défaillance du système de freinage ?",
+"a1": "Mettre le contact et montrer le voyant correspondant sur le tableau de bord.",
+"q2": "Quel est le risque de circuler avec un frein de parking mal desserré ?",
+"a2": "Une dégradation du système de freinage.",
+"q3": "Hors autoroute ou endroit dangereux, en cas de panne ou d'accident, où doit être placé le triangle de pré-signalisation ?",
+"a3": "Le triangle de pré-signalisation doit être placé à une distance d'environ 30 m de la panne ou de l'accident, ou avant un virage, ou un sommet de côte."
+},
+{
+"n": 28,
+"nums": [
+28
+],
+"zone": "ext",
+"old": true,
+"img": null,
+"q1": "Vérifiez l'état et la propreté des dispositifs réfléchissants.",
+"a1": "Vérification des dispositifs, propres et en bon état (toute anomalie doit être signalée).",
+"q2": "Quelle est l'utilité des dispositifs réfléchissants ?",
+"a2": "Rendre le véhicule visible la nuit.",
+"q3": "À quel moment pouvez-vous mettre fin à un appel avec les secours ?",
+"a3": "Uniquement lorsque notre correspondant nous invite à le faire."
+},
+{
+"n": 29,
+"nums": [
+29
+],
+"zone": "int",
+"old": true,
+"img": "img/029.jpg",
+"q1": "Montrez le voyant signalant la mauvaise fermeture d'une portière.",
+"a1": "",
+"q2": "Quelle précaution dois-je prendre pour que les enfants installés à l'arrière ne puissent pas ouvrir leur portière ?",
+"a2": "Actionner la sécurité enfant sur les deux portières arrière.",
+"q3": "Citez les trois manières d'évaluer l'état de conscience d'une victime.",
+"a3": "- Lui poser des questions simples : “comment ça va ?”, “vous m'entendez ?” ;\n- Lui secouer doucement les épaules ;\n- Lui prendre la main en lui demandant d'exécuter un geste simple “serrez-moi la main”."
+},
+{
+"n": 30,
+"nums": [
+30
+],
+"zone": "ext",
+"old": true,
+"img": null,
+"q1": "Contrôlez l'état, la propreté et le fonctionnement des feux de position à l'avant et à l'arrière du véhicule.",
+"a1": "Vérification des feux, propres en bon état de fonctionnement (toute anomalie doit être signalée).",
+"q2": "Par temps clair, à quelle distance doivent-ils être visibles ?",
+"a2": "À 150 mètres",
+"q3": "Quels sont les risques pour une personne en perte de connaissance qui est allongée sur le dos ?",
+"a3": "L'arrêt respiratoire et l'arrêt cardiaque."
+},
+{
+"n": 33,
+"nums": [
+33
+],
+"zone": "int",
+"old": true,
+"img": "img/033.jpg",
+"q1": "Montrez la commande permettant d'actionner le régulateur de vitesse.",
+"a1": "",
+"q2": "Sans actionner la commande du régulateur, comment le désactiver rapidement ?",
+"a2": "En appuyant sur la pédale de frein ou d'embrayage.",
+"q3": "Sur autoroute, comment indiquer avec précision les lieux de l'accident depuis un téléphone portable ?",
+"a3": "En indiquant le numéro de l'autoroute, le sens de circulation et le point kilométrique."
+},
+{
+"n": 34,
+"nums": [
+34
+],
+"zone": "ext",
+"old": true,
+"img": "img/034.jpg",
+"q1": "Ouvrez la trappe à carburant et/ou vérifiez la bonne fermeture du bouchon.",
+"a1": "",
+"q2": "Quelles sont les précautions à prendre lors du remplissage du réservoir de carburant ?",
+"a2": "Arrêter le moteur, ne pas fumer, ne pas téléphoner.",
+"q3": "Pourquoi l'alerte auprès des services de secours doit-elle être rapide et précise ?",
+"a3": "Pour permettre aux services de secours d'apporter les moyens adaptés aux victimes dans le délai le plus court."
+},
+{
+"n": 35,
+"nums": [
+35
+],
+"zone": "int",
+"old": true,
+"img": "img/035.jpg",
+"q1": "Sans l'actionner, montrez la commande de l'avertisseur sonore.",
+"a1": "",
+"q2": "Dans quel cas peut-on utiliser l'avertisseur sonore en agglomération ?",
+"a2": "En cas de danger immédiat.",
+"q3": "Pourquoi ne faut-il pas laisser une personne en perte de connaissance allongée sur le dos ?",
+"a3": "Car elle risque un étouffement par des liquides présents dans la gorge et la chute de la langue en arrière."
+},
+{
+"n": 36,
+"nums": [
+36
+],
+"zone": "ext",
+"old": true,
+"img": "img/036.jpg",
+"q1": "Montrez où s'effectue le remplissage de l'huile moteur.",
+"a1": "Le candidat ouvre le capot et montre le bouchon de remplissage.",
+"q2": "Quel est le risque d'un manque d'huile moteur ?",
+"a2": "Un risque de détérioration ou de casse du moteur.",
+"q3": "L'utilisation d'un Défibrillateur Automatisé (DAE) sur une victime qui n'est pas en arrêt cardiaque présente-t-elle un risque ?",
+"a3": "Non, car le défibrillateur se déclenche uniquement quand la victime est en arrêt cardiaque."
+},
+{
+"n": 40,
+"nums": [
+40
+],
+"zone": "ext",
+"old": true,
+"img": "img/040.jpg",
+"q1": "Vérifiez le fonctionnement de l'éclairage de la plaque d'immatriculation à l'arrière.",
+"a1": "En bon état, propre et lisible (toute anomalie doit être signalée).",
+"q2": "Un défaut d'éclairage de la plaque d'immatriculation lors du contrôle technique entraîne-t-il une contre-visite ?",
+"a2": "Oui.",
+"q3": "Quelles sont les trois informations à transmettre aux services de secours ?",
+"a3": "Le numéro de téléphone à partir duquel l'appel est émis, la nature et la localisation la plus précise du problème."
+},
+{
+"n": 41,
+"nums": [
+41
+],
+"zone": "int",
+"old": true,
+"img": "img/041.jpg",
+"q1": "Vérifiez la présence de l'attestation d'assurance du véhicule et de sa vignette sur le pare-brise.",
+"a1": "Se trouve généralement dans la boîte à gants.",
+"q2": "Quels sont les deux autres documents obligatoires à présenter en cas de contrôle par les forces de l'ordre ?",
+"a2": "- Le certificat d'immatriculation (Le terme « carte grise » est accepté) ;\n- Le permis de conduire.",
+"q3": "Quels sont les risques pour une personne victime d'une hémorragie ?",
+"a3": "Entraîner pour la victime une détresse circulatoire ou un arrêt cardiaque."
+},
+{
+"n": 44,
+"nums": [
+44
+],
+"zone": "ext",
+"old": true,
+"img": null,
+"q1": "Avec l'assistance de l'accompagnateur, contrôlez l'état, la propreté et le fonctionnement du ou des feux de recul.",
+"a1": "Demander à votre accompagnateur d'enclencher la marche arrière : propres en bon état de fonctionnement (toute anomalie doit être signalée).",
+"q2": "Quelles sont les deux utilités des feux de recul ?",
+"a2": "Éclairer la zone de recul la nuit. Avertir les autres usagers de la manœuvre.",
+"q3": "Qu'est-ce qu'un défibrillateur automatisé externe (DAE) ?",
+"a3": "C'est un appareil qui peut permettre de rétablir une activité cardiaque normale à une victime en arrêt cardiaque."
+},
+{
+"n": 45,
+"nums": [
+45
+],
+"zone": "int",
+"old": true,
+"img": "img/045.jpg",
+"q1": "Montrez comment régler la hauteur de l'appuie-tête du siège conducteur.",
+"a1": "",
+"q2": "Quelle est l'utilité de l'appuie-tête ?",
+"a2": "Permet de retenir le mouvement de la tête en cas de choc et de limiter les blessures.",
+"q3": "Par quels moyens doit être réalisée l'alerte des secours ?",
+"a3": "L'alerte doit être donnée à l'aide d'un téléphone portable ou, à défaut, d'un téléphone fixe, ou d'une borne d'appel d'urgence."
+},
+{
+"n": 47,
+"nums": [
+47
+],
+"zone": "int",
+"old": true,
+"img": "img/047.jpg",
+"q1": "De quelle couleur est le voyant qui indique au conducteur que le feu de brouillard arrière est allumé ?",
+"a1": "Orange.",
+"q2": "Quelle est la différence entre un voyant de couleur orange et un de couleur rouge ?",
+"a2": "- Rouge : une anomalie de fonctionnement ou un danger ;\n- Orange : un élément important.",
+"q3": "Qu'est-ce qu'un arrêt cardiaque ?",
+"a3": "Le cœur ne fonctionne plus ou fonctionne d'une façon anarchique."
+},
+{
+"n": 48,
+"nums": [
+48
+],
+"zone": "ext",
+"old": true,
+"img": "img/048.jpg",
+"q1": "Ouvrez et refermez le capot, puis vérifiez sa bonne fermeture.",
+"a1": "",
+"q2": "En roulant, quel est le risque d'une mauvaise fermeture du capot ?",
+"a2": "Un risque d'ouverture du capot pouvant entraîner un accident.",
+"q3": "Quel est le risque principal d'un arrêt cardiaque sans intervention des secours ?",
+"a3": "La mort de la victime qui survient en quelques minutes."
+},
+{
+"n": 50,
+"nums": [
+50
+],
+"zone": "ext",
+"old": true,
+"img": "img/050.jpg",
+"q1": "Montrez l'orifice de remplissage du produit lave-glace.",
+"a1": "Le candidat ouvre le capot et montre l'orifice du bocal. Si le candidat a des difficultés à l'ouvrir, l'accompagnateur peut lui indiquer comment procéder.",
+"q2": "Quel est le principal risque d'une absence de liquide lave-glace ?",
+"a2": "Une mauvaise visibilité.",
+"q3": "Pourquoi faut-il pratiquer immédiatement une réanimation cardio-pulmonaire sur une victime en arrêt cardiaque ?",
+"a3": "Car les lésions du cerveau surviennent dès les premières minutes."
+},
+{
+"n": 53,
+"nums": [
+53
+],
+"zone": "int",
+"old": true,
+"img": "img/053.jpg",
+"q1": "Vérifiez la présence du constat amiable dans la voiture.",
+"a1": "Se trouve généralement dans la boîte à gants.",
+"q2": "En cas d'accident, dans quel délai le constat amiable doit-il être transmis à l'assureur ?",
+"a2": "5 jours.",
+"q3": "Quel est le risque principal d'un arrêt cardiaque sans intervention des secours ?",
+"a3": "La mort de la victime qui survient en quelques minutes."
+},
+{
+"n": 55,
+"nums": [
+55
+],
+"zone": "int",
+"old": true,
+"img": "img/055.jpg",
+"q1": "De quelle couleur est le voyant qui indique une défaillance du système de freinage ?",
+"a1": "Rouge.",
+"q2": "Quel est le risque de circuler avec un frein de parking mal desserré ?",
+"a2": "Une dégradation du système de freinage.",
+"q3": "Comment arrêter une hémorragie ?",
+"a3": "En appuyant fortement sur l'endroit qui saigne avec les doigts ou avec la paume de la main en mettant un tissu propre sur la plaie."
+},
+{
+"n": 57,
+"nums": [
+57
+],
+"zone": "int",
+"old": true,
+"img": "img/057.jpg",
+"q1": "Si le véhicule en est équipé, montrez la commande du limiteur de vitesse.",
+"a1": "",
+"q2": "Quelle est l'utilité d'un limiteur de vitesse ?",
+"a2": "Ne pas dépasser la vitesse programmée par le conducteur.",
+"q3": "Quels sont les numéros d'urgence à appeler ?",
+"a3": "- Le 18, numéro d'appel des sapeurs-pompiers ;\n- Le 15, numéro d'appel des SAMU\n- Le 112, numéro de téléphone réservé aux appels d'urgence et valide dans l'ensemble de l'Union européenne."
+},
+{
+"n": 60,
+"nums": [
+60
+],
+"zone": "ext",
+"old": true,
+"img": "img/060.jpg",
+"q1": "Ouvrez et refermez le coffre et vérifiez sa bonne fermeture.",
+"a1": "",
+"q2": "Lorsque vous transportez un poids important dans le coffre, quelles sont les précautions à prendre en ce qui concerne les pneumatiques et l'éclairage avant ?",
+"a2": "Augmenter la pression des pneumatiques et régler la hauteur des feux avant.",
+"q3": "L'utilisation d'un Défibrillateur Automatisé (DAE) sur une victime qui n'est pas en arrêt cardiaque présente-t-elle un risque ?",
+"a3": "Non, car le défibrillateur se déclenche uniquement quand la victime est en arrêt cardiaque."
+},
+{
+"n": 61,
+"nums": [
+61
+],
+"zone": "int",
+"old": true,
+"img": "img/061.jpg",
+"q1": "Indiquez où se situent les attaches de type Isofix dans le véhicule.",
+"a1": "",
+"q2": "Peut-on fixer tous les sièges enfants sur des attaches de type Isofix ?",
+"a2": "Non (uniquement ceux compatibles avec ce type d'attache).",
+"q3": "Comment vérifier la respiration d'une victime ?",
+"a3": "Regarder si le ventre et la poitrine se soulèvent et sentir de l'air à l'expiration."
+},
+{
+"n": 62,
+"nums": [
+62
+],
+"zone": "ext",
+"old": true,
+"img": "img/062.jpg",
+"q1": "Ouvrez et refermez le coffre et vérifiez sa bonne fermeture.",
+"a1": "",
+"q2": "Quels sont les risques de circuler avec des objets sur la plage arrière ?",
+"a2": "Une mauvaise visibilité vers l'arrière et un risque de projection en cas de freinage brusque ou de choc.",
+"q3": "Qu'est-ce qu'une hémorragie ?",
+"a3": "C'est une perte de sang prolongée qui ne s'arrête pas. Elle imbibe de sang un mouchoir en quelques secondes."
+},
+{
+"n": 64,
+"nums": [
+64
+],
+"zone": "ext",
+"old": true,
+"img": "img/064.jpg",
+"q1": "Procédez à l'ouverture du capot puis à sa fermeture en vous assurant de son verrouillage.",
+"a1": "",
+"q2": "Pour un capot s'ouvrant depuis l'avant du véhicule, quelle est l'utilité du dispositif de sécurité ?",
+"a2": "Empêcher l'ouverture du capot en circulation en cas de mauvais verrouillage.",
+"q3": "Quels sont les risques pour une personne victime d'une hémorragie ?",
+"a3": "Entraîner pour la victime une détresse circulatoire ou un arrêt cardiaque."
+},
+{
+"n": 65,
+"nums": [
+65
+],
+"zone": "int",
+"old": false,
+"img": "img/065.jpg",
+"q1": "Montrez la commande de réglage en hauteur des feux.",
+"a1": "Dispositif situé en général à gauche du volant.",
+"q2": "Pourquoi doit-on régler la hauteur des feux ?",
+"a2": "Pour ne pas éblouir les autres usagers.",
+"q3": "Comment et pourquoi protéger une zone de danger en cas d'accident de la route ?",
+"a3": "En délimitant clairement et largement la zone de danger de façon visible pour protéger les victimes et éviter un sur-accident."
+},
+{
+"n": 66,
+"nums": [
+66,
+100
+],
+"zone": "ext",
+"old": false,
+"img": "img/066.jpg",
+"q1": "Montrez où se situent les gicleurs de lave-glace avant.",
+"a1": "",
+"q2": "Quelle est la principale conséquence d'un dispositif de lave-glace défaillant ?",
+"a2": "Une mauvaise visibilité due à l'impossibilité de nettoyer le pare-brise.",
+"q3": "Qu'est-ce qu'un défibrillateur automatisé externe (DAE) ?",
+"a3": "C'est un appareil qui peut permettre de rétablir une activité cardiaque normale à une victime en arrêt cardiaque."
+},
+{
+"n": 67,
+"nums": [
+67
+],
+"zone": "int",
+"old": false,
+"img": "img/067.jpg",
+"q1": "Mettez le rétroviseur intérieur en position « nuit ».",
+"a1": "Si le véhicule possède un système automatique de mise en position « nuit », le candidat l'indique. Si le rétroviseur de l'accompagnateur gêne la manipulation du dispositif, l'explication suffit.",
+"q2": "Quel est l'intérêt de la position nuit du rétroviseur intérieur ?",
+"a2": "Ne pas être ébloui par les feux du véhicule suiveur.",
+"q3": "Comment est composé le signal d'alerte du Système d'Alerte et d'Information des Populations (SAIP) diffusé par les sirènes ?",
+"a3": "Il se compose de deux codes distincts : le Signal National d'Alerte (SNA), variation du signal sur trois cycles successifs et le signal de fin d'alerte, signal continu."
+},
+{
+"n": 68,
+"nums": [
+68
+],
+"zone": "ext",
+"old": false,
+"img": "img/068.jpg",
+"q1": "Contrôlez l'état du flanc sur l'un des pneus.",
+"a1": "En bon état, ni déchirure, ni hernie (toute anomalie doit être signalée).",
+"q2": "Citez un endroit où l'on peut trouver les pressions préconisées pour les pneumatiques?",
+"a2": "Elles sont indiquées :\n- soit sur une plaque sur une portière ;\n- soit dans la notice d'utilisation du véhicule ;\n- soit au niveau de la trappe à carburant.",
+"q3": "Sur autoroute, comment indiquer avec précision les lieux de l'accident depuis un téléphone portable?",
+"a3": "En indiquant le numéro de l'autoroute, le sens de circulation et le point kilométrique."
+},
+{
+"n": 69,
+"nums": [
+69
+],
+"zone": "int",
+"old": false,
+"img": "img/069.jpg",
+"q1": "Faites fonctionner les essuie-glaces avant du véhicule sur la position la plus rapide.",
+"a1": "",
+"q2": "Comment détecte-t-on l'usure des essuie-glaces en circulation?",
+"a2": "En cas de pluie, lorsqu'ils laissent des traces sur le pare-brise.",
+"q3": "Comment vérifier la respiration d'une victime?",
+"a3": "Regarder si le ventre et la poitrine se soulèvent et sentir de l'air à l'expiration."
+},
+{
+"n": 70,
+"nums": [
+70
+],
+"zone": "ext",
+"old": false,
+"img": "img/070.jpg",
+"q1": "Montrez où s'effectue le contrôle du niveau du liquide de frein.",
+"a1": "Le candidat montre que le niveau est entre le mini et le maxi. Si le candidat a des difficultés pour ouvrir le capot, l'accompagnateur peut lui indiquer comment procéder.",
+"q2": "Quelle est la conséquence d'un niveau insuffisant du liquide de frein?",
+"a2": "Une perte d'efficacité du freinage.",
+"q3": "En cas de panne ou d'accident, quel équipement de sécurité doit être porté avant de quitter le véhicule?",
+"a3": "Il faut porter le gilet de haute visibilité avant de sortir du véhicule."
+},
+{
+"n": 71,
+"nums": [
+71
+],
+"zone": "int",
+"old": false,
+"img": "img/071.jpg",
+"q1": "Vérifiez la présence du gilet de haute visibilité.",
+"a1": "Le candidat doit indiquer où il se trouve sans obligation de le sortir. Le terme « gilet jaune » peut être utilisé si le candidat ne comprend pas.",
+"q2": "En cas de panne ou d'accident, quel autre accessoire de sécurité est obligatoire? (Autre que le gilet de haute visibilité).",
+"a2": "Le triangle de pré-signalisation.",
+"q3": "Si un dégagement d'urgence de la victime est nécessaire, où doit-elle être déplacée?",
+"a3": "Dans un endroit suffisamment éloigné du danger et de ses conséquences."
+},
+{
+"n": 72,
+"nums": [
+72
+],
+"zone": "ext",
+"old": false,
+"img": "img/072.jpg",
+"q1": "Montrez où s'effectue le remplissage du liquide de refroidissement.",
+"a1": "",
+"q2": "Quel est le danger si l'on complète le niveau du liquide de refroidissement lorsque le moteur est chaud?",
+"a2": "Un risque de brûlure.",
+"q3": "Comment arrêter une hémorragie?",
+"a3": "En appuyant fortement sur l'endroit qui saigne avec les doigts ou avec la paume de la main en mettant un tissu propre sur la plaie."
+},
+{
+"n": 73,
+"nums": [
+73
+],
+"zone": "int",
+"old": false,
+"img": "img/073.jpg",
+"q1": "Activez le dégivrage de la lunette arrière et montrez le voyant ou le repère correspondant.",
+"a1": "",
+"q2": "Quelle peut être la conséquence d'une panne de dégivrage de la lunette arrière?",
+"a2": "L'insuffisance ou l'absence de visibilité vers l'arrière.",
+"q3": "Hors autoroute ou endroit dangereux, en cas de panne ou d'accident, où doit être placé le triangle de pré-signalisation ?",
+"a3": "Le triangle de pré-signalisation doit être placé à une distance d'environ 30 m de la panne ou de l'accident, ou avant un virage, ou un sommet de côte."
+},
+{
+"n": 74,
+"nums": [
+74
+],
+"zone": "ext",
+"old": false,
+"img": "img/074.jpg",
+"q1": "Contrôlez l'état, la propreté et le fonctionnement de tous les clignotants côté trottoir.",
+"a1": "Vérification des clignotants : propres et en bon état de fonctionnement (toute anomalie doit être signalée).",
+"q2": "Quelle est la signification d'un clignotement plus rapide?",
+"a2": "Non-fonctionnement de l'une des ampoules.",
+"q3": "Quelles sont les précautions à prendre pour réaliser le dégagement d'urgence d'une victime en présence d'un danger réel, immédiat et non contrôlable?",
+"a3": "La victime doit être visible, facile à atteindre et rien ne doit gêner son dégagement. Il faut être sûr(e) de pouvoir réaliser le dégagement de la victime."
+},
+{
+"n": 75,
+"nums": [
+75
+],
+"zone": "int",
+"old": false,
+"img": "img/075.jpg",
+"q1": "Montrez le voyant d'alerte signalant une pression insuffisante d'huile dans le moteur.",
+"a1": "Mettre le contact et montrer le voyant sur le tableau de bord.",
+"q2": "Quelles sont les conditions à respecter pour compléter le niveau d'huile moteur?",
+"a2": "Moteur froid et sur un terrain plat.",
+"q3": "Quelles sont les trois informations à transmettre aux services de secours?",
+"a3": "Le numéro de téléphone à partir duquel l'appel est émis, la nature et la localisation la plus précise du problème."
+},
+{
+"n": 76,
+"nums": [
+76
+],
+"zone": "ext",
+"old": false,
+"img": "img/076.jpg",
+"q1": "Contrôlez l'état, la propreté et le fonctionnement des feux de détresse à l'avant et à l'arrière.",
+"a1": "Allumer les feux de détresse. Vérification des feux, propres en bon état de fonctionnement (toute anomalie doit être signalée).",
+"q2": "Dans quels cas doit-on utiliser les feux de détresse?",
+"a2": "En cas de panne, d'accident ou de ralentissement important.",
+"q3": "Dans quel cas peut-on positionner une victime en Position Latérale de Sécurité (PLS)?",
+"a3": "Si la victime ne répond pas, ne réagit pas et respire."
+},
+{
+"n": 77,
+"nums": [
+77
+],
+"zone": "int",
+"old": false,
+"img": null,
+"q1": "Vérifiez la présence de l'éthylotest.",
+"a1": "Se trouve généralement dans la boîte à gants.",
+"q2": "À partir de quel taux d'alcoolémie, en période de permis probatoire, est-on en infraction ?",
+"a2": "0,2 g/l, c'est-à-dire 0 verre, car dès le 1er verre ce seuil peut être dépassé.",
+"q3": "Quel comportement doit-on adopter en présence d'une victime en arrêt cardiaque ?",
+"a3": "- ALERTER : alerter immédiatement les secours ;\n- MASSER : pratiquer une réanimation cardio-pulmonaire ;\n- DÉFIBRILLER : utiliser un défibrillateur automatique (DAE) si possible."
+},
+{
+"n": 78,
+"nums": [
+78
+],
+"zone": "ext",
+"old": false,
+"img": null,
+"q1": "Contrôlez l'état, la propreté et le fonctionnement des feux de route.",
+"a1": "Vérification des feux, propres en bon état de fonctionnement (toute anomalie doit être signalée).",
+"q2": "Citez un cas d'utilisation d'un appel lumineux.",
+"a2": "- Pour avertir de son approche ;\n- en cas de danger ;\n- à la place de l'avertisseur sonore.",
+"q3": "En cas de panne ou d'accident, quel équipement de sécurité doit être porté avant de quitter le véhicule ?",
+"a3": "Il faut porter le gilet de haute visibilité avant de sortir du véhicule."
+},
+{
+"n": 79,
+"nums": [
+79
+],
+"zone": "int",
+"old": false,
+"img": "img/079.jpg",
+"q1": "Positionnez la commande pour diriger l'air vers le pare-brise.",
+"a1": "La position auto (désembuage automatique) peut être utilisée si le véhicule en est équipé.",
+"q2": "Citez deux éléments complémentaires permettant un désembuage efficace ?",
+"a2": "- La commande de vitesse de ventilation ;\n- la commande d'air chaud ;\n- la climatisation.",
+"q3": "Quel est l'objectif du Signal d'Alerte et d'Information des Populations (SAIP) ?",
+"a3": "Avertir la population d'un danger imminent ou qu'un événement grave est en train de se produire."
+},
+{
+"n": 80,
+"nums": [
+80
+],
+"zone": "ext",
+"old": false,
+"img": "img/080.jpg",
+"q1": "Montrez où doit s'effectuer le contrôle du niveau d'huile moteur.",
+"a1": "Le candidat montre la jauge. Pas de manipulation exigée. Si le candidat a des difficultés pour ouvrir le capot, l'accompagnateur peut lui indiquer comment procéder.",
+"q2": "Quel est le principal risque d'un manque d'huile moteur ?",
+"a2": "Un risque de détérioration ou de casse du moteur.",
+"q3": "Comment est diffusée l'alerte émise par Le Signal d'Alerte et d'Information aux Populations (SAIP) ?",
+"a3": "Grâce aux sirènes, aux médias tels que Radio France et France Télévision ou encore grâce à l'application SAIP."
+},
+{
+"n": 81,
+"nums": [
+81
+],
+"zone": "int",
+"old": false,
+"img": "img/081.jpg",
+"q1": "De quelle couleur est le voyant qui indique une défaillance du système de freinage ?",
+"a1": "Rouge.",
+"q2": "Quel est le risque de circuler avec un frein de parking mal desserré ?",
+"a2": "Une dégradation du système de freinage.",
+"q3": "En général, en cas de panne ou d'accident, où doit être placé le triangle de pré-signalisation ?",
+"a3": "Le triangle de pré-signalisation doit être placé à une distance d'environ 30 m de la panne ou de l'accident, ou avant un virage ou un sommet de côte."
+},
+{
+"n": 82,
+"nums": [
+82
+],
+"zone": "ext",
+"old": false,
+"img": null,
+"q1": "Contrôlez l'état, la propreté et le fonctionnement des feux de croisement.",
+"a1": "Vérification des feux, propres en bon état de fonctionnement (toute anomalie doit être signalée).",
+"q2": "Quelles sont les conséquences d'un mauvais réglage des feux de croisement ?",
+"a2": "Une mauvaise vision vers l'avant et un risque d'éblouissement des autres usagers.",
+"q3": "Dans quelle situation peut-on déplacer une victime ?",
+"a3": "En présence d'un danger réel, immédiat, non contrôlable. Ce déplacement doit rester exceptionnel."
+},
+{
+"n": 83,
+"nums": [
+83
+],
+"zone": "int",
+"old": false,
+"img": "img/083.jpg",
+"q1": "Montrez le voyant d'alerte signalant une température trop élevée du liquide de refroidissement.",
+"a1": "Mettre le contact et montrer le voyant sur le tableau de bord.",
+"q2": "Quelle est la conséquence d'une température trop élevée du liquide de refroidissement ?",
+"a2": "La surchauffe ou la casse moteur.",
+"q3": "Dans quelle situation peut-on déplacer une victime ?",
+"a3": "En présence d'un danger réel, immédiat, non contrôlable. Ce déplacement doit rester exceptionnel."
+},
+{
+"n": 84,
+"nums": [
+84
+],
+"zone": "ext",
+"old": false,
+"img": "img/084.jpg",
+"q1": "Sur le flanc d'un pneu, désignez le repère du témoin d'usure de la bande de roulement.",
+"a1": "",
+"q2": "Qu'est-ce que l'aquaplanage, et quelle peut être sa conséquence ?",
+"a2": "La présence d'un film d'eau entre le pneumatique et la chaussée pouvant entraîner une perte de contrôle du véhicule.",
+"q3": "Si un dégagement d'urgence de la victime est nécessaire, où doit-elle être déplacée ?",
+"a3": "Dans un endroit suffisamment éloigné du danger et de ses conséquences."
+},
+{
+"n": 85,
+"nums": [
+85
+],
+"zone": "int",
+"old": false,
+"img": "img/085.jpg",
+"q1": "Actionnez les feux de détresse.",
+"a1": "",
+"q2": "Dans quels cas doit-on utiliser les feux de détresse ?",
+"a2": "En cas de panne, d'accident ou de ralentissement important.",
+"q3": "Quels comportements adopter en cas de diffusion du signal d'alerte du Système d'Alerte et d'Information des Populations (SAIP) ?",
+"a3": "Se mettre en sécurité. S'informer grâce aux médias et sites internet des autorités dès que leur consultation est possible. Respecter les consignes des autorités."
+},
+{
+"n": 86,
+"nums": [
+86
+],
+"zone": "ext",
+"old": false,
+"img": "img/086.jpg",
+"q1": "À l'aide de la plaque indicative, donnez la pression préconisée pour les pneumatiques arrière véhicule chargé.",
+"a1": "",
+"q2": "À quelle fréquence est-il préconisé de vérifier la pression des pneus?",
+"a2": "Chaque mois pour une utilisation normale de son véhicule et avant chaque long trajet.",
+"q3": "Comment et pourquoi protéger une zone de danger en cas d'accident de la route?",
+"a3": "En délimitant clairement et largement la zone de danger de façon visible pour protéger les victimes et éviter un sur-accident."
+},
+{
+"n": 87,
+"nums": [
+87
+],
+"zone": "int",
+"old": false,
+"img": "img/087.jpg",
+"q1": "Montrez la commande permettant de désactiver l'airbag du passager avant.",
+"a1": "",
+"q2": "Dans quelle situation doit-on désactiver l'airbag passager?",
+"a2": "Lors du transport d'un enfant dans un siège-auto, dos à la route.",
+"q3": "Quelles sont les conditions pour réaliser le dégagement d'urgence d'une victime en présence d'un danger réel, immédiat et non contrôlable?",
+"a3": "La victime doit être visible, facile à atteindre et rien ne doit gêner son dégagement. Il faut être sûr de pouvoir réaliser le dégagement de la victime."
+},
+{
+"n": 88,
+"nums": [
+88
+],
+"zone": "ext",
+"old": false,
+"img": "img/088.jpg",
+"q1": "Indiquez où se situe la sécurité enfant sur l'une des portières à l'arrière du véhicule.",
+"a1": "",
+"q2": "Si la sécurité enfant est enclenchée, est-il possible d'ouvrir la portière arrière depuis l'extérieur?",
+"a2": "Oui.",
+"q3": "Quels sont les risques pour une personne victime d'une hémorragie?",
+"a3": "Entraîner pour la victime une détresse circulatoire ou un arrêt cardiaque."
+},
+{
+"n": 89,
+"nums": [
+89
+],
+"zone": "int",
+"old": false,
+"img": "img/089.jpg",
+"q1": "Montrez le voyant signalant l'absence de bouclage de la ceinture de sécurité conducteur.",
+"a1": "",
+"q2": "En règle générale, à partir de quel âge un enfant peut-il être installé sur le siège passager avant du véhicule?",
+"a2": "10 ans.",
+"q3": "Comment est composé le signal d'alerte du Système d'Alerte et d'Information des Populations (SAIP) diffusé par les sirènes?",
+"a3": "Il se compose de deux codes distincts :\n- le Signal National d'Alerte (SNA), variation du signal sur trois cycles successifs ;\n- le signal de fin d'alerte, signal continu."
+},
+{
+"n": 90,
+"nums": [
+90
+],
+"zone": "ext",
+"old": false,
+"img": null,
+"q1": "Avec l'assistance de l'accompagnateur, contrôlez l'état, la propreté et le fonctionnement du ou des feux stop.",
+"a1": "Demander à votre accompagnateur d'appuyer sur la pédale de frein. Vérification des feux, propres en bon état de fonctionnement (toute anomalie doit être signalée).",
+"q2": "Quelle est la conséquence en cas de panne des feux de stop?",
+"a2": "Un manque d'information pour les usagers suiveurs et un risque de collision.",
+"q3": "Lors d'un appel avec les services de secours, pourquoi devez-vous attendre que votre correspondant vous autorise à raccrocher?",
+"a3": "Car il peut nous conseiller ou nous guider dans la réalisation des gestes à faire, ou ne pas faire, jusqu'à l'arrivée des secours."
+},
+{
+"n": 91,
+"nums": [
+91
+],
+"zone": "int",
+"old": false,
+"img": "img/091.jpg",
+"q1": "Allumez le ou les feux de brouillard arrière et montrez le voyant correspondant.",
+"a1": "",
+"q2": "Pouvez-vous utiliser les feux de brouillard arrière par forte pluie?",
+"a2": "Non.",
+"q3": "Quels sont les signes d'un arrêt cardiaque?",
+"a3": "La victime ne répond pas, ne réagit pas et ne respire pas, ou présente une respiration anormale."
+},
+{
+"n": 92,
+"nums": [
+92
+],
+"zone": "ext",
+"old": false,
+"img": null,
+"q1": "Vérifiez l'état, la propreté et le fonctionnement des feux diurnes.",
+"a1": "Vérification des feux, propres en bon état de fonctionnement (toute anomalie doit être signalée).",
+"q2": "Quelle est l'utilité des feux diurnes?",
+"a2": "Rendre le véhicule plus visible le jour.",
+"q3": "À quel moment pouvez-vous mettre fin à un appel avec les secours?",
+"a3": "Uniquement lorsque notre correspondant nous invite à le faire."
+},
+{
+"n": 93,
+"nums": [
+93
+],
+"zone": "int",
+"old": false,
+"img": "img/093.jpg",
+"q1": "Montrez la commande de recyclage de l'air.",
+"a1": "",
+"q2": "Quel peut être le risque de maintenir le recyclage de l'air de manière prolongée?",
+"a2": "Un risque de mauvaise visibilité par l'apparition de buée sur les surfaces vitrées.",
+"q3": "Quels sont les risques pour une personne en perte de connaissance qui est allongée sur le dos?",
+"a3": "L'arrêt respiratoire et l'arrêt cardiaque."
+},
+{
+"n": 94,
+"nums": [
+94
+],
+"zone": "ext",
+"old": false,
+"img": "img/094.jpg",
+"q1": "Vérifiez la présence du triangle de pré-signalisation.",
+"a1": "",
+"q2": "Utilise-t-on le triangle de pré-signalisation sur autoroute?",
+"a2": "Non.",
+"q3": "Quel comportement doit-on adopter en présence d'une victime en arrêt cardiaque?",
+"a3": "- ALERTER : alerter immédiatement les secours ;\n- MASSER : pratiquer une réanimation cardio-pulmonaire ;\n- DÉFIBRILLER : utiliser un défibrillateur automatique (DAE) si possible."
+},
+{
+"n": 95,
+"nums": [
+95
+],
+"zone": "int",
+"old": false,
+"img": "img/095.jpg",
+"q1": "Allumez les feux de routes et montrez le voyant correspondant.",
+"a1": "",
+"q2": "Quel est le risque de maintenir les feux de route lors d'un croisement avec d'autres usagers?",
+"a2": "Un risque d'éblouissement des autres usagers.",
+"q3": "Quel est l'objectif du Signal d'Alerte et d'Information des Populations (SAIP) ?",
+"a3": "Avertir la population d'un danger imminent ou qu'un événement grave est en train de se produire."
+},
+{
+"n": 96,
+"nums": [
+96
+],
+"zone": "ext",
+"old": false,
+"img": "img/096.jpg",
+"q1": "Montrez où s'effectue le changement d'une ampoule à l'avant du véhicule.",
+"a1": "Sous le capot.",
+"q2": "Quelles sont les conséquences en cas de panne d'un feu de croisement?",
+"a2": "Une mauvaise visibilité et le risque d'être confondu avec un deux roues.",
+"q3": "Citez les trois manières d'évaluer l'état de conscience d'une victime?",
+"a3": "- Lui poser des questions simples “comment ça va?”, “vous m'entendez?” ;\n- lui secouer doucement les épaules ;\n- lui prendre la main en lui demandant d'exécuter un geste simple “serrez-moi la main”."
+},
+{
+"n": 97,
+"nums": [
+97
+],
+"zone": "int",
+"old": false,
+"img": "img/097.jpg",
+"q1": "Faites fonctionner l'essuie-glace arrière du véhicule.",
+"a1": "",
+"q2": "Pour une bonne visibilité vers l'arrière, en plus de l'utilisation de l'essuie-glace, quelle commande pouvez-vous actionner par temps de pluie?",
+"a2": "La commande de désembuage arrière.",
+"q3": "Quels comportements adopter en présence d'une victime qui ne répond pas et ne réagit pas, mais respire?",
+"a3": "La placer en position stable sur le côté ou position latérale de sécurité. Alerter les secours. Surveiller la respiration de la victime jusqu'à l'arrivée des secours."
+},
+{
+"n": 98,
+"nums": [
+98
+],
+"zone": "ext",
+"old": false,
+"img": "img/098.jpg",
+"q1": "Montrez où s'effectue le changement d'une ampoule à l'arrière du véhicule.",
+"a1": "",
+"q2": "Quelles sont les conséquences en cas de panne d'un feu de position arrière?",
+"a2": "Être mal vu et un risque de collision.",
+"q3": "Comment est diffusée l'alerte émise par le Signal d'Alerte et d'Information aux Populations (SAIP)?",
+"a3": "Grâce aux sirènes, aux médias tels que Radio France et France Télévision ou encore grâce à l'application SAIP."
+},
+{
+"n": 99,
+"nums": [
+99
+],
+"zone": "int",
+"old": false,
+"img": "img/099.jpg",
+"q1": "Montrez sur le tableau de bord, le voyant indiquant une baisse de pression d'air des pneus.",
+"a1": "",
+"q2": "À quelle fréquence est-il préconisé de vérifier la pression d'air des pneumatiques?",
+"a2": "Tous les mois.",
+"q3": "Qu'est-ce qu'un arrêt cardiaque?",
+"a3": "Le cœur ne fonctionne plus ou fonctionne d'une façon anarchique."
+}
+]
