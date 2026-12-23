@@ -238,12 +238,72 @@ function cleanFrame(raw: unknown) {
   return [Math.max(0, y0 - 25), Math.max(0, x0 - 25), Math.min(1000, y1 + 25), Math.min(1000, x1 + 25)].map(Math.round);
 }
 
+// { action: "model_test", models: ["gemini-4-hydrogen", "gemini-helium"] } (23 déc.) : même batterie de tests réels pour chaque modèle, sans rien changer
+// en production : JSON avec les 3 niveaux de réflexion, « minimal », antislash et retours à la ligne dans le JSON, recherche Google, SSE, image.
+async function modelTest(models: string[]) {
+  const raw = Deno.env.get("GCP_SERVICE_ACCOUNT_JSON");
+  if (!raw) return { error: "GCP_SERVICE_ACCOUNT_JSON absent" };
+  const sa = JSON.parse(raw), token = await accessToken(sa);
+  const host = LOCATION === "global" ? "aiplatform.googleapis.com" : `${LOCATION}-aiplatform.googleapis.com`;
+  const base = (m: string, verb: string) => `https://${host}/v1/projects/${sa.project_id}/locations/${LOCATION}/publishers/google/models/${m}:${verb}`;
+  const call = async (m: string, body: Any, verb = "generateContent") => {
+    const t0 = Date.now();
+    const res = await fetch(base(m, verb), { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(110000) });
+    return { res, ms: () => Date.now() - t0 };
+  };
+  const txt = (d: Any) => (d.candidates?.[0]?.content?.parts ?? []).filter((p: Any) => !p.thought).map((p: Any) => p.text ?? "").join("");
+  const SYS = "Tu es un prof de lycée français. Tu réponds en français, sans emoji.";
+  const icon = new Uint8Array(await (await fetch("https://raw.githubusercontent.com/justr4mzi/Merge./main/icons/icon-512.png")).arrayBuffer());
+  const out: Any = {};
+  for (const m of models) {
+    const r: Any = (out[m] = {});
+    const run = async (name: string, f: () => Promise<Any>) => { try { r[name] = await f(); } catch (e) { r[name] = { erreur: String((e as Error).message).slice(0, 300) }; } };
+    for (const lvl of ["low", "medium", "high"]) await run("json_" + lvl, async () => {
+      const { res, ms } = await call(m, { systemInstruction: { parts: [{ text: SYS }] }, contents: [{ role: "user", parts: [{ text: 'Donne en JSON {"cartes":[{"q":"...","r":"..."}]} 3 cartes de révision sur la dérivée d\'une fonction composée.' }] }], generationConfig: { temperature: 0.3, responseMimeType: "application/json", thinkingConfig: { thinkingLevel: lvl } } });
+      const d = await res.json(); if (!res.ok) return { status: res.status, detail: JSON.stringify(d).slice(0, 200) };
+      let n = -1; try { n = JSON.parse(txt(d)).cartes.length; } catch (_) { /* json invalide */ }
+      return { status: 200, ms: ms(), cartes: n, tokens: d.usageMetadata?.candidatesTokenCount, pensee: d.usageMetadata?.thoughtsTokenCount };
+    });
+    await run("minimal", async () => {
+      const { res } = await call(m, { contents: [{ role: "user", parts: [{ text: "Dis ok." }] }], generationConfig: { thinkingConfig: { thinkingLevel: "minimal" } } });
+      const d = await res.json(); return { status: res.status, detail: res.ok ? "accepté" : JSON.stringify(d).slice(0, 160) };
+    });
+    await run("antislash", async () => {
+      const { res } = await call(m, { systemInstruction: { parts: [{ text: SYS }] }, contents: [{ role: "user", parts: [{ text: 'Réponds en JSON {"texte":"..."} : dans "texte", écris deux lignes séparées par un retour à la ligne : la ligne 1 dit "Dérivée d\'une composée" et la ligne 2 donne la formule $(v \\circ u)\' = u\' \\times (v\' \\circ u)$ puis $\\frac{a}{b}$.' }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "medium" } } });
+      const d = await res.json(); if (!res.ok) return { status: res.status };
+      const brut = txt(d); let t = ""; try { t = JSON.parse(brut).texte; } catch (_) { return { json: "invalide", brut: brut.slice(0, 200) }; }
+      return { vraiRetourLigne: t.includes("\n"), nEcritEnToutesLettres: t.includes("\\n"), antislashSimple: t.includes("\\frac") && !t.includes("\\\\frac"), antislashDouble: t.includes("\\\\"), extrait: t.slice(0, 160) };
+    });
+    await run("recherche", async () => {
+      const { res, ms } = await call(m, { systemInstruction: { parts: [{ text: SYS }] }, contents: [{ role: "user", parts: [{ text: "Quelles sont les dates des épreuves écrites de spécialité du baccalauréat général 2027 en France ?" }] }], tools: [{ googleSearch: {} }], generationConfig: { temperature: 0.2, thinkingConfig: { thinkingLevel: "medium" } } });
+      const d = await res.json(); if (!res.ok) return { status: res.status, detail: JSON.stringify(d).slice(0, 200) };
+      return { status: 200, ms: ms(), sources: (d.candidates?.[0]?.groundingMetadata?.groundingChunks ?? []).length, extrait: txt(d).slice(0, 140) };
+    });
+    await run("image", async () => {
+      let bin = ""; for (let i = 0; i < icon.length; i += 0x8000) bin += String.fromCharCode(...icon.subarray(i, i + 0x8000));
+      const { res, ms } = await call(m, { contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/png", data: btoa(bin) } }, { text: "Quel texte et quelle couleur dominante vois-tu sur cette image ? Réponds en une phrase." }] }], generationConfig: { thinkingConfig: { thinkingLevel: "low" } } });
+      const d = await res.json(); if (!res.ok) return { status: res.status, detail: JSON.stringify(d).slice(0, 200) };
+      return { status: 200, ms: ms(), reponse: txt(d).slice(0, 160) };
+    });
+    await run("flux_sse", async () => {
+      const { res, ms } = await call(m, { systemInstruction: { parts: [{ text: SYS }] }, contents: [{ role: "user", parts: [{ text: 'Réponds en JSON {"reponse":"..."} : explique en 4 phrases la convexité d\'une fonction avec la formule $f\'\' \\geq 0$.' }] }], generationConfig: { temperature: 0.5, responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "medium" } } }, "streamGenerateContent?alt=sse");
+      if (!res.ok || !res.body) return { status: res.status, detail: (await res.text()).slice(0, 200) };
+      const rd = res.body.pipeThrough(new TextDecoderStream()).getReader(); let buf = "", full = "", chunks = 0, first = -1;
+      for (;;) { const { value, done } = await rd.read(); if (done) break; buf += value; let i; while ((i = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line.startsWith("data:")) continue; try { const t = txt(JSON.parse(line.slice(5))); if (t) { chunks++; full += t; if (first < 0) first = ms(); } } catch (_) { /* ligne partielle */ } } }
+      let ok = false; try { JSON.parse(full); ok = true; } catch (_) { /* invalide */ }
+      return { status: 200, ms: ms(), premierMorceauMs: first, morceaux: chunks, jsonValide: ok, extrait: full.slice(0, 120) };
+    });
+  }
+  return out;
+}
+
 Deno.serve(async (req) => {
   const { data } = await admin.from("app_secrets").select("value").eq("name", "cron").maybeSingle();
   if (!data?.value || req.headers.get("x-cron-secret") !== data.value) return new Response("interdit", { status: 401 });
   const body = await req.json();
   // { action: "sign", paths: [...] } : liens temporaires (10 min) vers des pages de cours, pour relire un schéma à l'œil.
   if (body.action === "sign") { for (const p of (body.paths ?? []).slice(0, 20)) { const { data: u } = await admin.storage.from("cours").createSignedUrl(String(p), 600); console.log("sign " + p + " " + (u?.signedUrl ?? "")); } return J({ ok: true }); }
+  if (body.action === "model_test") { const r = await modelTest((body.models ?? []).map(String).slice(0, 3)); console.log("model_test " + JSON.stringify(r)); return J(r); }
   if (body.action === "schema_recheck") {
     const r = await schemaRecheck(Number.isInteger(body.only) ? body.only : -1, !!body.dry, Number.isInteger(body.to) ? body.to : undefined);
     return J(r);
