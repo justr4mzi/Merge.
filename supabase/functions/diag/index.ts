@@ -327,6 +327,62 @@ async function courseBench(body: Any) {
   }
   return { error: "kind inconnu" };
 }
+
+// Pack « permis » (23 déc.) : questions de l'examen du permis, lues par OCR dans un PDF, corrigées (accents, OCR) puis insérées pour des comptes précis.
+// { action: "permis_fix", ref: "<branche ou sha>" } -> rows corrigées (JSON) ; { action: "permis_seed", ref, users: [uid], rows: [...], exam: "2027-01-15" } -> crée la matière.
+const PERMIS_RAW = (ref: string) => `https://raw.githubusercontent.com/justr4mzi/Merge./${ref}/tmp-permis`;
+async function permisFix(ref: string) {
+  const raw = Deno.env.get("GCP_SERVICE_ACCOUNT_JSON")!, sa = JSON.parse(raw), token = await accessToken(sa);
+  const host = LOCATION === "global" ? "aiplatform.googleapis.com" : `${LOCATION}-aiplatform.googleapis.com`;
+  const url = `https://${host}/v1/projects/${sa.project_id}/locations/${LOCATION}/publishers/google/models/${MODEL}:generateContent`;
+  const rows: Any[] = await (await fetch(PERMIS_RAW(ref) + "/rows.json")).json();
+  const items = rows.map((r) => ({ n: r.nums.join(" / "), q1: r.q1, a1: r.a1, q2: r.q2, a2: r.a2, q3: r.q3, a3: r.a3 }));
+  const batches: Any[][] = []; for (let i = 0; i < items.length; i += 9) batches.push(items.slice(i, i + 9));
+  const fixed = await Promise.all(batches.map(async (b) => {
+    const prompt = `Voici des questions de l'examen du permis de conduire français (et leurs réponses officielles), lues par OCR dans un PDF. Corrige UNIQUEMENT : (1) les erreurs d'OCR évidentes (lettres de travers, apostrophe ou espace en trop ou en moins, mot coupé) ; (2) les accents et cédilles français manquants (ex. « Verifiez » → « Vérifiez », « a gauche » → « à gauche », « etre » → « être »). Ne change JAMAIS le sens, les chiffres, les unités ni les mots : pas de reformulation, pas d'ajout. Dans une réponse, si c'est une liste (puces), écris un élément par ligne commençant par « - » avec \\n entre les lignes ; sinon une seule phrase sur une ligne. Une réponse vide reste vide. Renvoie un tableau JSON avec exactement les mêmes objets et les mêmes clés (n, q1, a1, q2, a2, q3, a3).\n\n${JSON.stringify(b)}`;
+    const res = await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, signal: AbortSignal.timeout(120000),
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "medium" } } }) });
+    const d = await res.json(); if (!res.ok) throw new Error("vertex " + res.status);
+    return JSON.parse((d.candidates?.[0]?.content?.parts ?? []).filter((p: Any) => !p.thought).map((p: Any) => p.text ?? "").join(""));
+  }));
+  return fixed.flat();
+}
+async function permisSeed(body: Any) {
+  const ref = String(body.ref), rows: Any[] = body.rows, out: Any = {};
+  const imgs: Record<string, Uint8Array> = {};
+  const need = [...new Set(rows.map((r) => r.img).filter(Boolean))] as string[];
+  for (let i = 0; i < need.length; i += 12) await Promise.all(need.slice(i, i + 12).map(async (f) => { imgs[f] = new Uint8Array(await (await fetch(PERMIS_RAW(ref) + "/" + f)).arrayBuffer()); }));
+  for (const uid of body.users as string[]) {
+    const { data: ex } = await admin.from("subjects").select("id").eq("user_id", uid).eq("name", "Permis").is("deleted_at", null).maybeSingle();
+    if (ex) { out[uid] = "existe déjà"; continue; }
+    const sub = await admin.from("subjects").insert({ user_id: uid, name: "Permis", color: "#3b82f6", exam_date: body.exam?.[uid] ?? null }).select("id").single();
+    if (sub.error) { out[uid] = "matière : " + sub.error.message; continue; }
+    const groups: [string, (r: Any) => Any][] = [
+      ["Vérifications intérieures", (r) => r.zone === "int" ? { q: r.q1, a: r.a1, img: r.img } : null],
+      ["Vérifications extérieures", (r) => r.zone === "ext" ? { q: r.q1, a: r.a1, img: r.img } : null],
+      ["Sécurité routière", (r) => ({ q: r.q2, a: r.a2, img: null })],
+      ["Premiers secours", (r) => ({ q: r.q3, a: r.a3, img: null })],
+    ];
+    const cnt: Any = {};
+    for (const [name, pick] of groups) {
+      const cards = rows.map((r) => ({ r, c: pick(r) })).filter((x) => x.c && String(x.c.q || "").trim());
+      const ch = await admin.from("chapters").insert({ user_id: uid, subject_id: sub.data.id, name, status: "ready", lang: "fr", cards_target: Math.min(100, cards.length) }).select("id").single();
+      if (ch.error) { cnt[name] = ch.error.message; continue; }
+      const rowsIns: Any[] = [];
+      for (let i = 0; i < cards.length; i += 10) await Promise.all(cards.slice(i, i + 10).map(async ({ r, c }) => {
+        let pic: string | null = null;
+        if (c.img && imgs[c.img]) { pic = `${uid}/${ch.data.id}/permis-${c.img.split("/").pop()}`; const up = await admin.storage.from("cours").upload(pic, imgs[c.img], { contentType: "image/jpeg", upsert: true }); if (up.error) pic = null; }
+        const ans = String(c.a || "").trim();
+        rowsIns.push({ user_id: uid, chapter_id: ch.data.id, front: String(c.q).trim(), back: ans || (pic ? "Regarde la photo." : "—"), source_ref: "Question n° " + r.nums.join(" / "), picture: pic, edited_by_user: true, needs_check: false, _o: r.nums[0] });
+      }));
+      rowsIns.sort((a, b) => a._o - b._o); rowsIns.forEach((x) => delete x._o);
+      for (let i = 0; i < rowsIns.length; i += 50) { const ins = await admin.from("cards").insert(rowsIns.slice(i, i + 50)); if (ins.error) { cnt[name] = ins.error.message; break; } }
+      cnt[name] = (cnt[name] ?? "") || rowsIns.length;
+    }
+    out[uid] = cnt;
+  }
+  return out;
+}
 async function modelTest(models: string[]) {
   const raw = Deno.env.get("GCP_SERVICE_ACCOUNT_JSON");
   if (!raw) return { error: "GCP_SERVICE_ACCOUNT_JSON absent" };
@@ -392,6 +448,8 @@ Deno.serve(async (req) => {
   if (body.action === "sign") { for (const p of (body.paths ?? []).slice(0, 20)) { const { data: u } = await admin.storage.from("cours").createSignedUrl(String(p), 600); console.log("sign " + p + " " + (u?.signedUrl ?? "")); } return J({ ok: true }); }
   if (body.action === "think_bench") { const r = await thinkBench(String(body.model ?? MODEL), (body.levels ?? ["low"]).map(String).slice(0, 2), Math.min(3, Number(body.runs) || 2)); console.log("think_bench " + JSON.stringify(r)); return J(r); }
   if (body.action === "course_bench") { const r = await courseBench(body); console.log("course_bench " + JSON.stringify(r)); return J(r); }
+  if (body.action === "permis_fix") { const r = await permisFix(String(body.ref)); return J(r); }
+  if (body.action === "permis_seed") { const r = await permisSeed(body); console.log("permis_seed " + JSON.stringify(r)); return J(r); }
   if (body.action === "model_test") { const r = await modelTest((body.models ?? []).map(String).slice(0, 3)); console.log("model_test " + JSON.stringify(r)); return J(r); }
   if (body.action === "schema_recheck") {
     const r = await schemaRecheck(Number.isInteger(body.only) ? body.only : -1, !!body.dry, Number.isInteger(body.to) ? body.to : undefined);
