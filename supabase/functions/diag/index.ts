@@ -348,7 +348,7 @@ async function permisFix(ref: string) {
   return fixed.flat();
 }
 async function permisSeed(body: Any) {
-  const ref = String(body.ref), rows: Any[] = body.rows, out: Any = {};
+  const ref = String(body.ref), rows: Any[] = body.rows ?? await (await fetch(PERMIS_RAW(ref) + "/rows.json")).json(), out: Any = {};
   const imgs: Record<string, Uint8Array> = {};
   const need = [...new Set(rows.map((r) => r.img).filter(Boolean))] as string[];
   for (let i = 0; i < need.length; i += 12) await Promise.all(need.slice(i, i + 12).map(async (f) => { imgs[f] = new Uint8Array(await (await fetch(PERMIS_RAW(ref) + "/" + f)).arrayBuffer()); }));
